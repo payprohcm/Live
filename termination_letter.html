@@ -85,6 +85,7 @@
   }
   .back-link { color: #fff; opacity: .8; text-decoration: none; font-size: 12.5px; font-weight: 600; border-right: 1px solid rgba(255,255,255,.3); padding-right: 14px; }
   .back-link:hover { opacity: 1; }
+  #filesList, #refreshFiles, .files-head { display: none !important; }
 </style>
 </head>
 <body>
@@ -145,8 +146,8 @@
         <div class="files-head"><span class="sub-h" id="filesTitle">Termination Letter Files</span>
           <button class="link-btn" id="refreshFiles">Refresh</button></div>
         <div id="filesList"></div>
-        <button class="add-btn" id="uploadBtn">⬆ Upload PDF to Files</button>
-        <p class="ed-hint" style="margin:8px 0 0;" id="filesHint">Export the PDF first, then upload the saved file here.</p>
+        <button class="add-btn" id="uploadBtn">⬆ Upload to Project Files</button>
+        <p class="ed-hint" style="margin:8px 0 0;" id="filesHint">Download the PDF first, then upload the saved file here.</p>
       </div>
     </div>
   </div>
@@ -267,24 +268,33 @@ function loadPdfLibs() {
   })), Promise.resolve());
 }
 
-function saveBlob(blob, name) {
-  const url = URL.createObjectURL(blob);
+async function saveBlob(blob, name) {
   const inMonday = typeof window.mondaySdk === "function" && window.self !== window.top;
   if (!inMonday) {
+    const url = URL.createObjectURL(blob);
     const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000); return true;
   }
-  // monday's frame can block downloads, so hand the file to a small tab of its own
+  // monday's frame can block downloads, so hand the file to a small tab of its own.
+  // The tab rebuilds the file from its own copy of the data (Chrome won't let it read the frame's blob link).
   const w = window.open("", "_blank");
   if (!w) return false;
   const e = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const dataUrl = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
+  const b64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
   w.document.open();
   w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${e(name)}</title></head>
     <body style="font-family:-apple-system,Segoe UI,Arial,sans-serif;padding:40px;color:#1F2937;">
     <p style="font-size:15px;">Downloading <b>${e(name)}</b>…</p>
-    <p><a id="dl" href="${url}" download="${e(name)}" style="color:#34968D;font-weight:700;">Click here if it didn't start</a></p>
+    <p><a id="dl" download="${e(name)}" style="color:#34968D;font-weight:700;cursor:pointer;">Click here if it didn't start</a></p>
     <p style="color:#6B7280;font-size:13px;">You can close this tab when it's done.</p>
-    <script>document.getElementById("dl").click();<\/script></body></html>`);
+    <script>
+      var bin = atob(${JSON.stringify(b64)}), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var a = document.getElementById("dl");
+      a.href = URL.createObjectURL(new Blob([bytes], { type: ${JSON.stringify(blob.type || "application/octet-stream")} }));
+      a.click();
+    <\/script></body></html>`);
   w.document.close();
   return true;
 }
@@ -366,7 +376,7 @@ async function exportPdf() {
     css: ".letter{padding:0 !important;width:auto !important;max-width:none !important;min-height:0 !important;box-shadow:none !important;margin:0 !important;} .letter .fill-empty{color:#000 !important;}"
   });
     const name = document.title.replace(/[\\\/:*?"<>|]/g, "-").trim() + ".pdf";
-    if (!saveBlob(blob, name)) notice("Your browser blocked the download tab. Allow pop-ups for monday.com and try again.", "error");
+    if (!(await saveBlob(blob, name))) notice("Your browser blocked the download tab. Allow pop-ups for monday.com and try again.", "error");
   } catch (err) {
     notice("Couldn't create the PDF: " + (err.message || err), "error");
   } finally { btn.disabled = false; btn.textContent = label; }
@@ -401,8 +411,8 @@ function loadFiles() {
   $("filesTitle").textContent = "Project Files";
   if (!t) return;
   $("uploadBtn").style.display = "";
-  $("filesHint").textContent = "Export the PDF first, then upload the saved file here. It's added to the project's Files column.";
-  list.innerHTML = `<div class="empty-note">Loading files…</div>`;
+  $("filesHint").textContent = "Download the PDF first, then upload the saved file here. It's added to the project's Files column.";
+  list.innerHTML = ""; return; // upload button only, no file list
   M.sdk.api(`query { items(ids: [${t.itemId}]) { column_values(ids: ["${t.columnId}"]) { ... on FileValue { files { ... on FileAssetValue { asset_id name } } } } } }`)
     .then(r => {
       const cv = (((apiOk(r).items || [])[0]) || {}).column_values || [];
