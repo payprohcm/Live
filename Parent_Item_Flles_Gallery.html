@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Parent Files</title>
+<script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.5/dist/main.js"></script>
+<style>
+  :root { --navy: #1E2869; --teal: #4FB8AE; --teal-dark: #34968D; --bg: #F4F6F9; --border: #E1E5EC; --text: #1F2937; --muted: #6B7280; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--text); margin: 0; padding: 8px; }
+  .sheet { max-width: none; width: 100%; margin: 0; background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); overflow: hidden; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 22px; background: var(--navy); color: #fff; }
+  .toolbar .t { font-weight: 700; font-size: 14px; }
+  .toolbar .sub { font-size: 12px; opacity: .8; margin-top: 2px; }
+  .toolbar button { background: var(--teal); color: var(--navy); border: none; padding: 9px 16px; border-radius: 7px; font-weight: 700; font-size: 13px; cursor: pointer; }
+  .toolbar button:hover { background: #66C9C0; }
+  .toolbar button.secondary { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.35); }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; padding: 14px 22px; border-bottom: 1px solid var(--border); align-items: center; }
+  .controls input, .controls select { padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; font-family: inherit; background: #fff; }
+  .controls input { flex: 1; min-width: 180px; }
+  .controls input:focus, .controls select:focus { outline: 2px solid var(--teal); outline-offset: 1px; }
+  .count { font-size: 12px; color: var(--muted); margin-left: auto; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; padding: 18px 22px 24px; }
+  .card { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #fff; cursor: pointer; text-align: left;
+    padding: 0; font-family: inherit; color: inherit; transition: border-color .15s, box-shadow .15s; display: flex; flex-direction: column; }
+  .card:hover { border-color: var(--teal); box-shadow: 0 3px 10px rgba(30,40,105,.10); }
+  .card:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+  .thumb { height: 110px; background: #F2F4F8; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .badge { font-size: 13px; font-weight: 800; letter-spacing: .5px; color: #fff; padding: 8px 12px; border-radius: 7px; background: #6B7280; }
+  .badge.pdf { background: #D93F3F; } .badge.doc { background: #2B579A; } .badge.xls { background: #217346; }
+  .badge.ppt { background: #C43E1C; } .badge.csv { background: #3A8F5C; } .badge.zip { background: #8A6D3B; }
+  .meta { padding: 9px 11px 11px; }
+  .name { font-size: 12.5px; font-weight: 600; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .info { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .state { padding: 40px 22px; text-align: center; color: var(--muted); font-size: 13.5px; }
+  .state .big { font-size: 34px; margin-bottom: 8px; }
+  .err { color: #B42318; }
+  @media (max-width: 560px) { body { padding: 6px; } .grid { grid-template-columns: repeat(2, 1fr); padding: 14px; gap: 10px; } .controls, .toolbar { padding: 12px 14px; } }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="toolbar">
+    <div><div class="t">📁 Parent Item Files</div><div class="sub" id="projName">Loading…</div></div>
+    <div style="display:flex;gap:8px;">
+      <button class="secondary" id="refreshBtn">Refresh</button>
+      <button id="uploadBtn">⬆ Upload to Parent</button>
+    </div>
+  </div>
+  <div class="controls">
+    <input id="search" type="search" placeholder="Search files…" aria-label="Search files">
+    <select id="colPick" aria-label="Files column" style="display:none;"></select>
+    <select id="sort" aria-label="Sort files">
+      <option value="new">Newest first</option>
+      <option value="old">Oldest first</option>
+      <option value="az">Name A–Z</option>
+    </select>
+    <span class="count" id="count"></span>
+  </div>
+  <div id="grid" class="grid"></div>
+  <div id="state" class="state">Loading files…</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// Works on any board: the parent's board and its file columns are looked up at runtime
+const S = { sdk: null, projectId: null, boardId: null, fileCols: [], files: [] };
+const ALL = "__all__";
+function selectedCols() { const v = $("colPick").value; return (!v || v === ALL) ? S.fileCols.map(c => c.id) : [v]; }
+function uploadCol() {
+  const v = $("colPick").value;
+  if (v && v !== ALL) return v;
+  const files = S.fileCols.find(c => /^files?$/i.test(c.title.trim()));
+  return (files || S.fileCols[0] || {}).id;
+}
+
+function apiOk(r) {
+  if (r && r.errors && r.errors.length) throw new Error(r.errors.map(e => e.message).join("; "));
+  if (r && r.error_message) throw new Error(r.error_message);
+  return r.data || {};
+}
+function showState(html, isErr) { $("state").innerHTML = html; $("state").className = "state" + (isErr ? " err" : ""); $("state").style.display = "block"; }
+function fmtSize(b) { b = +b || 0; if (!b) return ""; const u = ["B", "KB", "MB", "GB"]; let i = 0; while (b >= 1024 && i < 3) { b /= 1024; i++; } return b.toFixed(i ? 1 : 0) + " " + u[i]; }
+function fmtDate(d) { if (!d) return ""; const x = new Date(d); return isNaN(x) ? "" : x.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); }
+function badgeClass(ext) {
+  ext = (ext || "").toLowerCase().replace(".", "");
+  if (ext === "pdf") return "pdf";
+  if (["doc", "docx"].includes(ext)) return "doc";
+  if (["xls", "xlsx"].includes(ext)) return "xls";
+  if (["ppt", "pptx"].includes(ext)) return "ppt";
+  if (ext === "csv") return "csv";
+  if (["zip", "rar", "7z"].includes(ext)) return "zip";
+  return "";
+}
+const isImage = ext => ["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "heic"].includes((ext || "").toLowerCase().replace(".", ""));
+
+function renderGrid() {
+  const q = $("search").value.trim().toLowerCase(), sort = $("sort").value;
+  let list = S.files.filter(f => !q || f.name.toLowerCase().includes(q));
+  list.sort((a, b) => sort === "az" ? a.name.localeCompare(b.name)
+    : sort === "old" ? new Date(a.created_at) - new Date(b.created_at) : new Date(b.created_at) - new Date(a.created_at));
+  $("count").textContent = S.files.length ? `${list.length} of ${S.files.length} file${S.files.length === 1 ? "" : "s"}` : "";
+  $("grid").innerHTML = list.map(f => {
+    const ext = (f.file_extension || f.name.split(".").pop() || "").replace(".", "");
+    const thumb = isImage(ext) && (f.url_thumbnail || f.public_url)
+      ? `<img src="${esc(f.url_thumbnail || f.public_url)}" alt="" loading="lazy">`
+      : `<span class="badge ${badgeClass(ext)}">${esc((ext || "FILE").toUpperCase().slice(0, 4))}</span>`;
+    const who = f.uploaded_by && f.uploaded_by.name ? " · " + f.uploaded_by.name : "";
+    return `<button class="card" data-asset="${f.id}" title="${esc(f.name)}">
+      <div class="thumb">${thumb}</div>
+      <div class="meta"><div class="name">${esc(f.name)}</div><div class="info">${esc([fmtDate(f.created_at), fmtSize(f.file_size)].filter(Boolean).join(" · ") + who)}</div></div>
+    </button>`;
+  }).join("");
+  $("grid").querySelectorAll("[data-asset]").forEach(b => b.addEventListener("click", () =>
+    S.sdk.execute("openFilesDialog", { boardId: S.boardId, itemId: S.projectId, columnId: (S.files.find(f => String(f.id) === b.dataset.asset) || {})._col || uploadCol(), assetId: Number(b.dataset.asset) })));
+  if (!S.files.length) showState(`<div class="big">🗂️</div>No files on the parent item yet.<br>Use <b>Upload to Parent</b> to add one.`);
+  else if (!list.length) showState("No files match your search.");
+  else $("state").style.display = "none";
+}
+
+function loadFiles() {
+  if (!S.projectId || !S.fileCols.length) return;
+  showState("Loading files…");
+  const cols = selectedCols();
+  // Ask per column so each file knows which column it came from (needed to open it)
+  const parts = cols.map((c, i) => `c${i}: column_values(ids: ["${c}"]) { ... on FileValue { files { ... on FileAssetValue { asset_id } } } }`).join(" ");
+  S.sdk.api(`query { items(ids: [${S.projectId}]) { assets(column_ids: ${JSON.stringify(cols)}) { id name file_extension file_size created_at url_thumbnail public_url uploaded_by { name } } ${parts} } }`)
+    .then(r => {
+      const it = ((apiOk(r).items || [])[0]) || {};
+      const colOf = {};
+      cols.forEach((c, i) => (((it["c" + i] || [])[0] || {}).files || []).forEach(f => { if (f && f.asset_id) colOf[String(f.asset_id)] = c; }));
+      S.files = (it.assets || []).map(a => Object.assign(a, { _col: colOf[String(a.id)] || cols[0] }));
+      renderGrid();
+    })
+    .catch(err => { S.files = []; $("grid").innerHTML = ""; showState("Couldn't load the project's files.<br>monday said: " + esc(err.message || err), true); });
+}
+
+(function init() {
+  if (typeof window.mondaySdk !== "function" || window.self === window.top) {
+    $("projName").textContent = "Open this inside monday to see the parent item's files.";
+    showState(`<div class="big">📁</div>This view works inside monday, on any board's subitems.`);
+    $("uploadBtn").disabled = true; $("refreshBtn").disabled = true;
+    return;
+  }
+  const monday = window.mondaySdk(); S.sdk = monday;
+  $("refreshBtn").addEventListener("click", loadFiles);
+  $("search").addEventListener("input", renderGrid);
+  $("sort").addEventListener("change", renderGrid);
+  $("colPick").addEventListener("change", () => { $("uploadBtn").title = "Uploads to: " + ((S.fileCols.find(c => c.id === uploadCol()) || {}).title || ""); loadFiles(); });
+  $("uploadBtn").addEventListener("click", () => {
+    if (!S.projectId) return;
+    const col = uploadCol(); if (!col) return;
+    monday.execute("triggerFilesUpload", { boardId: S.boardId, itemId: S.projectId, columnId: col })
+      .then(() => setTimeout(loadFiles, 1500))
+      .catch(() => monday.execute("notice", { message: "Upload didn't go through. Make sure you have edit access to this project.", type: "error", timeout: 6000 }));
+  });
+  monday.listen("events", () => { if (S.projectId) loadFiles(); });
+  let lastItem = null;
+  monday.listen("context", res => {
+    const ctx = (res && res.data) || {};
+    if (!ctx.itemId || ctx.itemId === lastItem) {
+      if (!ctx.itemId) showState("Open this view from a subitem (or project) to see its project's files.");
+      return;
+    }
+    lastItem = ctx.itemId;
+    const B = `board { id name columns(types: [file]) { id title } }`;
+    monday.api(`query { items(ids: [${Number(ctx.itemId)}]) { id name ${B} parent_item { id name ${B} } } }`)
+      .then(r => {
+        const it = (apiOk(r).items || [])[0];
+        if (!it) throw new Error("Item not found.");
+        const parent = it.parent_item || it;   // on a subitem: its parent; on a top-level item: itself
+        S.projectId = Number(parent.id);
+        S.boardId = Number(parent.board.id);
+        S.fileCols = parent.board.columns || [];
+        $("projName").textContent = (it.parent_item ? "From parent: " : "") + parent.name + " · " + parent.board.name;
+        if (!S.fileCols.length) {
+          $("uploadBtn").disabled = true;
+          showState(`<div class="big">🗂️</div>The <b>${esc(parent.board.name)}</b> board doesn't have a Files column yet.<br>Add one to that board to use this view.`);
+          return;
+        }
+        const pick = $("colPick");
+        if (S.fileCols.length > 1) {
+          pick.innerHTML = `<option value="${ALL}">All file columns</option>` + S.fileCols.map(c => `<option value="${c.id}">${esc(c.title)}</option>`).join("");
+          const files = S.fileCols.find(c => /^files?$/i.test(c.title.trim()));
+          if (files) pick.value = files.id;
+          pick.style.display = "";
+        } else { pick.innerHTML = `<option value="${S.fileCols[0].id}">${esc(S.fileCols[0].title)}</option>`; pick.style.display = "none"; }
+        $("uploadBtn").disabled = false;
+        $("uploadBtn").title = "Uploads to: " + ((S.fileCols.find(c => c.id === uploadCol()) || {}).title || "");
+        loadFiles();
+      })
+      .catch(err => showState("Couldn't find this item's parent.<br>monday said: " + esc(err.message || err), true));
+  });
+})();
+</script>
+</body>
+</html>
