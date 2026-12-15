@@ -589,12 +589,31 @@ function loadPdfLibs() {
 }
 
 async function saveBlob(blob, name) {
-  const inMonday = typeof window.mondaySdk === "function" && window.self !== window.top;
-  if (!inMonday) {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60000); return true;
+  // Download right here, without opening a tab
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  const inMondayFrame = typeof window.mondaySdk === "function" && window.self !== window.top;
+  if (inMondayFrame) showTabFallback(blob, name);
+  return true;
+}
+
+/* Backup in case monday's frame ever blocks the download: a small link to save it from a tab instead */
+function showTabFallback(blob, name) {
+  let bar = document.getElementById("dlFallback");
+  if (!bar) {
+    bar = document.createElement("div"); bar.id = "dlFallback";
+    bar.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:9999;background:#1E2869;color:#fff;padding:10px 14px;border-radius:8px;font:13px -apple-system,Segoe UI,Arial,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.2);display:flex;gap:12px;align-items:center;";
+    document.body.appendChild(bar);
   }
+  bar.innerHTML = `<span>Didn't download?</span><button style="background:#4FB8AE;color:#1E2869;border:none;border-radius:6px;padding:5px 10px;font-weight:700;cursor:pointer;">Open in a new tab</button><button aria-label="Close" style="background:none;border:none;color:#fff;opacity:.7;cursor:pointer;font-size:16px;">×</button>`;
+  const [openBtn, closeBtn] = bar.querySelectorAll("button");
+  openBtn.onclick = () => { bar.remove(); saveViaTab(blob, name); };
+  closeBtn.onclick = () => bar.remove();
+  clearTimeout(bar._t); bar._t = setTimeout(() => bar.remove(), 12000);
+}
+
+async function saveViaTab(blob, name) {
   // monday's frame can block downloads, so hand the file to a small tab of its own.
   // The tab rebuilds the file from its own copy of the data (Chrome won't let it read the frame's blob link).
   const w = window.open("", "_blank");
