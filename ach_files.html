@@ -363,6 +363,16 @@ function clearForm() {
   achAuto = true; CONTACTS = []; M.bizPhone = ""; buildPrincipalPick(); syncAchName();
 }
 
+/* Legal Address, plus Legal Address2 only when it adds something (e.g. a suite), not a repeat of the address */
+function buildAddress(main, extra) {
+  const clean = a => String(a || "").replace(/,?\s*(USA|United States)\s*$/i, "").trim();
+  const norm = a => clean(a).toLowerCase().replace(/[^a-z0-9]/g, "");
+  main = clean(main); extra = clean(extra);
+  if (!main) return extra;
+  if (!extra || norm(main).includes(norm(extra)) || norm(extra).includes(norm(main))) return main.length >= extra.length ? main : extra;
+  return `${main} ${extra}`;
+}
+
 function loadProject(projectId) {
   M.projectId = Number(projectId);
   clearForm(); $("loadStatus").textContent = "Loading client…"; render();
@@ -381,7 +391,7 @@ function loadProject(projectId) {
     $("bizName").value = t("text_mm6eqhny");
     $("fein").value = t("text_mm6d25s3");
     $("naics").value = t("text_mm6db64c");
-    $("address").value = [t("location_mm6dp3d1"), t("text_mm7a38n9")].filter(Boolean).join(" ");
+    $("address").value = buildAddress(t("location_mm6dp3d1"), t("text_mm7a38n9"));
     syncAchName(); $("loadStatus").textContent = ""; render();
 
     const ids = (cv.account_contact && cv.account_contact.linked_item_ids) || [];
