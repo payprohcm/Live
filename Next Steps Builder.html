@@ -170,7 +170,7 @@
     body { background: #fff; padding: 0; }
     .sheet { box-shadow: none; border-radius: 0; max-width: 100%; }
     .toolbar, .editor, .preview-label, .no-print { display: none !important; }
-    .doc { padding: 0; }
+    .doc { padding: 0; zoom: 0.78; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 </style>
@@ -436,6 +436,7 @@ function keepHeads() {
     const keep = document.createElement("div"); keep.className = "keep";
     const firstBody = document.createElement("div"); firstBody.className = "step-body";
     step.insertBefore(keep, head); keep.appendChild(head); keep.appendChild(firstBody); firstBody.appendChild(first);
+    if ((first.tagName === "P" || first.classList.contains("callout")) && body.firstElementChild && body.firstElementChild.classList.contains("doc-line")) firstBody.appendChild(body.firstElementChild);
     body.classList.add("rest");
     if (!body.firstElementChild) body.remove();
     step.dataset.kept = "1";
