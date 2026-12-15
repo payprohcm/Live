@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Payroll Processors — Termination Letter Builder</title>
+<script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.5/dist/main.js"></script>
+<style>
+  :root {
+    --navy: #1E2869; --teal: #4FB8AE; --teal-dark: #34968D; --teal-soft: #A8D8CF;
+    --bg: #F4F6F9; --panel: #FFFFFF; --border: #E1E5EC; --text: #1F2937; --text-muted: #6B7280;
+    --amber-bg: #FFF7ED; --amber-border: #F0B457; --amber-text: #9A5B0A;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--text); margin: 0; padding: 24px; line-height: 1.45; }
+  .sheet { max-width: 980px; margin: 0 auto; background: var(--panel); border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08); overflow: hidden; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 28px; background: var(--navy); }
+  .toolbar .tb-title { color: #fff; font-weight: 700; font-size: 14px; }
+  .toolbar .tb-btns { display: flex; gap: 10px; }
+  .toolbar button { background: var(--teal); color: var(--navy); border: none; padding: 9px 18px; border-radius: 7px; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+  .toolbar button:hover { background: #66C9C0; }
+  .toolbar button.secondary { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.35); }
+
+  .ed-section { padding: 20px 28px; border-bottom: 1px solid var(--border); }
+  .ed-title { font-size: 15px; font-weight: 700; color: var(--navy); margin: 0 0 4px; }
+  .ed-hint { font-size: 12.5px; color: var(--text-muted); margin: 0 0 14px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; }
+  .field label { display: block; font-size: 11.5px; color: var(--text-muted); margin-bottom: 3px; }
+  .field input, .field select { width: 100%; padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 13.5px; font-family: inherit; color: var(--text); background: #fff; }
+  .field input:focus, .field select:focus { outline: 2px solid var(--teal); outline-offset: 1px; }
+  .field .sub { font-size: 11px; color: var(--text-muted); margin-top: 3px; min-height: 14px; }
+  .check { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; color: var(--text-muted); cursor: pointer; margin-top: 6px; }
+  .contact-picks { display: grid; gap: 4px; margin-bottom: 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: #FAFBFD; }
+  .contact-picks label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); margin: 0; cursor: pointer; }
+  .contact-picks input { width: 16px; height: 16px; accent-color: var(--navy); }
+  .contact-picks .ctype { font-size: 11px; color: var(--text-muted); }
+  .warn { background: var(--amber-bg); border: 1px solid var(--amber-border); color: var(--amber-text);
+    padding: 9px 12px; border-radius: 7px; font-size: 12.5px; margin-top: 12px; }
+  .warn ul { margin: 4px 0 0 18px; padding: 0; }
+  .status-line { font-size: 12px; color: var(--teal-dark); margin-top: 8px; min-height: 16px; }
+  .files-panel { margin-top: 16px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: #FAFBFD; }
+  .files-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .sub-h { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--teal-dark); font-weight: 700; }
+  .link-btn { background: none; border: none; color: var(--teal-dark); font-weight: 700; font-size: 12px; cursor: pointer; }
+  #filesList { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .file-chip { background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; font-size: 12.5px; cursor: pointer; font-family: inherit; color: var(--text); }
+  .add-btn { background: #fff; border: 1.5px dashed var(--teal); color: var(--teal-dark); padding: 8px 14px; border-radius: 7px; font-weight: 700; font-size: 13px; cursor: pointer; }
+  .empty-note { color: var(--text-muted); font-size: 12.5px; }
+  .preview-label { padding: 12px 28px; background: #FAFBFD; border-bottom: 1px solid var(--border);
+    font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--text-muted); font-weight: 700; }
+
+  /* ---------- The letter (matches the Termination of Payroll Services template) ---------- */
+  .letter-wrap { padding: 28px; background: #EEF0F4; }
+  .letter { background: #fff; width: 8.5in; max-width: 100%; min-height: 11in; margin: 0 auto; padding: 0.95in 1in 1in;
+    font-family: Arial, Helvetica, sans-serif; font-size: 12pt; color: #000; line-height: 1.35; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  .letter h1 { font-size: 20pt; font-weight: 400; margin: 0 0 14pt; }
+  .letter p { margin: 0 0 8pt; }
+  .letter .gap { height: 14pt; }
+  .letter b { font-weight: 700; }
+  .letter .fill-empty { color: #B42318; }
+  .letter table { width: 100%; border-collapse: collapse; margin: 2pt 0 4pt; font-size: 12pt; }
+  .letter td, .letter th { border: 1px solid #000; padding: 2pt 3pt; vertical-align: top; text-align: left; }
+  .letter th { font-weight: 700; }
+  .letter td.det, .letter th.det { width: 1.05in; }
+  .letter td.det { font-size: 9pt; }
+  .letter tr.tall td { height: 38pt; }
+
+  @media (max-width: 720px) {
+    body { padding: 8px; } .grid2 { grid-template-columns: 1fr; } .ed-section { padding: 16px; }
+    .letter-wrap { padding: 10px; } .letter { padding: 24px 18px; min-height: 0; font-size: 11pt; }
+  }
+
+  @page { size: letter; margin: 0; }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .sheet { box-shadow: none; border-radius: 0; max-width: none; }
+    .toolbar, .editor, .preview-label, .no-print { display: none !important; }
+    .letter-wrap { padding: 0; background: #fff; }
+    .letter { box-shadow: none; margin: 0; width: 8.5in; min-height: 0; }
+    .letter .fill-empty { color: #000; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+  .back-link { color: #fff; opacity: .8; text-decoration: none; font-size: 12.5px; font-weight: 600; border-right: 1px solid rgba(255,255,255,.3); padding-right: 14px; }
+  .back-link:hover { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="toolbar no-print">
+    <div style="display:flex;align-items:center;gap:14px;"><a href="implementation_builders_index.html" class="back-link">← All Builders</a><div class="tb-title">Termination Letter Builder</div></div>
+    <div class="tb-btns">
+      <button class="secondary" id="resetBtn">Reset</button>
+      <button id="printBtn">Download PDF</button>
+    </div>
+  </div>
+
+  <div class="editor">
+    <div class="ed-section">
+      <div class="ed-title">Client</div>
+      <div id="mondayClient" style="display:none;">
+        <div class="field" id="projectPick" style="margin-bottom:12px;"><label>Project (from the Projects board)</label>
+          <select id="projectSelect"><option value="">Loading projects…</option></select>
+          <div id="projErr" style="display:none;margin-top:6px;font-size:12px;color:#B42318;"></div>
+        </div>
+        <p class="ed-hint" id="lockedNote" style="display:none;">Building the letter for <b id="lockedName"></b>.</p>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>Legal Company Name</label><input id="legalName" type="text"></div>
+        <div class="field"><label>Contact Name(s)</label>
+          <div id="contactPicks" class="contact-picks" style="display:none;"></div>
+          <input id="contactName" type="text" placeholder="Type a name, or add another (separate with commas)">
+          <div class="sub" id="contactSub"></div></div>
+        <div class="field"><label>Letter Date</label><input id="letterDate" type="date"></div>
+        <div class="field"><label>Effective Date (First Pay Date)</label><input id="firstPay" type="date">
+          <div class="sub">From Payroll Start Date on the client profile.</div></div>
+      </div>
+      <div id="warnBox" class="warn" style="display:none;"></div>
+    </div>
+
+    <div class="ed-section">
+      <div class="ed-title">Tax / Reporting Details</div>
+      <p class="ed-hint">The year is added automatically: this year, or last year if that quarter or month hasn't happened yet. <span id="saveHint"></span></p>
+      <div class="grid2">
+        <div class="field"><label>Final Quarter You Are Responsible For Filing</label>
+          <select id="fQuarter" data-col="color_mm8hp3mf"><option value=""></option><option>Quarter 1</option><option>Quarter 2</option><option>Quarter 3</option><option>Quarter 4</option></select>
+          <div class="sub" id="fQuarterOut"></div></div>
+        <div class="field"><label>File Annual Returns (W-2s, 1099s) for the current year?</label>
+          <select id="fAnnual" data-col="color_mm8h2x1w"><option value=""></option><option>Yes</option><option>No</option></select></div>
+        <div class="field"><label>Final Monthly Tax Period Responsible for Filing</label>
+          <select id="fMonth" data-col="color_mm8hpyf"><option value=""></option>
+            <option>January</option><option>February</option><option>March</option><option>April</option><option>May</option><option>June</option>
+            <option>July</option><option>August</option><option>September</option><option>October</option><option>November</option><option>December</option></select>
+          <div class="sub" id="fMonthOut"></div></div>
+        <div class="field"><label>Quarterly/Annual Liabilities Accumulated In Current Quarter</label>
+          <select id="fQtrLiab" data-col="color_mm8h6yvv"><option value=""></option><option>Yes</option><option>No, please refund</option><option>N/A</option></select></div>
+        <div class="field"><label>Pay All Accumulated Federal and State Withholding Liabilities?</label>
+          <select id="fWithhold" data-col="color_mm8hxqc4"><option value=""></option><option>Yes</option><option>No, please refund</option><option>N/A</option></select></div>
+      </div>
+      <div class="status-line" id="saveStatus"></div>
+
+      <div id="filesPanel" class="files-panel" style="display:none;">
+        <div class="files-head"><span class="sub-h" id="filesTitle">Termination Letter Files</span>
+          <button class="link-btn" id="refreshFiles">Refresh</button></div>
+        <div id="filesList"></div>
+        <button class="add-btn" id="uploadBtn">⬆ Upload PDF to Files</button>
+        <p class="ed-hint" style="margin:8px 0 0;" id="filesHint">Export the PDF first, then upload the saved file here.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="preview-label no-print">Preview — this is what downloads as the PDF</div>
+
+  <div class="letter-wrap">
+    <div class="letter" id="letter">
+      <h1>Termination of Payroll Services</h1>
+      <p id="oDate"></p>
+      <p style="margin:0;">Company:&nbsp; <span id="oCompany"></span></p>
+      <p>Contact:&nbsp; <span id="oContact"></span></p>
+      <div class="gap"></div>
+      <p>Termination of Payroll Services</p>
+      <div class="gap"></div>
+      <p>We are writing to formally notify you that <b id="oCompany2"></b> will be terminating payroll services with your company <b>effective</b> <b id="oFirstPay"></b>. Please consider this letter as official notice of termination.</p>
+      <p>At this time, please take notice of the following responsibilities and requirements related to the termination of services:</p>
+      <p>Current Quarter: <b id="oCurQ"></b></p>
+      <table>
+        <tr><th>Tax/Reporting</th><th class="det">Details</th></tr>
+        <tr class="tall"><td>Final Quarter You Are Responsible For Filing</td><td class="det" id="oFQ"></td></tr>
+        <tr><td>File Annual Returns (W-2s, 1099s) for <b id="oYear"></b> ?</td><td class="det" id="oAnnual"></td></tr>
+        <tr><td>Final Monthly Tax Period Responsible for Filing</td><td class="det" id="oFM"></td></tr>
+        <tr><td>Quarterly/Annual Liabilities (FUTA, SUI, PFML, SDI, etc.) Accumulated In Current Quarter</td><td class="det" id="oQL"></td></tr>
+        <tr><td>Pay All Accumulated Federal and State Withholding Liabilities?</td><td class="det" id="oWH"></td></tr>
+      </table>
+      <p>Please ensure that all filings and payments are completed accurately and timely according to the above specifications.</p>
+      <p>Furthermore, in the event your company erroneously files Quarterly Returns, Annual Returns, and/or W-2 statements, your company will be held responsible for any expenses incurred to correct such errors.</p>
+      <p>Thank you for your attention to this matter.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const TAX_FIELDS = ["fQuarter", "fAnnual", "fMonth", "fQtrLiab", "fWithhold"];
+
+function todayISO() { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+function parseISO(v) { if (!v) return null; const [y, m, d] = v.split("-").map(Number); return new Date(y, m - 1, d); }
+function longDate(v) { const d = parseISO(v); return d ? d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : ""; }
+
+/* Year logic matches the old Make scenario */
+function computed() {
+  const d = parseISO($("letterDate").value) || new Date();
+  const yr = d.getFullYear(), mon = d.getMonth() + 1, curQ = Math.ceil(mon / 3);
+  const fq = $("fQuarter").value, fm = $("fMonth").value;
+  let fqOut = "", fmOut = "";
+  if (fq) { const q = +fq.replace(/\D/g, ""); fqOut = `Quarter ${q}, ${q > curQ ? yr - 1 : yr}`; }
+  if (fm) { const mi = MONTHS.indexOf(fm); fmOut = `${fm} ${mi + 1 > mon ? yr - 1 : yr}`; }
+  return { yr, curQText: `Quarter ${curQ}, ${yr}`, fqOut, fmOut };
+}
+
+function setOut(id, val, placeholder) {
+  const el = $(id);
+  if (val) { el.textContent = val; el.classList.remove("fill-empty"); }
+  else { el.textContent = placeholder || ""; el.classList.toggle("fill-empty", !!placeholder); }
+}
+
+function render() {
+  const c = computed();
+  const legal = $("legalName").value.trim(), contact = contactNames().join(", ");
+  setOut("oDate", longDate($("letterDate").value), "[Todays Date]");
+  setOut("oCompany", legal, "[Legal Company Name]");
+  setOut("oCompany2", legal, "[Legal Company Name]");
+  setOut("oContact", contact, "[Contact Name]");
+  setOut("oFirstPay", longDate($("firstPay").value), "[First Pay Date]");
+  setOut("oCurQ", c.curQText);
+  setOut("oYear", String(c.yr));
+  setOut("oFQ", c.fqOut);
+  setOut("oAnnual", $("fAnnual").value);
+  setOut("oFM", c.fmOut);
+  setOut("oQL", $("fQtrLiab").value);
+  setOut("oWH", $("fWithhold").value);
+  $("fQuarterOut").textContent = c.fqOut ? "Prints as: " + c.fqOut : "";
+  $("fMonthOut").textContent = c.fmOut ? "Prints as: " + c.fmOut : "";
+
+  const warns = [];
+  if (!legal) warns.push("Legal Company Name is blank.");
+  if (!contact) warns.push("No contact is selected for the letter.");
+  if (!$("firstPay").value) warns.push("Effective Date is blank (Payroll Start Date is empty on the client profile).");
+  if (TAX_FIELDS.some(id => !$(id).value)) warns.push("Some Tax/Reporting details are blank and will print empty.");
+  $("warnBox").style.display = warns.length ? "block" : "none";
+  $("warnBox").innerHTML = warns.length ? `<b>Before you export:</b><ul>${warns.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : "";
+
+  document.title = `${(legal || "Client").replace(/[\/:*?"<>|]/g, "-")} Termination of Payroll Services`;
+}
+
+/* ---------- Contacts (multi-select) ---------- */
+let CONTACTS = [];
+function contactNames() {
+  const picked = CONTACTS.filter(c => c.checked).map(c => c.name);
+  const typed = $("contactName").value.split(",").map(x => x.trim()).filter(Boolean);
+  return [...picked, ...typed.filter(t => !picked.includes(t))];
+}
+function buildContactPicks() {
+  const box = $("contactPicks");
+  box.style.display = CONTACTS.length ? "grid" : "none";
+  box.innerHTML = CONTACTS.map((c, i) => `<label><input type="checkbox" data-ci="${i}" ${c.checked ? "checked" : ""}> ${esc(c.name)} <span class="ctype">${esc(c.type || "")}</span></label>`).join("");
+  box.querySelectorAll("[data-ci]").forEach(cb => cb.addEventListener("change", () => { CONTACTS[+cb.dataset.ci].checked = cb.checked; render(); }));
+  $("contactName").placeholder = CONTACTS.length ? "Add another name (optional, separate with commas)" : "Type a name (separate multiple with commas)";
+}
+
+/* ---------- Export ---------- */
+const IN_MONDAY = typeof window.mondaySdk === "function" && window.self !== window.top;
+/* ---------- Direct PDF download (no print preview) ----------
+   Renders the document to an image with html2canvas, splits it into letter pages at
+   blank rows (never inside a step header, document line, or "keep" block) and saves it with jsPDF. */
+const PDF_LIBS = ["https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js",
+                  "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"];
+let pdfLibsP = null;
+function loadPdfLibs() {
+  return pdfLibsP = pdfLibsP || PDF_LIBS.reduce((p, src) => p.then(() => new Promise((res, rej) => {
+    const s = document.createElement("script"); s.src = src; s.onload = res;
+    s.onerror = () => rej(new Error("Couldn't load the PDF tools. Check your connection and try again."));
+    document.head.appendChild(s);
+  })), Promise.resolve());
+}
+
+function saveBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const inMonday = typeof window.mondaySdk === "function" && window.self !== window.top;
+  if (!inMonday) {
+    const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000); return true;
+  }
+  // monday's frame can block downloads, so hand the file to a small tab of its own
+  const w = window.open("", "_blank");
+  if (!w) return false;
+  const e = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  w.document.open();
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${e(name)}</title></head>
+    <body style="font-family:-apple-system,Segoe UI,Arial,sans-serif;padding:40px;color:#1F2937;">
+    <p style="font-size:15px;">Downloading <b>${e(name)}</b>…</p>
+    <p><a id="dl" href="${url}" download="${e(name)}" style="color:#34968D;font-weight:700;">Click here if it didn't start</a></p>
+    <p style="color:#6B7280;font-size:13px;">You can close this tab when it's done.</p>
+    <script>document.getElementById("dl").click();<\/script></body></html>`);
+  w.document.close();
+  return true;
+}
+
+/* opts: { el, headerEl?, widthPx, marginsPt:{t,r,b,l}, noBreak: selector, keepWithNext: selector, css, fileName } */
+async function domToPdf(opts) {
+  await loadPdfLibs();
+  const SCALE = 2, PAGE_W = 612, PAGE_H = 792;
+  const m = opts.marginsPt, contentWpt = PAGE_W - m.l - m.r, contentHpt = PAGE_H - m.t - m.b;
+
+  // Off-screen copy at a fixed width so the layout matches every time
+  const host = document.createElement("div");
+  host.style.cssText = `position:fixed;left:-20000px;top:0;width:${opts.widthPx}px;background:#fff;z-index:-1;`;
+  if (opts.css) { const st = document.createElement("style"); st.textContent = opts.css; host.appendChild(st); }
+  const clone = opts.el.cloneNode(true);
+  host.appendChild(clone); document.body.appendChild(host);
+  try {
+    await new Promise(r => setTimeout(r, 50));
+    const hostTop = host.getBoundingClientRect().top;
+    const rel = r => ({ top: (r.top - hostTop) * SCALE, bottom: (r.bottom - hostTop) * SCALE });
+    const canvas = await window.html2canvas(host, { scale: SCALE, backgroundColor: "#fff", useCORS: true, logging: false,
+      windowWidth: opts.widthPx + 40 });
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const cw = canvas.width, total = canvas.height;
+
+    let headH = 0;
+    if (opts.headerSel) { const h = clone.querySelector(opts.headerSel); if (h) headH = Math.ceil(rel(h.getBoundingClientRect()).bottom); }
+
+    // Places a page break must not land inside
+    const forbid = [];
+    (opts.noBreak ? clone.querySelectorAll(opts.noBreak) : []).forEach(n => { const r = rel(n.getBoundingClientRect()); forbid.push([r.top + 1, r.bottom - 1]); });
+    (opts.keepWithNext ? clone.querySelectorAll(opts.keepWithNext) : []).forEach(n => {
+      const nx = n.nextElementSibling; const r = rel(n.getBoundingClientRect());
+      const end = nx ? rel(nx.getBoundingClientRect()).bottom : r.bottom;
+      forbid.push([r.top + 1, Math.min(end, r.top + 700 * SCALE) - 1]);
+    });
+    const allowed = y => !forbid.some(([a, b]) => y > a && y < b);
+    const blankRow = y => {
+      const d = ctx.getImageData(0, y, cw, 1).data;
+      for (let i = 0; i < d.length; i += 8) if (d[i] < 245 || d[i + 1] < 245 || d[i + 2] < 245) return false;
+      return true;
+    };
+
+    const pxPerPt = cw / contentWpt;
+    const pageHpx = Math.floor(contentHpt * pxPerPt);
+    const pdf = new window.jspdf.jsPDF({ unit: "pt", format: "letter", compress: true });
+    let y = headH, first = true;
+    while (y < total - 2) {
+      const avail = pageHpx - headH;
+      let end = Math.min(y + avail, total);
+      if (end < total) {
+        let cut = end, found = false;
+        for (let t = end; t > y + avail * 0.45; t--) { if (allowed(t) && blankRow(t)) { cut = t; found = true; break; } }
+        if (!found) for (let t = end; t > y + avail * 0.2; t--) { if (blankRow(t)) { cut = t; found = true; break; } }
+        end = cut;
+      }
+      const sliceH = end - y;
+      const page = document.createElement("canvas"); page.width = cw; page.height = headH + sliceH;
+      const pc = page.getContext("2d"); pc.fillStyle = "#fff"; pc.fillRect(0, 0, page.width, page.height);
+      if (headH) pc.drawImage(canvas, 0, 0, cw, headH, 0, 0, cw, headH);
+      pc.drawImage(canvas, 0, y, cw, sliceH, 0, headH, cw, sliceH);
+      if (!first) pdf.addPage();
+      pdf.addImage(page, "PNG", m.l, m.t, contentWpt, page.height / pxPerPt, undefined, "FAST");
+      first = false; y = end;
+      while (y < total - 2 && blankRow(y)) y++; // skip leading white space on the next page
+    }
+    return pdf.output("blob");
+  } finally { host.remove(); }
+}
+
+async function exportPdf() {
+  const btn = $("printBtn"), label = btn.textContent;
+  btn.disabled = true; btn.textContent = "Creating PDF…";
+  try {
+    const blob = await domToPdf({
+    el: $("letter"), widthPx: 624,
+    marginsPt: { t: 68, r: 72, b: 72, l: 72 },
+    noBreak: "tr, p, h1", keepWithNext: "",
+    css: ".letter{padding:0 !important;width:auto !important;max-width:none !important;min-height:0 !important;box-shadow:none !important;margin:0 !important;} .letter .fill-empty{color:#000 !important;}"
+  });
+    const name = document.title.replace(/[\\\/:*?"<>|]/g, "-").trim() + ".pdf";
+    if (!saveBlob(blob, name)) notice("Your browser blocked the download tab. Allow pop-ups for monday.com and try again.", "error");
+  } catch (err) {
+    notice("Couldn't create the PDF: " + (err.message || err), "error");
+  } finally { btn.disabled = false; btn.textContent = label; }
+}
+
+/* ---------- monday.com ---------- */
+const PROJECTS_BOARD = 18427798550, SUBITEMS_BOARD = 18427798554, CONTACTS_BOARD = 18424452841;
+const PROJECT_FILES_COL = "file_mma2fnf1", SUB_FILES_COL = "file_mm7977g6";
+const COL_CLIENT = "board_relation_mm6g1zp5";
+const TASK_KEY_COL = "numeric_mm7gffec", TERM_TASK_KEY = 11;
+const M = { sdk: null, projectId: null, termSubId: null, loading: false, allItems: [] };
+
+function notice(message, type) {
+  if (M.sdk) M.sdk.execute("notice", { message, type: type || "info", timeout: 6000 }); else alert(message);
+}
+function apiOk(r) {
+  if (r && r.errors && r.errors.length) throw new Error(r.errors.map(e => e.message).join("; "));
+  if (r && r.error_message) throw new Error(r.error_message);
+  return r.data || {};
+}
+
+// The letter is uploaded to the parent project's Files column (all files live on the parent)
+function fileTarget() {
+  return M.projectId ? { boardId: PROJECTS_BOARD, itemId: M.projectId, columnId: PROJECT_FILES_COL } : null;
+}
+
+function loadFiles() {
+  const list = $("filesList");
+  if (!M.projectId) { $("filesPanel").style.display = "none"; return; }
+  $("filesPanel").style.display = "block";
+  const t = fileTarget();
+  $("filesTitle").textContent = "Project Files";
+  if (!t) return;
+  $("uploadBtn").style.display = "";
+  $("filesHint").textContent = "Export the PDF first, then upload the saved file here. It's added to the project's Files column.";
+  list.innerHTML = `<div class="empty-note">Loading files…</div>`;
+  M.sdk.api(`query { items(ids: [${t.itemId}]) { column_values(ids: ["${t.columnId}"]) { ... on FileValue { files { ... on FileAssetValue { asset_id name } } } } } }`)
+    .then(r => {
+      const cv = (((apiOk(r).items || [])[0]) || {}).column_values || [];
+      const files = ((cv[0] || {}).files || []).filter(f => f && f.asset_id);
+      if (!files.length) { list.innerHTML = `<div class="empty-note">No files yet.</div>`; return; }
+      list.innerHTML = files.map(f => `<button class="file-chip" data-asset="${f.asset_id}">📄 ${esc(f.name)}</button>`).join("");
+      list.querySelectorAll("[data-asset]").forEach(b => b.addEventListener("click", () =>
+        M.sdk.execute("openFilesDialog", Object.assign({}, t, { assetId: Number(b.dataset.asset) }))));
+    })
+    .catch(() => { list.innerHTML = `<div class="empty-note">Couldn't load files.</div>`; });
+}
+
+function clearForm(keepDate) {
+  ["legalName", "contactName", "firstPay", ...TAX_FIELDS].forEach(id => $(id).value = "");
+  if (!keepDate) $("letterDate").value = todayISO();
+  CONTACTS = []; buildContactPicks(); $("contactSub").textContent = "";
+}
+
+function loadProject(projectId, preferSubId) {
+  M.projectId = Number(projectId); M.termSubId = null; M.loading = true;
+  clearForm(true); $("saveStatus").textContent = "Loading project…"; render();
+  const q = `query { items(ids: [${M.projectId}]) { id name
+      client: column_values(ids: ["${COL_CLIENT}"]) { ... on BoardRelationValue { linked_items { id name
+        column_values(ids: ["text_mm6eqhny", "date_mm6dq6nd", "account_contact"]) { id text ... on DateValue { date } ... on BoardRelationValue { linked_item_ids } } } } }
+      subitems { id name column_values(ids: ["${TASK_KEY_COL}","color_mm8hp3mf","color_mm8h2x1w","color_mm8hpyf","color_mm8h6yvv","color_mm8hxqc4"]) { id text } } } }`;
+  M.sdk.api(q).then(r => {
+    const it = (apiOk(r).items || [])[0];
+    if (!it) throw new Error("Project not found.");
+    const client = ((((it.client || [])[0] || {}).linked_items) || [])[0];
+    const cv = {}; ((client && client.column_values) || []).forEach(c => cv[c.id] = c);
+    $("legalName").value = (cv.text_mm6eqhny && cv.text_mm6eqhny.text) || "";
+    $("firstPay").value = (cv.date_mm6dq6nd && (cv.date_mm6dq6nd.date || "")) || "";
+
+    const subs = it.subitems || [];
+    // The termination letter subitem is identified by Task Key 11 (not by name)
+    const keyOf = s => { const c = (s.column_values || []).find(x => x.id === TASK_KEY_COL); return c ? parseFloat(c.text) : NaN; };
+    const term = subs.find(s => keyOf(s) === TERM_TASK_KEY);
+    if (term) {
+      M.termSubId = Number(term.id);
+      const v = {}; (term.column_values || []).forEach(c => v[c.id] = (c.text || "").trim());
+      TAX_FIELDS.forEach(id => { const col = $(id).dataset.col; setSelect($(id), v[col] || ""); });
+      $("saveHint").textContent = `Changes save to the "${term.name}" subitem.`;
+    } else {
+      $("saveHint").textContent = "This project has no termination letter subitem (Task Key 11), so these details won't be saved to monday.";
+    }
+    if (!client) $("saveStatus").textContent = "⚠️ No client is linked in this project's Client column.";
+    else $("saveStatus").textContent = "";
+    render(); loadFiles();
+
+    const contactIds = (cv.account_contact && cv.account_contact.linked_item_ids) || [];
+    if (!contactIds.length) { M.loading = false; render(); return; }
+    return M.sdk.api(`query { items(ids: [${contactIds.join(",")}]) { id name column_values(ids: ["dropdown_mm6d2qk6","color_mm6d82fn"]) { id text } } }`)
+      .then(r2 => {
+        const people = (apiOk(r2).items || []).map(p => {
+          const c = {}; (p.column_values || []).forEach(x => c[x.id] = x.text || "");
+          return { name: p.name, type: c.dropdown_mm6d2qk6, active: !/inactive/i.test(c.color_mm6d82fn) };
+        });
+        const active = people.filter(p => p.active);
+        const pick = active.find(p => /primary/i.test(p.type)) || active.find(p => /principal/i.test(p.type));
+        CONTACTS = active.map(p => ({ name: p.name, type: p.type, checked: p === pick }));
+        buildContactPicks();
+        $("contactSub").textContent = active.length ? "Check everyone who should be listed on the letter." : "";
+        M.loading = false; render();
+      });
+  }).catch(err => { M.loading = false; $("saveStatus").textContent = "Couldn't load project: " + (err.message || err); });
+}
+
+function setSelect(sel, val) {
+  const opt = Array.from(sel.options).find(o => o.value.toLowerCase() === String(val).toLowerCase());
+  sel.value = opt ? opt.value : "";
+}
+
+/* Save tax details back to the subitem's status columns */
+function saveToSubitem(sel) {
+  if (!M.sdk || !M.termSubId || M.loading) return;
+  const col = sel.dataset.col, label = sel.value;
+  const value = label ? { [col]: { label } } : { [col]: null };
+  $("saveStatus").textContent = "Saving…";
+  M.sdk.api(`mutation ($v: JSON!) { change_multiple_column_values(board_id: ${SUBITEMS_BOARD}, item_id: ${M.termSubId}, column_values: $v) { id } }`,
+    { variables: { v: JSON.stringify(value) } })
+    .then(r => { apiOk(r); $("saveStatus").textContent = "✓ Saved to subitem"; setTimeout(() => { if ($("saveStatus").textContent.startsWith("✓")) $("saveStatus").textContent = ""; }, 2500); })
+    .catch(err => { $("saveStatus").textContent = "Couldn't save to monday: " + (err.message || err); });
+}
+
+function loadProjects() {
+  const sel = $("projectSelect");
+  M.sdk.api(`query { boards(ids: [${PROJECTS_BOARD}]) { items_page(limit: 500) { items { id name group { title } } } } }`)
+    .then(r => {
+      M.allItems = ((((apiOk(r).boards || [])[0] || {}).items_page || {}).items) || [];
+      fillProjects();
+    })
+    .catch(err => {
+      sel.innerHTML = `<option value="">Couldn't load projects</option>`;
+      $("projErr").textContent = "monday said: " + (err.message || err); $("projErr").style.display = "block";
+    });
+}
+function fillProjects() {
+  const sel = $("projectSelect"), showAll = false, cur = sel.value;
+  const HIDDEN = ["closed", "on hold"], groups = {};
+  M.allItems.forEach(it => {
+    const g = (it.group && it.group.title) || "Projects";
+    if (!showAll && HIDDEN.includes(g.trim().toLowerCase())) return;
+    (groups[g] = groups[g] || []).push(it);
+  });
+  sel.innerHTML = `<option value="">Choose a project…</option>` + Object.keys(groups).map(g =>
+    `<optgroup label="${esc(g)}">${groups[g].sort((a, b) => a.name.localeCompare(b.name)).map(it => `<option value="${it.id}">${esc(it.name)}</option>`).join("")}</optgroup>`).join("");
+  if (cur) sel.value = cur;
+}
+
+(function initMonday() {
+  if (!IN_MONDAY) return;
+  const monday = window.mondaySdk(); M.sdk = monday;
+  $("mondayClient").style.display = "block";
+  $("projectSelect").addEventListener("change", e => { if (e.target.value) loadProject(e.target.value); });
+  $("refreshFiles").addEventListener("click", loadFiles);
+  $("uploadBtn").addEventListener("click", () => {
+    const t = fileTarget();
+    if (!M.projectId || !t) return;
+    monday.execute("triggerFilesUpload", t)
+      .then(() => setTimeout(loadFiles, 1500))
+      .catch(() => notice("Upload didn't go through. Make sure you have edit access to this project.", "error"));
+  });
+  monday.listen("events", () => { if (M.projectId) loadFiles(); });
+  let started = false;
+  monday.listen("context", res => {
+    const ctx = (res && res.data) || {};
+    if (ctx.itemId) {
+      $("projectPick").style.display = "none";
+      monday.api(`query { items(ids: [${Number(ctx.itemId)}]) { id name parent_item { id name } } }`).then(r => {
+        const it = (apiOk(r).items || [])[0]; if (!it) return;
+        const proj = it.parent_item || it;
+        $("lockedName").textContent = proj.name; $("lockedNote").style.display = "block";
+        loadProject(proj.id, it.parent_item ? it.id : null);
+      });
+    } else if (!started) { started = true; loadProjects(); }
+  });
+})();
+
+/* ---------- Wire up ---------- */
+["legalName", "contactName", "letterDate", "firstPay"].forEach(id => $(id).addEventListener("input", render));
+TAX_FIELDS.forEach(id => $(id).addEventListener("change", () => { render(); saveToSubitem($(id)); }));
+$("printBtn").addEventListener("click", exportPdf);
+$("resetBtn").addEventListener("click", () => {
+  if (!confirm("Clear the letter and start over?")) return;
+  if (M.projectId) loadProject(M.projectId, M.termSubId); else { clearForm(false); render(); }
+});
+$("letterDate").value = todayISO();
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Payroll Processors — Implementation Builders</title>
+<style>
+  :root { --navy: #1E2869; --teal: #4FB8AE; --teal-dark: #34968D; --bg: #F4F6F9; --border: #E1E5EC; --text: #1F2937; --muted: #6B7280; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--text); margin: 0; padding: 24px; }
+  .sheet { max-width: 980px; margin: 0 auto; background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); overflow: hidden; }
+  .toolbar { padding: 14px 28px; background: var(--navy); color: #fff; font-weight: 700; font-size: 14px; }
+  .intro { padding: 28px 28px 6px; }
+  .intro h1 { margin: 0 0 6px; font-size: 22px; color: var(--navy); }
+  .intro p { margin: 0; color: var(--muted); font-size: 14px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px; padding: 22px 28px 32px; }
+  .card { display: block; text-decoration: none; color: inherit; border: 1px solid var(--border); border-radius: 12px; padding: 22px;
+    background: #fff; transition: border-color .15s, box-shadow .15s, transform .15s; }
+  .card:hover { border-color: var(--teal); box-shadow: 0 4px 14px rgba(30,40,105,.10); transform: translateY(-1px); }
+  .card:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+  .icon { width: 46px; height: 46px; border-radius: 10px; background: #F2F8F7; display: flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 6px; font-size: 17px; color: var(--navy); }
+  .card p { margin: 0 0 14px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .go { font-size: 13px; font-weight: 700; color: var(--teal-dark); }
+  @media (max-width: 720px) { body { padding: 8px; } .cards { grid-template-columns: 1fr; padding: 16px; } .intro { padding: 20px 16px 0; } }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="toolbar">Implementation Builders</div>
+  <div class="intro">
+    <h1>What are you building?</h1>
+    <p>Pick a builder. You can come back here anytime with "← All Builders."</p>
+  </div>
+  <div class="cards">
+    <a class="card" href="next_steps.html">
+      <div class="icon">🧭</div>
+      <h2>Next Steps</h2>
+      <p>Choose the documents and steps a new client needs after the Welcome Call, then export a branded PDF for the client.</p>
+      <span class="go">Open Next Steps →</span>
+    </a>
+    <a class="card" href="termination_letter.html">
+      <div class="icon">✉️</div>
+      <h2>Termination Letter</h2>
+      <p>Build the Termination of Payroll Services letter for the client's prior provider, with tax and reporting details.</p>
+      <span class="go">Open Termination Letter →</span>
+    </a>
+    <a class="card" href="ach_files.html">
+      <div class="icon">🏦</div>
+      <h2>ACH Files</h2>
+      <p>Create the Busey TPS ACH Originator form (PDF) and the New Client ACH Enrollment spreadsheet, then upload them to the project.</p>
+      <span class="go">Open ACH Files →</span>
+    </a>
+  </div>
+</div>
+</body>
+</html>
