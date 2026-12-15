@@ -85,6 +85,15 @@
   .sub-fields input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 12.5px; font-family: inherit; }
   .add-btn.small { padding: 5px 10px; font-size: 12px; justify-self: start; }
   @media (max-width: 720px) { .sub-fields { grid-template-columns: 1fr; } }
+  .prior-box { background: #F2F8F7; border: 1px solid #CDE9E4; border-radius: 8px; padding: 12px 14px; margin-bottom: 16px; }
+  .prior-box .row { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+  .prior-box input[type=checkbox] { width: 18px; height: 18px; margin-top: 1px; flex-shrink: 0; accent-color: var(--navy); cursor: pointer; }
+  .prior-box .nm { font-size: 14px; font-weight: 600; }
+  .prior-box .ds { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .prior-box .prior-in { display: none; margin: 8px 0 0 28px; }
+  .prior-box.on .prior-in { display: block; }
+  .prior-box .prior-in input, .var-sel { width: 100%; padding: 6px 9px; border: 1px solid var(--border); border-radius: 6px; font-size: 12.5px; font-family: inherit; background: #fff; }
+  .var-sel { margin-bottom: 6px; }
   .empty-note { color: var(--text-muted); font-size: 13px; padding: 4px 0 12px; }
 
   .preview-label { padding: 12px 28px; background: #FAFBFD; border-bottom: 1px solid var(--border);
@@ -188,6 +197,13 @@
     <div class="ed-section">
       <div class="ed-title">Step 1 · Documents Needed</div>
       <p class="ed-hint">Check what this client needs to send. Checked items show on the PDF with their description. Use the note to add client-specific detail (e.g. "One for each state: IL and IN").</p>
+      <div class="prior-box" id="priorBox">
+        <label class="row"><input type="checkbox" id="priorOn">
+          <div><div class="nm">We're collecting data from the client's current provider</div>
+          <div class="ds">Turn on when you'll have login access to their current payroll system (e.g. ADP). Then check only the documents you can't pull yourself.</div></div>
+        </label>
+        <div class="prior-in"><input type="text" id="priorName" placeholder="Current provider name (optional, e.g. ADP)"></div>
+      </div>
       <div id="docPicker"></div>
 
       <div class="cat-group">
@@ -260,21 +276,28 @@ const DOCS = [
   ]},
   { group: "Payroll Information", items: [
     { id: "census", name: "Employee Census Data", def: true,
-      desc: "We will either request employee forms that are placed in the secure shared folder or a census spreadsheet, depending on your business. Please ensure all forms/data are completed." },
+      variants: [
+        { label: "Employee Forms", desc: "Your employees will need to fill out the Federal and State W-4s, I-9 Form, and Direct Deposit Form." },
+        { label: "Import File", desc: "An employee import file will be provided in your secure shared folder. Please complete it with each employee's information." },
+      ] },
     { id: "garn", name: "Employee Garnishments", def: false,
       desc: "A copy of the withholding order(s) from the agency that provides the details of the garnishment." },
+    { id: "edv", name: "Employee Data Verification File", def: false,
+      desc: "This file contains sensitive employee information and will be provided in your secure shared folder. It must be completed by a company administrator." },
     { id: "wage", name: "Employee Wage History By Quarter", def: false,
       desc: "A copy of payroll report(s) separated by quarter for the current year that details each payroll earning, deduction, and tax code your company uses. For quarters that are already closed, we would prefer a summary report by employee that groups the wages, deductions, and taxes. For the current quarter, we need details by each pay date processed by employee." },
   ]},
 ];
 
-const state = { checked: {}, notes: {}, custom: [], steps: [] };
+const state = { checked: {}, notes: {}, variant: {}, custom: [], steps: [], prior: false, priorName: "" };
+const descOf = d => d.variants ? d.variants[state.variant[d.id] || 0].desc : d.desc;
 const $ = id => document.getElementById(id);
 const esc = s => String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 function initState() {
-  state.checked = {}; state.notes = {}; state.custom = []; state.steps = [];
-  DOCS.forEach(g => g.items.forEach(d => { state.checked[d.id] = d.def; state.notes[d.id] = ""; }));
+  state.checked = {}; state.notes = {}; state.variant = {}; state.custom = []; state.steps = []; state.prior = false; state.priorName = "";
+  DOCS.forEach(g => g.items.forEach(d => { state.checked[d.id] = d.def; state.notes[d.id] = ""; state.variant[d.id] = 0; }));
+  if ($("priorOn")) { $("priorOn").checked = false; $("priorName").value = ""; $("priorBox").classList.remove("on"); }
 }
 
 /* ---------- Picker ---------- */
@@ -291,9 +314,9 @@ function buildPicker() {
       el.innerHTML = `
         <label class="row">
           <input type="checkbox" data-id="${d.id}" ${state.checked[d.id] ? "checked" : ""}>
-          <div><div class="nm">${esc(d.name)}</div><div class="ds">${esc(d.desc)}</div></div>
+          <div><div class="nm">${esc(d.name)}</div><div class="ds" data-ds="${d.id}">${esc(descOf(d))}</div></div>
         </label>
-        <div class="note-in"><input type="text" data-note="${d.id}" placeholder="Optional note for this client" value="${esc(state.notes[d.id])}"></div>`;
+        <div class="note-in">${d.variants ? `<select data-var="${d.id}" class="var-sel">${d.variants.map((v, k) => `<option value="${k}" ${k === (state.variant[d.id] || 0) ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select>` : ""}<input type="text" data-note="${d.id}" placeholder="Optional note for this client" value="${esc(state.notes[d.id])}"></div>`;
       grp.appendChild(el);
     });
     wrap.appendChild(grp);
@@ -302,6 +325,11 @@ function buildPicker() {
     state.checked[cb.dataset.id] = cb.checked;
     cb.closest(".doc-pick").classList.toggle("on", cb.checked);
     render();
+  }));
+  wrap.querySelectorAll("select[data-var]").forEach(sel => sel.addEventListener("change", () => {
+    const id = sel.dataset.var; state.variant[id] = +sel.value;
+    const d = DOCS.flatMap(g => g.items).find(x => x.id === id);
+    wrap.querySelector(`[data-ds="${id}"]`).textContent = descOf(d); render();
   }));
   wrap.querySelectorAll("input[data-note]").forEach(inp => inp.addEventListener("input", () => {
     state.notes[inp.dataset.note] = inp.value; render();
@@ -390,12 +418,19 @@ function render() {
     const picked = g.items.filter(d => state.checked[d.id]);
     if (!picked.length) return;
     html += `<div class="doc-group-h">${g.group}</div>`;
-    picked.forEach(d => html += docLine(d.name, d.desc, state.notes[d.id].trim()));
+    picked.forEach(d => html += docLine(d.name, descOf(d), state.notes[d.id].trim()));
   });
   const custom = state.custom.filter(c => (c.name || "").trim());
   if (custom.length) {
     html += `<div class="doc-group-h">Additional Documents</div>`;
     custom.forEach(c => html += docLine(c.name.trim(), (c.desc || "").trim(), ""));
+  }
+  const anyDocs = !!html;
+  if (state.prior) {
+    const pn = state.priorName.trim();
+    html += `<div class="doc-group-h">Current Provider Access</div>` + docLine("Current Payroll Provider Access",
+      `Payroll Processors can collect most of your setup information directly from your current payroll provider${pn ? " (" + pn + ")" : ""}. Please provide login credentials for an administrator account so we can gather your company, employee, and payroll history data.` +
+      (anyDocs ? " The documents listed above are the only items we'll need from you directly." : " We won't need any additional documents from you at this time."), "");
   }
   $("outDocs").innerHTML = html || `<div class="nothing">No documents selected yet.</div>`;
 
@@ -428,6 +463,8 @@ function render() {
 
 /* ---------- Wire up ---------- */
 ["clientName", "clientId"].forEach(id => $(id).addEventListener("input", render));
+$("priorOn").addEventListener("change", () => { state.prior = $("priorOn").checked; $("priorBox").classList.toggle("on", state.prior); render(); });
+$("priorName").addEventListener("input", () => { state.priorName = $("priorName").value; render(); });
 $("addDocBtn").addEventListener("click", () => { state.custom.push({ name: "", desc: "" }); rebuildLists(); render();
   const ins = $("customDocs").querySelectorAll("input"); if (ins.length) ins[ins.length - 1].focus(); });
 $("addStepBtn").addEventListener("click", () => { state.steps.push({ title: "", body: "", items: [] }); rebuildLists(); render();
