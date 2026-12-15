@@ -123,6 +123,8 @@
 
   .step { margin-top: 22px; }
   .step-head { break-after: avoid; page-break-after: avoid; }
+  .keep { break-inside: avoid; page-break-inside: avoid; }
+  .step-body.rest { padding-top: 0; }
   .doc-group-h { break-after: avoid; page-break-after: avoid; }
   .doc-footer { break-inside: avoid; }
   .step-head { display: flex; align-items: center; gap: 12px; background: var(--navy); color: #fff;
@@ -214,10 +216,20 @@
     </div>
 
     <div class="ed-section">
-      <div class="ed-title">Additional Steps</div>
-      <p class="ed-hint">Write in anything else the client needs to do. These are numbered after Step 1 in the order listed. "System Configuration &amp; Training" and "Payroll Go Live" are always added at the end.</p>
-      <div id="stepList"></div>
-      <button class="add-btn" id="addStepBtn">+ Add a step</button>
+      <div class="ed-title">Additional Steps/Information</div>
+      <p class="ed-hint">Anything checked or added here prints as its own step right after Step 1. "System Configuration &amp; Training" and "Payroll Go Live" are always added at the end.</p>
+      <div id="extraPicker"></div>
+      <div class="cat-group">
+        <h4>Custom Items</h4>
+        <div id="extraCustom"></div>
+        <button class="add-btn" id="addExtraBtn">+ Add a custom item</button>
+      </div>
+      <div class="cat-group" style="margin-top:22px;">
+        <h4>Custom Sections</h4>
+        <p class="ed-hint" style="margin:0 0 10px;">Need a whole separate step? Each section gets its own number, after Additional Steps/Information.</p>
+        <div id="stepList"></div>
+        <button class="add-btn" id="addStepBtn">+ Add a section</button>
+      </div>
     </div>
   </div>
 
@@ -273,12 +285,22 @@ const DOCS = [
       desc: "A form has been provided in the shared folder. Please fill this out for each active tax account for federal, state, and local tax accounts. We will need the usernames and passwords in order to file your returns." },
     { id: "ret", name: "Retirement Plan Information", def: false,
       desc: "A Plan Summary document that details the eligibility requirements and employer match information." },
+    { id: "pto", name: "Time Off Accrual Policy", def: false,
+      desc: "A copy of your time off policy, such as the relevant section of your Employee Handbook, that details how employees accrue, use, and carry over paid time off and sick time." },
+    { id: "wc", name: "Workers' Comp Policy Information", def: false,
+      desc: "A copy of your current workers' compensation policy document showing the class codes and rates for each state you operate in." },
+  ]},
+  { group: "Tax Registration", items: [
+    { id: "middesk", name: "Tax Registration Questionnaire - Middesk", def: false,
+      desc: "We'll send a link from our third-party partner, Middesk, with a questionnaire for your business. Once you complete the questionnaire, Middesk will register your tax accounts." },
+    { id: "ilreg", name: "Tax Registration Questionnaire - Illinois", def: false,
+      desc: "We'll provide a Questionnaire for State Registrations in your shared OneDrive folder. We will need this in order to register your tax accounts within the state of Illinois." },
   ]},
   { group: "Payroll Information", items: [
-    { id: "census", name: "Employee Census Data", def: true,
+    { id: "census", name: "Employee Information", def: true,
       variants: [
-        { label: "Employee Forms", desc: "Your employees will need to fill out the Federal and State W-4s, I-9 Form, and Direct Deposit Form." },
-        { label: "Import File", desc: "An employee import file will be provided in your secure shared folder. Please complete it with each employee's information." },
+        { label: "Employee Forms", name: "Employee Forms", desc: "Your employees will need to fill out the Federal and State W-4s, I-9 Form, and Direct Deposit Form." },
+        { label: "Import File", name: "Employee Data via Import File", desc: "An employee import file will be provided in your secure shared folder. Please complete it with each employee's information." },
       ] },
     { id: "garn", name: "Employee Garnishments", def: false,
       desc: "A copy of the withholding order(s) from the agency that provides the details of the garnishment." },
@@ -289,22 +311,34 @@ const DOCS = [
   ]},
 ];
 
-const state = { checked: {}, notes: {}, variant: {}, custom: [], steps: [], prior: false, priorName: "" };
+const EXTRAS = [
+  { group: "Partner Introductions", items: [
+    { id: "ecomp", name: "Introduction to E-Comp", def: false,
+      desc: "We'll introduce you to our contact at E-Comp, who will review your business's workers' compensation needs and help you get the right coverage in place. Coverage through E-Comp can connect directly to your payroll." },
+    { id: "pi", name: "Introduction to Payroll Integrations", def: false,
+      desc: "We'll submit a request to our partner, Payroll Integrations, to connect your retirement plan provider with your payroll system. Once connected, employee contributions are sent to your provider automatically after each payroll." },
+    { id: "hi", name: "Introduction to Human Interest", def: false,
+      desc: "We'll introduce you to our contact at Human Interest, our retirement plan partner. Human Interest offers easy-to-manage 401(k) plans for businesses of all sizes and connects directly with your payroll, so contributions are handled automatically." },
+  ]},
+];
+const state = { checked: {}, notes: {}, variant: {}, custom: [], extraCustom: [], steps: [], prior: false, priorName: "" };
+const nameOf = d => (d.variants && d.variants[state.variant[d.id] || 0].name) || d.name;
 const descOf = d => d.variants ? d.variants[state.variant[d.id] || 0].desc : d.desc;
 const $ = id => document.getElementById(id);
 const esc = s => String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 function initState() {
-  state.checked = {}; state.notes = {}; state.variant = {}; state.custom = []; state.steps = []; state.prior = false; state.priorName = "";
-  DOCS.forEach(g => g.items.forEach(d => { state.checked[d.id] = d.def; state.notes[d.id] = ""; state.variant[d.id] = 0; }));
+  state.checked = {}; state.notes = {}; state.variant = {}; state.custom = []; state.extraCustom = []; state.steps = []; state.prior = false; state.priorName = "";
+  [...DOCS, ...EXTRAS].forEach(g => g.items.forEach(d => { state.checked[d.id] = d.def; state.notes[d.id] = ""; state.variant[d.id] = 0; }));
   if ($("priorOn")) { $("priorOn").checked = false; $("priorName").value = ""; $("priorBox").classList.remove("on"); }
 }
 
 /* ---------- Picker ---------- */
-function buildPicker() {
-  const wrap = $("docPicker");
+function buildPicker() { buildPickerInto("docPicker", DOCS); buildPickerInto("extraPicker", EXTRAS); }
+function buildPickerInto(containerId, GROUPS) {
+  const wrap = $(containerId);
   wrap.innerHTML = "";
-  DOCS.forEach(g => {
+  GROUPS.forEach(g => {
     const grp = document.createElement("div");
     grp.className = "cat-group";
     grp.innerHTML = `<h4><span>${g.group}</span><span><button data-all="${g.group}">Select all</button> · <button data-none="${g.group}">Clear</button></span></h4>`;
@@ -328,7 +362,7 @@ function buildPicker() {
   }));
   wrap.querySelectorAll("select[data-var]").forEach(sel => sel.addEventListener("change", () => {
     const id = sel.dataset.var; state.variant[id] = +sel.value;
-    const d = DOCS.flatMap(g => g.items).find(x => x.id === id);
+    const d = GROUPS.flatMap(g => g.items).find(x => x.id === id);
     wrap.querySelector(`[data-ds="${id}"]`).textContent = descOf(d); render();
   }));
   wrap.querySelectorAll("input[data-note]").forEach(inp => inp.addEventListener("input", () => {
@@ -336,7 +370,7 @@ function buildPicker() {
   }));
   wrap.querySelectorAll("button[data-all],button[data-none]").forEach(b => b.addEventListener("click", () => {
     const name = b.dataset.all || b.dataset.none, on = !!b.dataset.all;
-    DOCS.find(g => g.group === name).items.forEach(d => state.checked[d.id] = on);
+    GROUPS.find(g => g.group === name).items.forEach(d => state.checked[d.id] = on);
     buildPicker(); render();
   }));
 }
@@ -389,7 +423,25 @@ function buildList(containerId, arr, fieldA, fieldB, phA, phB, emptyMsg, withIte
 }
 function rebuildLists() {
   buildList("customDocs", state.custom, "name", "desc", "Document name", "Description of what's needed", "No custom documents yet.");
-  buildList("stepList", state.steps, "title", "body", "Step title (e.g. Review & sign your service agreement)", "Details for the client (optional)", "No additional steps yet.", true);
+  buildList("extraCustom", state.extraCustom, "name", "desc", "Item name", "Description for the client (optional)", "No custom items yet.");
+  buildList("stepList", state.steps, "title", "body", "Section title (e.g. Review & Sign Agreements)", "Details for the client (optional)", "No custom sections yet.", true);
+}
+
+/* Keep each step header on the same page as its first block */
+function keepHeads() {
+  document.querySelectorAll(".doc .step").forEach(step => {
+    if (step.dataset.kept) return;
+    const head = step.querySelector(":scope > .step-head");
+    const body = step.querySelector(":scope > .step-body");
+    const first = body && body.firstElementChild;
+    if (!head || !first) return;
+    const keep = document.createElement("div"); keep.className = "keep";
+    const firstBody = document.createElement("div"); firstBody.className = "step-body";
+    step.insertBefore(keep, head); keep.appendChild(head); keep.appendChild(firstBody); firstBody.appendChild(first);
+    body.classList.add("rest");
+    if (!body.firstElementChild) body.remove();
+    step.dataset.kept = "1";
+  });
 }
 
 /* ---------- Render printable doc ---------- */
@@ -418,7 +470,7 @@ function render() {
     const picked = g.items.filter(d => state.checked[d.id]);
     if (!picked.length) return;
     html += `<div class="doc-group-h">${g.group}</div>`;
-    picked.forEach(d => html += docLine(d.name, descOf(d), state.notes[d.id].trim()));
+    picked.forEach(d => html += docLine(nameOf(d), descOf(d), state.notes[d.id].trim()));
   });
   const custom = state.custom.filter(c => (c.name || "").trim());
   if (custom.length) {
@@ -435,6 +487,14 @@ function render() {
   $("outDocs").innerHTML = html || `<div class="nothing">No documents selected yet.</div>`;
 
   let n = 1, sh = "";
+  let ex = "";
+  EXTRAS.forEach(g => g.items.filter(d => state.checked[d.id]).forEach(d => ex += docLine(d.name, descOf(d), state.notes[d.id].trim())));
+  state.extraCustom.filter(c => (c.name || "").trim()).forEach(c => ex += docLine(c.name.trim(), (c.desc || "").trim(), ""));
+  if (ex) {
+    n++;
+    sh += `<div class="step"><div class="step-head"><div class="step-num">${n}</div><div class="step-name">Additional Steps/Information</div></div>
+      <div class="step-body">${ex}</div></div>`;
+  }
   state.steps.forEach(s => {
     const items = (s.items || []).filter(si => (si.name || "").trim());
     if (!(s.title || "").trim() && !(s.body || "").trim() && !items.length) return;
@@ -458,6 +518,7 @@ function render() {
     </div></div>`;
   $("outSteps").innerHTML = sh;
 
+  keepHeads();
   document.title = cn ? `Next Steps - ${cn}` : "Payroll Processors — Next Steps Builder";
 }
 
@@ -467,6 +528,8 @@ $("priorOn").addEventListener("change", () => { state.prior = $("priorOn").check
 $("priorName").addEventListener("input", () => { state.priorName = $("priorName").value; render(); });
 $("addDocBtn").addEventListener("click", () => { state.custom.push({ name: "", desc: "" }); rebuildLists(); render();
   const ins = $("customDocs").querySelectorAll("input"); if (ins.length) ins[ins.length - 1].focus(); });
+$("addExtraBtn").addEventListener("click", () => { state.extraCustom.push({ name: "", desc: "" }); rebuildLists(); render();
+  const ins = $("extraCustom").querySelectorAll("input"); if (ins.length) ins[ins.length - 1].focus(); });
 $("addStepBtn").addEventListener("click", () => { state.steps.push({ title: "", body: "", items: [] }); rebuildLists(); render();
   const ins = $("stepList").querySelectorAll("input"); if (ins.length) ins[ins.length - 1].focus(); });
 $("printBtn").addEventListener("click", () => window.print());
