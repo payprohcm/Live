@@ -192,7 +192,6 @@
       <div class="ed-title">Client</div>
       <div class="grid2">
         <div class="field"><label>Company Name</label><input id="clientName" type="text"></div>
-        <div class="field"><label>Company ID</label><input id="clientId" type="text"></div>
       </div>
     </div>
 
@@ -247,7 +246,6 @@
     </div>
     <div class="co-line">
       <div><span class="k">Company Name</span><span class="v" id="outClient"></span></div>
-      <div><span class="k">Company ID</span><span class="v" id="outId"></span></div>
     </div>
    </td></tr></thead><tbody><tr><td>
     <p class="intro" id="outIntro"></p>
@@ -460,9 +458,8 @@ function docLine(name, desc, note) {
 function render() {
   const v = id => $(id).value.trim();
 
-  const cn = v("clientName"), cid = v("clientId");
+  const cn = v("clientName");
   $("outClient").innerHTML = cn ? `<b>${esc(cn)}</b>` : `<span style="color:var(--text-muted)">Company name</span>`;
-  $("outId").innerHTML = cid ? esc(cid) : `<span style="color:var(--text-muted)">—</span>`;
   $("outIntro").textContent = "Thank you for choosing Payroll Processors! Here's what we need from you to complete your setup and get you ready for your first payroll.";
 
   let html = "";
@@ -523,7 +520,7 @@ function render() {
 }
 
 /* ---------- Wire up ---------- */
-["clientName", "clientId"].forEach(id => $(id).addEventListener("input", render));
+$("clientName").addEventListener("input", render);
 $("priorOn").addEventListener("change", () => { state.prior = $("priorOn").checked; $("priorBox").classList.toggle("on", state.prior); render(); });
 $("priorName").addEventListener("input", () => { state.priorName = $("priorName").value; render(); });
 $("addDocBtn").addEventListener("click", () => { state.custom.push({ name: "", desc: "" }); rebuildLists(); render();
@@ -535,7 +532,7 @@ $("addStepBtn").addEventListener("click", () => { state.steps.push({ title: "", 
 $("printBtn").addEventListener("click", () => window.print());
 $("resetBtn").addEventListener("click", () => {
   if (!confirm("Clear this client and start over?")) return;
-  ["clientName", "clientId"].forEach(id => $(id).value = "");
+  $("clientName").value = "";
   initState(); buildPicker(); rebuildLists(); render();
 });
 
