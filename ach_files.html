@@ -78,7 +78,7 @@
   <div class="ed-section">
     <div class="ed-title">Client</div>
     <div id="mondayClient" style="display:none;">
-      <div class="field" id="projectPick" style="margin-bottom:12px;"><label>Project (from the Projects board)</label>
+      <div class="field" id="projectPick" style="margin-bottom:12px;display:none;"><label>Project (from the Projects board)</label>
         <select id="projectSelect"><option value="">Loading projects…</option></select>
         <div id="projErr" style="display:none;margin-top:6px;font-size:12px;color:#B42318;"></div>
       </div>
@@ -413,7 +413,12 @@ function fillProjects() {
         $("lockedName").textContent = proj.name; $("lockedNote").style.display = "block";
         loadProject(proj.id);
       });
-    } else if (!started) { started = true; loadProjects(); }
+    } else if (!started) {
+      started = true;
+      $("projectPick").style.display = "none";
+      $("lockedNote").innerHTML = "⚠️ Open this from a project or task's item view to use it.";
+      $("lockedNote").style.display = "block";
+    }
   });
 })();
 

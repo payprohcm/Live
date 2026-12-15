@@ -201,7 +201,7 @@
     <div class="ed-section">
       <div class="ed-title">Client</div>
       <div id="mondayClient" style="display:none;">
-        <div class="field" id="projectPick" style="margin-bottom:12px;"><label>Project (from the Projects board)</label>
+        <div class="field" id="projectPick" style="margin-bottom:12px;display:none;"><label>Project (from the Projects board)</label>
           <select id="projectSelect"><option value="">Loading projects…</option></select>
           <div id="projErr" style="display:none;margin-top:6px;font-size:12px;color:#B42318;"></div></div>
         <p class="ed-hint" id="lockedNote" style="display:none;">Building Next Steps for <b id="lockedName"></b>.</p>
@@ -777,15 +777,19 @@ function loadProjects() {
       // Item view: locked to the open project
       mondayState.lockedToItem = true;
       $("projectPick").style.display = "none";
-      monday.api(`query { items(ids: [${Number(ctx.itemId)}]) { name } }`).then(r => {
+      // Opened on a task (subitem)? Use its parent project.
+      monday.api(`query { items(ids: [${Number(ctx.itemId)}]) { id name parent_item { id name } } }`).then(r => {
         const it = (((r.data || {}).items) || [])[0];
-        setProject(ctx.itemId, it ? it.name : "");
-        $("lockedName").textContent = it ? it.name : "";
+        const proj = it ? (it.parent_item || it) : null;
+        setProject(proj ? proj.id : ctx.itemId, proj ? proj.name : "");
+        $("lockedName").textContent = proj ? proj.name : "";
         $("lockedNote").style.display = "block";
       });
     } else if (!started) {
       started = true;
-      loadProjects();
+      $("projectPick").style.display = "none";
+      $("lockedNote").innerHTML = "⚠️ Open this from a project or task's item view to use it.";
+      $("lockedNote").style.display = "block";
     }
   });
 })();
