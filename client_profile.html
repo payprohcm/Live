@@ -765,7 +765,19 @@ async function loadItem(){
 async function loadClientItem(){
   S.itemId=S.ctx.itemId; S.clientLoaded=false; S.client=null; S.project=null;
   if(!S.itemId){ $('#loading').textContent='Open this view from a client.'; return; }
-  S.clientId=String(S.itemId); S.boardId=S.ctx.boardId||CFG.CLIENTS_BOARD; S.sub={id:S.itemId,name:'',parent_item:null}; S.subCV={}; S.view='client';
+  S.boardId=S.ctx.boardId||CFG.CLIENTS_BOARD; S.sub={id:S.itemId,name:'',parent_item:null}; S.subCV={}; S.view='client'; S.clientId=null; S.clientViaLink=false;
+  if(String(S.boardId)===String(CFG.CLIENTS_BOARD)) S.clientId=String(S.itemId);
+  else {
+    // any other board: use the first connect column that points at the Clients board
+    try{
+      const d=await api(`query($i:[ID!]){ items(ids:$i){ board{ id columns(types:[board_relation]){ id settings_str } } column_values(types:[board_relation]){ id ... on BoardRelationValue { linked_item_ids } } } }`,{i:[String(S.itemId)]});
+      const it=(d.items||[])[0]; if(it){
+        const relCols=(it.board&&it.board.columns||[]).filter(c=>{ const st=parseJSON(c.settings_str,{})||{}; return (st.boardIds||[]).map(String).includes(String(CFG.CLIENTS_BOARD)); }).map(c=>c.id);
+        for(const id of relCols){ const cv=(it.column_values||[]).find(x=>x.id===id); const li=cv&&cv.linked_item_ids||[]; if(li.length){ S.clientId=String(li[0]); S.clientViaLink=true; break; } }
+        if(!relCols.length) S.noClientCol=true;
+      }
+    }catch(e){ console.warn('client link lookup',e); }
+  }
   $('#loading').classList.add('hidden'); $('#app').classList.remove('hidden');
   renderHeader(); renderView();
 }
@@ -1522,13 +1534,13 @@ async function openNewContact(kind){
 }
 async function renderClient(){
   const v=$('#clientView'); v.innerHTML='';
-  if(!S.clientId){ v.append(h('div',{class:'empty'},h('div',{style:'font-weight:600'},'No client linked'),h('div',{class:'muted',style:'margin-top:6px'},'Link the client in the parent project’s Client column to see the profile here.'))); return; }
+  if(!S.clientId){ v.append(h('div',{class:'empty'},h('div',{style:'font-weight:600'},'No client linked'),h('div',{class:'muted',style:'margin-top:6px'},CFG.MODE==='client'?(S.noClientCol?'This board has no connect column to the Clients board. Add one and link the client to see the profile here.':'Link a client in this item’s Clients connect column to see the profile here.'):'Link the client in the parent project’s Client column to see the profile here.'))); return; }
   if(!S.clientLoaded){ v.append(h('div',{class:'muted',style:'padding:20px'},'Loading client profile…'));
     try{ await loadClient(); }catch(e){ v.innerHTML=''; v.append(h('div',{class:'empty'},'Could not load client: '+e.message)); return; }
     if(S.view!=='client') return; v.innerHTML=''; }
   const c=S.client;
   v.append(h('div',{class:'cp-head'},h('h2',null,`${c.name} · ${(c.cvMap.text_mm6eqhny||{}).text||''}`),
-    CFG.MODE==='client'?null:h('a',{class:'link',onclick:()=>openItem(c.id)},'Open in Clients board ↗'),
+    (CFG.MODE==='client'&&!S.clientViaLink)?null:h('a',{class:'link',onclick:()=>openItem(c.id)},'Open in Clients board ↗'),
     h('button',{class:'btn small',onclick:async()=>{ S.clientLoaded=false; renderClient(); }},'↻ Refresh')));
   const panel=(p,extraCls)=>{ const card=h('div',{class:'card'+(extraCls?' '+extraCls:'')},h('h3',null,p.title));
     const fl=h('div',{class:'fields'+(p.cls?' '+p.cls:'')});
