@@ -226,6 +226,45 @@ table.rel.compact th{font-size:12px}
 .tpl-search{max-width:220px;padding:4px 8px!important;font-size:13px}
 .tpl-desc{font-size:12px;margin-top:2px}
 .tags-cell{max-width:260px}
+/* long text: keep line breaks + blank lines, notepad-style */
+.val.longtext{justify-content:flex-start;align-items:flex-start;text-align:left;white-space:pre-wrap;line-height:1.45;cursor:text;display:block}
+.val.longtext:empty::before{content:'Click to add notes…';color:var(--muted)}
+.val.longtext textarea.lt-edit{white-space:pre-wrap;line-height:1.45;resize:vertical;min-height:90px;font:inherit}
+.lt-hint{font-size:11.5px;color:var(--muted);margin-top:3px;white-space:normal}
+/* Project Info: Project Notes + Sales Notes are tall notepads */
+.val.longtext.notepad textarea.lt-edit{border:0;outline:0;padding:0;background:transparent;resize:none}
+.val.longtext.notepad:focus-within{outline:2px solid var(--primary);outline-offset:-1px}
+.val.notepad.ro{cursor:default}
+/* editable cells inside Contacts / Accountants tables */
+table.rel.compact td{padding:2px 4px}
+.val.compact{min-height:26px;padding:2px 6px;border-color:transparent;font-size:12.5px;justify-content:flex-start;text-align:left;white-space:nowrap}
+.val.compact:not(.ro):hover{border-color:var(--line2);background:var(--card)}
+.val.compact:empty::after{content:'—';color:var(--line2)}
+.val.compact input{padding:2px 6px;font-size:12.5px;min-width:120px}
+.val.compact .status{padding:1px 8px;font-size:12px}
+.phone-ext{display:flex;align-items:center;gap:2px}
+.phone-ext .val.compact:last-child{min-width:34px;max-width:60px}
+.phone-ext .val.compact:last-child input{min-width:40px}
+/* Project Info: notes column ends level with the Timing/Links/Revenue column (no overhang, no gaps) */
+.pgrid2{align-items:stretch}
+.pgrid2>.pcol{display:flex;flex-direction:column;gap:12px}
+.pgrid2>.pcol.notes-col>.card{flex:1 1 0;min-height:180px;display:flex;flex-direction:column}
+.pgrid2>.pcol.notes-col .fields{flex:1;display:flex;flex-direction:column;min-height:0}
+.pgrid2>.pcol.notes-col .f{flex:1;display:flex;flex-direction:column;min-height:0}
+.pgrid2>.pcol.notes-col .val.notepad{flex:1 1 0;min-height:110px;max-height:none;overflow:auto}
+.pgrid2>.pcol.notes-col .val.notepad textarea.lt-edit{height:100%!important;min-height:100%}
+/* update reactions */
+.react-bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px;position:relative}
+.react-chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line2);background:var(--card);border-radius:12px;padding:0 8px;font-size:12.5px;line-height:20px}
+.react-chip span{font-size:11.5px;color:var(--muted)}
+.react-chip.mine{background:var(--chip);border-color:var(--primary)}
+.react-chip.mine span{color:var(--primary);font-weight:600}
+.react-add{border:1px dashed transparent;background:none;border-radius:12px;padding:0 6px;font-size:12px;line-height:20px;color:var(--muted);opacity:.55}
+.upd:hover .react-add,.react-add:focus{opacity:1;border-color:var(--line2)}
+.react-pick{position:absolute;left:0;bottom:24px;z-index:20;display:flex;gap:2px;background:var(--card);border:1px solid var(--line2);border-radius:18px;padding:3px 6px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+.react-pick button{border:none;background:none;font-size:18px;padding:2px 4px;border-radius:8px;transition:transform .1s}
+.react-pick button:hover{transform:scale(1.25);background:var(--hover)}
+.react-pick button.on{background:var(--chip)}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
@@ -933,13 +972,16 @@ function personChip(id,fallback){
   const u=S.usersById[id]; const name=u?u.name:(fallback||'User '+id);
   return h('span',{class:'person',title:name}, u&&u.photo_thumb_small?h('img',{src:u.photo_thumb_small,alt:''}):h('span',{class:'ini'},initials(name)), name);
 }
+// long text: the value JSON keeps line breaks and blank lines exactly as typed
+function longText(cv){ const v=cvParse(cv); return v&&typeof v.text==='string' ? v.text : (cv&&cv.text)||''; }
+function autoGrow(ta,minH){ const fit=()=>{ ta.style.height='auto'; ta.style.height=Math.max(ta.scrollHeight+2, minH||90)+'px'; }; ta.addEventListener('input',fit); setTimeout(fit,0); }
 function fieldValue(f){
   // f: {boardId,itemId,col,cvMap,id,opts}
   const col=f.col||{}, type=col.type||(f.cvMap[f.id]||{}).type, opts=f.opts||{};
-  const ro = opts.ro || type==='location' || type==='mirror' || type==='formula' || type==='email' || type==='board_relation' || S.viewOnly;
-  const box=h('div',{class:'val'+(ro?' ro':'')+(opts.left?' left':'')+(opts.notepad?' notepad':'')});
+  const ro = opts.ro || type==='location' || type==='mirror' || type==='formula' || type==='board_relation' || S.viewOnly;
+  const box=h('div',{class:'val'+(opts.compact?' compact':'')+(ro?' ro':'')+(opts.left?' left':'')+(opts.notepad?' notepad':'')+(type==='long_text'?' longtext':'')});
   const paint=()=>{
-    const cv=f.cvMap[f.id]||{}; const text=cv.text||''; box.innerHTML='';
+    const cv=f.cvMap[f.id]||{}; const text=type==='long_text'?longText(cv):(cv.text||''); box.innerHTML='';
     if(type==='status'){ if(text) box.append(h('div',{class:'status',style:`background:${(col.colors||{})[text]||'#c4c4c4'}`},text)); }
     else if(type==='dropdown'){ text.split(', ').filter(Boolean).forEach(t=>box.append(h('span',{class:'chip'},t))); }
     else if(type==='checkbox'){ const v=cvParse(cv); if(v&&(v.checked===true||v.checked==='true')) box.append(h('span',{class:'check'},'✓')); }
@@ -947,6 +989,7 @@ function fieldValue(f){
     else if(type==='date'){ const v=cvParse(cv); box.append(fmtDate(v&&v.date||text)); }
     else if(type==='board_relation'){ const li=cv.linked_items||[]; if(li.length) li.forEach(x=>box.append(h('a',{class:'link chip',onclick:e=>{e.stopPropagation();openItem(x.id);}},x.name))); }
     else if(type==='location'){ box.append(text); if(!S.viewOnly && f.itemId) box.append(h('a',{class:'link',style:'font-size:12px;margin-left:6px',onclick:e=>{e.stopPropagation();openItem(f.itemId);}},'edit in monday')); }
+    else if(type==='email'){ const v=cvParse(cv); box.append((v&&v.email)||text); }
     else if(type==='phone'){ const d=text.replace(/\D/g,''); box.append(d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:(d.length===11&&d[0]==='1'?`(${d.slice(1,4)}) ${d.slice(4,7)}-${d.slice(7)}`:text)); }
     else box.append(text);
   };
@@ -985,13 +1028,18 @@ function editField(box,f,type,col,paint){
   if(type==='text' || type==='name'){
     const i=h('input',{value:text}); i.defaultValue=text; inlineInput(i,v=>v.trim(),v=>({text:v.trim(),value:JSON.stringify(v.trim())}));
     if(type==='name') i.addEventListener('blur',()=>{ if(i.value.trim()) S.projectName=i.value.trim(); });
+  } else if(type==='email'){
+    const cur=(cvParse(cv)||{}).email||text; const i=h('input',{type:'email',value:cur}); i.defaultValue=cur;
+    inlineInput(i,v=>v.trim()?{email:v.trim(),text:v.trim()}:'',v=>({text:v.trim(),value:v.trim()?JSON.stringify({email:v.trim(),text:v.trim()}):null}));
   } else if(type==='numbers'){
     const i=h('input',{type:'number',step:'any',value:text}); i.defaultValue=text; inlineInput(i,v=>v===''?'':String(Number(v)),v=>({text:v,value:JSON.stringify(v)}));
   } else if(type==='long_text'){
-    const i=h('textarea',{rows:(f.opts&&f.opts.notepad)?10:5,style:'width:100%'},text); i.defaultValue=text;
-    box.innerHTML=''; box.append(i); i.focus();
-    const finish=()=>{ const v=i.value; if(v!==text) saveField(box,f,{text:v},{text:v,value:JSON.stringify({text:v})},paint); else paint(); };
-    i.addEventListener('blur',finish); i.addEventListener('keydown',e=>{ if(e.key==='Escape'){ i.value=text; i.blur(); } });
+    const lt=longText(cv);
+    const i=h('textarea',{rows:(f.opts&&f.opts.notepad)?10:5,class:'lt-edit',style:'width:100%'}); i.value=lt; i.defaultValue=lt;
+    box.innerHTML=''; const hgt=box.clientHeight; box.append(i); autoGrow(i,hgt); i.focus();
+    const text_=lt;
+    const finish=()=>{ const v=i.value; if(v!==text_) saveField(box,f,{text:v},{text:v,value:JSON.stringify({text:v})},paint); else paint(); };
+    i.addEventListener('blur',finish); i.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Escape'){ i.value=text_; i.blur(); } });
   } else if(type==='date'){
     const cur=(cvParse(cv)||{}).date||''; const i=h('input',{type:'date',value:cur}); i.defaultValue=cur;
     inlineInput(i,v=>v?{date:v}:'',v=>({text:v,value:v?JSON.stringify({date:v}):null}));
@@ -1048,11 +1096,15 @@ async function loadClient(){
   S.clientCols=cols; const it=d.items&&d.items[0]; if(!it) throw new Error('Client item not found (it may have been deleted or you may not have access).');
   const cvMap={}; for(const cv of it.column_values) cvMap[cv.id]=cv;
   const relIds = id => (cvMap[id]&&cvMap[id].linked_item_ids)||[];
-  const fetchRel = async (ids, cols) => { if(!ids.length) return []; const r=await api(`query($i:[ID!],$c:[String!]){ items(ids:$i){ id name column_values(ids:$c){ id text } } }`,{i:ids.map(String),c:cols}); return r.items||[]; };
+  const fetchRel = async (ids, cols) => { if(!ids.length) return []; const r=await api(`query($i:[ID!],$c:[String!]){ items(ids:$i){ id name board{ id } column_values(ids:$c){ id type text value } } }`,{i:ids.map(String),c:cols}); return r.items||[]; };
+  // column settings (status/dropdown labels) for the Contacts / Accountants boards, so their fields can be edited here
+  S.relCols=S.relCols||{};
+  const relColsFor = async (rows, cols) => { const b=rows[0]&&rows[0].board&&rows[0].board.id; if(!b) return; if(!S.relCols[b]) S.relCols[b]=await loadColumns(b,cols).catch(()=>({})); };
   const [contacts,accts,assoc]=await Promise.all([
     fetchRel(relIds(CFG.CONTACTS.rel),CFG.CONTACTS.cols.flatMap(c=>c[2]?[c[0],c[2]]:[c[0]])),
     fetchRel(relIds(CFG.ACCOUNTANTS.rel),CFG.ACCOUNTANTS.cols.flatMap(c=>c[2]?[c[0],c[2]]:[c[0]])),
     fetchRel(relIds(CFG.ASSOC),[])]);
+  await Promise.all([relColsFor(contacts,CFG.CONTACTS.cols.flatMap(c=>c[2]?[c[0],c[2]]:[c[0]])), relColsFor(accts,CFG.ACCOUNTANTS.cols.flatMap(c=>c[2]?[c[0],c[2]]:[c[0]]))]);
   S.client={id:it.id,name:it.name,cvMap,contacts,accts,assoc}; S.clientLoaded=true;
 }
 async function renderClient(){
@@ -1092,7 +1144,12 @@ async function renderClient(){
   const cell=(m,c_)=>{ let t=m[c_[0]]||''; if(/phone/i.test(c_[1])){ t=fmtPhone(t); if(t&&c_[2]&&m[c_[2]]) t+=' x'+m[c_[2]]; } return t; };
   const relInner=(title,rows,cols)=>[h('div',{class:'relsub'},title),
     rows.length?h('div',{class:'tablewrap'},h('table',{class:'rel compact'},h('thead',null,h('tr',null,h('th',null,'Name'),cols.map(c_=>h('th',null,c_[1])))),
-      h('tbody',null,rows.map(r=>{ const m={}; r.column_values.forEach(x=>m[x.id]=x.text||''); return h('tr',null,h('td',null,h('a',{onclick:()=>openItem(r.id)},r.name)),cols.map(c_=>h('td',null,cell(m,c_)))); })))):h('div',{class:'muted',style:'padding:2px 14px 8px;font-size:13px'},'None linked')];
+      h('tbody',null,rows.map(r=>{
+        const cvMap={}; r.column_values.forEach(x=>cvMap[x.id]=x); const bid=r.board&&r.board.id, bc=(S.relCols||{})[bid]||{};
+        const fv=(id,o)=>fieldValue({boardId:bid,itemId:r.id,col:bc[id]||{id,type:(cvMap[id]||{}).type},cvMap,id,opts:Object.assign({compact:true},o||{})});
+        return h('tr',null,h('td',null,h('a',{onclick:()=>openItem(r.id)},r.name)),
+          cols.map(c_=>h('td',null, c_[2] ? h('div',{class:'phone-ext'},fv(c_[0]),h('span',{class:'muted'},'x'),fv(c_[2],{ext:true})) : fv(c_[0]))));
+      })))):h('div',{class:'muted',style:'padding:2px 14px 8px;font-size:13px'},'None linked')];
   v.append(h('div',{class:'cp-block'},h('div',{class:'card'},h('h3',null,'👤 Contacts'),
     relInner('Contacts',c.contacts,CFG.CONTACTS.cols), relInner('Accountants',c.accts,CFG.ACCOUNTANTS.cols), h('div',{style:'height:6px'}))));
 }
@@ -1105,8 +1162,8 @@ const PROJ = {
   timing:[['lookup_mma3axp5','Pay Frequency'],['date_mm6ggk1s','Next Payroll Date'],['date_mm7emm1z','Period Begin Date'],['date_mm7ejavs','Period End Date']],
   links:[['board_relation_mm6g1zp5','Client'],['board_relation_mm6t9xtk','Link to Opportunity']],
   revenue:[['lookup_mm7fwpbh','New Annual Revenue'],['numeric_mm7fg2ss','Implementation Fee'],['long_text_mm7fgtpf','Implementation Fee Notes',{left:true}]],
-  notes:[['long_text_mm73m84f','Project Notes',{left:true,nolabel:true}]],
-  sales:[['lookup_mm7gzhky','Sales Notes',{left:true,nolabel:true}]],
+  notes:[['long_text_mm73m84f','Project Notes',{left:true,nolabel:true,notepad:true}]],
+  sales:[['lookup_mm7gzhky','Sales Notes',{left:true,nolabel:true,notepad:true}]],
   taskCols:[['person','Owner'],['color_mm7hj5r5','Status'],['date0','Start Date'],['formula_mm6hjcjr','Days Open'],['numeric_mm6j1fmr','Progress'],['date_mm6g7tdb','End Date']]
 };
 async function loadProject(){
@@ -1150,7 +1207,7 @@ async function renderProject(){
     h('div',{class:'pcol'}, tasks,
       h('div',{class:'pgrid2'},
         h('div',{class:'pcol'}, panel('⏰ Payroll Timing',PROJ.timing), panel('🔗 Links',PROJ.links), panel('💲 Revenue',PROJ.revenue,'three')),
-        h('div',{class:'pcol'}, panel('📝 Project Notes',PROJ.notes,'one'), panel('📝 Sales Notes',PROJ.sales,'one'))))));
+        h('div',{class:'pcol notes-col'}, panel('📝 Project Notes',PROJ.notes,'one'), panel('📝 Sales Notes',PROJ.sales,'one'))))));
   renderUpdates('projUpdCard',P.id);
 }
 
@@ -1219,16 +1276,52 @@ async function postUpdate(text,parentId,itemId){
   return api(`mutation($i:ID!,$b:String!){ create_update(item_id:$i, body:$b){ id } }`,{i:String(itemId),b:bodyHtml(text)});
 }
 function relTime(iso){ const d=new Date(iso), m=(Date.now()-d)/60000; if(m<1) return 'just now'; if(m<60) return Math.floor(m)+'m'; if(m<1440) return Math.floor(m/60)+'h'; if(m<10080) return Math.floor(m/1440)+'d'; return d.toLocaleDateString(undefined,{month:'short',day:'numeric'}); }
+/* reactions (monday "likes"): reaction_type is a shortcode like +1 or heart */
+const REACTIONS=[['+1','👍'],['heart','❤️'],['joy','😂'],['tada','🎉'],['open_mouth','😮'],['pray','🙏']];
+const reactEmoji=t=>(REACTIONS.find(r=>r[0]===t)||[])[1]||({like:'👍',thumbsup:'👍',clap:'👏',fire:'🔥',eyes:'👀',white_check_mark:'✅',smile:'😄',cry:'😢'})[t]||'👍';
+function reactionBar(u){
+  if(!Array.isArray(u.likes)) return null;
+  const me=S.me&&String(S.me.id);
+  const bar=h('div',{class:'react-bar'});
+  const paint=()=>{
+    bar.innerHTML='';
+    const groups={}; u.likes.forEach(l=>{ const t=l.reaction_type||'+1'; (groups[t]=groups[t]||[]).push(String(l.creator_id)); });
+    const mine=(u.likes.find(l=>String(l.creator_id)===me)||{}).reaction_type;
+    for(const t of Object.keys(groups)){
+      const names=groups[t].map(id=>(S.usersById[id]||{}).name||'Someone').join(', ');
+      bar.append(h('button',{class:'react-chip'+(groups[t].includes(me)?' mine':''),title:names,disabled:S.viewOnly,onclick:()=>toggle(t)},reactEmoji(t),h('span',null,groups[t].length)));
+    }
+    if(!S.viewOnly){
+      const add=h('button',{class:'react-add',title:'Add reaction'},'☺+');
+      add.onclick=e=>{ e.stopPropagation(); const pk=h('div',{class:'react-pick'},REACTIONS.map(([t,em])=>h('button',{class:t===mine?'on':null,title:t,onclick:()=>{ pk.remove(); toggle(t); }},em)));
+        const close=ev=>{ if(!pk.contains(ev.target)){ pk.remove(); document.removeEventListener('mousedown',close,true);} };
+        document.addEventListener('mousedown',close,true); bar.append(pk); };
+      bar.append(add);
+    }
+  };
+  const toggle=async t=>{
+    const prev=u.likes.slice(); const mine=u.likes.find(l=>String(l.creator_id)===me);
+    const removing = mine && mine.reaction_type===t;
+    u.likes=u.likes.filter(l=>String(l.creator_id)!==me); if(!removing) u.likes.push({reaction_type:t,creator_id:me});
+    paint();
+    try{
+      if(removing) await api(`mutation($u:ID!){ unlike_update(update_id:$u){ id } }`,{u:String(u.id)});
+      else await api(`mutation($u:ID!,$r:String){ like_update(update_id:$u, reaction_type:$r){ id } }`,{u:String(u.id),r:t});
+    }catch(e){ u.likes=prev; paint(); banner('Reaction not saved: '+friendlyWriteError(e)); }
+  };
+  paint(); return bar;
+}
 async function loadUpdatesInto(list,itemId){
   itemId=itemId||S.itemId;
   list.innerHTML=''; list.append(h('div',{class:'muted pad'},'Loading…'));
   try{
-    const d=await api(`query($i:[ID!]){ items(ids:$i){ updates(limit:30){ id text_body created_at creator{ id name } replies{ id text_body created_at creator{ id name } } } } }`,{i:[String(itemId)]});
+    const Q=lk=>`query($i:[ID!]){ items(ids:$i){ updates(limit:30){ id text_body created_at creator{ id name } ${lk} replies{ id text_body created_at creator{ id name } ${lk} } } } }`;
+    let d; try{ d=await api(Q('likes{ reaction_type creator_id }'),{i:[String(itemId)]}); }catch(e){ d=await api(Q(''),{i:[String(itemId)]}); }
     const ups=((d.items||[])[0]||{}).updates||[]; list.innerHTML='';
     if(!ups.length){ list.append(h('div',{class:'muted pad'},'No updates yet.')); return; }
     const one=(u,isReply)=>h('div',{class:'upd'+(isReply?' reply':'')},
       h('div',{class:'upd-head'}, u.creator?personChip(String(u.creator.id),u.creator.name):h('span',null,'Automation'), h('span',{class:'muted',style:'font-size:11.5px',title:new Date(u.created_at).toLocaleString()},relTime(u.created_at))),
-      h('div',{class:'upd-body'},u.text_body||''));
+      h('div',{class:'upd-body'},u.text_body||''), reactionBar(u));
     for(const u of ups){
       const box=one(u,false);
       (u.replies||[]).forEach(r=>box.append(one(r,true)));
