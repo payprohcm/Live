@@ -449,6 +449,11 @@ table.reltable tr.relnone td{padding:6px 8px;font-size:15px}
 .upd:hover>.upd-head .upd-del,.upd.reply:hover .upd-head .upd-del{visibility:visible}
 @media(hover:none){ .upd-head .upd-del{visibility:visible} }
 
+/* project mode: buttons float on the Refresh row instead of a separate title bar */
+#app{position:relative}
+#taskHeader.floating{position:absolute;top:10px;right:16px;padding:0;border:0;background:transparent;z-index:5;display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+@media(max-width:760px){ #taskHeader.floating{position:static;padding:8px 12px 0;justify-content:flex-end} }
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
 </head>
@@ -769,9 +774,9 @@ const taskKey = () => { const v=(S.subCV[CFG.SUB.taskKey]||{}).text; return v==n
 function renderHeader(){
   const hd=$('#taskHeader'); hd.innerHTML='';
   if(CFG.MODE==='project'){
-    hd.append(h('div',{class:'title'},h('span',null,'📁 ',S.sub.name),
-      h('a',{class:'link',style:'font-size:15px;font-weight:400',onclick:()=>openItem(S.itemId)},'Open item ↗'),
-      h('span',{class:'savestate',id:'saveState'}),h('span',{id:'hdrBtns',style:'display:flex;gap:6px'})));
+    // on the item itself: no title bar (monday already shows the item name); just the view buttons, floated top-right
+    hd.classList.add('floating');
+    hd.append(h('span',{class:'savestate',id:'saveState'}),h('span',{id:'hdrBtns',style:'display:flex;gap:6px'}));
     return;
   }
   const key=taskKey();
@@ -1767,7 +1772,7 @@ async function loadProject(){
     S.projCols||loadColumns(PROJECT_BOARD,ids),
     api(`query($i:[ID!],$c:[String!],$s:[String!]){ items(ids:$i){ id name column_values(ids:$c){ ${frag} } subitems{ id name column_values(ids:$s){ ${frag} } } } }`,{i:[String(pid)],c:ids,s:subIds})]);
   S.projCols=cols; const it=d.items&&d.items[0]; if(!it) throw new Error('Parent project not found.');
-  const norm=cvs=>{ const m={}; for(const cv of cvs){ if(!cv.text && cv.display_value) cv.text=cv.display_value; m[cv.id]=cv; } return m; };
+  const norm=cvs=>{ const m={}; for(const cv of cvs){ if(!cv.text && cv.display_value) cv.text=cv.display_value; if(cv.text==='null'||cv.text==='undefined'||cv.text==='NaN') cv.text=''; m[cv.id]=cv; } return m; };
   const cvMap=norm(it.column_values); cvMap.name={id:'name',type:'name',text:it.name};
   S.project={id:it.id,name:it.name,cvMap,subs:(it.subitems||[]).map(x=>({id:x.id,name:x.name,cv:norm(x.column_values)}))};
   // mirrors that write through to their source item (e.g. Sales Notes -> Opportunity, New Annual Revenue -> Client)
