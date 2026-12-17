@@ -374,6 +374,10 @@ tr.csec.closed .csec-t{color:#00a35c}
 tr.csec.bad .csec-t{color:var(--danger)}
 table.rel.cases tr.cnone td{padding:8px 4px}
 .bsel.ysel{width:130px}
+#filesCard.dropzone{position:relative}
+#filesCard.dragover{outline:2px dashed var(--primary);outline-offset:-4px;background:var(--chip)}
+#filesCard.dragover::after{content:'Drop files to upload';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--primary);background:color-mix(in srgb,var(--chip) 85%,transparent);border-radius:8px;pointer-events:none}
+#filesCard .upl{padding:6px 14px 10px;font-size:14.5px;color:var(--primary)}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
@@ -1722,16 +1726,44 @@ async function renderFiles(){
   const c=$('#filesCard'); if(!c) return; c.innerHTML='';
   c.append(cardHead('📎 Files', h('button',{class:'iconbtn',title:'Refresh',onclick:renderFiles},'↻'), S.viewOnly?null:h('button',{class:'btn small primary',onclick:uploadFile},'⬆ Upload')));
   const body=h('div',{class:'pad'},h('span',{class:'muted'},'Loading…')); c.append(body);
+  if(!S.viewOnly) makeDropZone(c);
   try{
     const d=await api(`query($i:[ID!],$c:[String!]){ items(ids:$i){ assets(column_ids:$c){ id name file_extension created_at } } }`,{i:[String(S.itemId)],c:[CFG.SUB_FILES]});
     const files=((d.items||[])[0]||{}).assets||[]; body.innerHTML='';
-    if(!files.length){ body.append(h('span',{class:'muted'},'No files yet.')); return; }
+    if(!files.length){ body.append(h('span',{class:'muted'},S.viewOnly?'No files yet.':'No files yet. Drag files here or use ⬆ Upload.')); return; }
     files.sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
     for(const f of files) body.append(h('div',{class:'file'},h('a',{class:'link',title:'Preview / download',onclick:()=>openFile(f.id)},fileIcon(f.file_extension)+' '+f.name),h('span',{class:'muted',style:'font-size:13.5px;margin-left:auto'},f.created_at?fmtDate(String(f.created_at).slice(0,10)):'')));
   }catch(e){ body.innerHTML=''; body.append(h('span',{class:'muted'},'Could not load files: '+e.message)); }
 }
 function fileIcon(ext){ ext=String(ext||'').toLowerCase().replace('.',''); return /pdf/.test(ext)?'📕':/xls|csv/.test(ext)?'📗':/doc/.test(ext)?'📘':/png|jpe?g|gif|webp/.test(ext)?'🖼️':'📄'; }
 function openFile(assetId){ try{ monday.execute('openFilesDialog',{boardId:Number(S.boardId),itemId:Number(S.itemId),columnId:CFG.SUB_FILES,assetId:Number(assetId)}); }catch(e){ banner('Could not open file: '+e.message); } }
+/* Drag & drop upload (experimental): the SDK turns a query that carries a File into a multipart upload */
+function makeDropZone(card){
+  if(card._dz) return; card._dz=true; card.classList.add('dropzone');
+  let depth=0;
+  card.addEventListener('dragenter',e=>{ if(!e.dataTransfer||![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); depth++; card.classList.add('dragover'); });
+  card.addEventListener('dragover',e=>{ if(!e.dataTransfer||![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); e.dataTransfer.dropEffect='copy'; });
+  card.addEventListener('dragleave',()=>{ depth=Math.max(0,depth-1); if(!depth) card.classList.remove('dragover'); });
+  card.addEventListener('drop',async e=>{ e.preventDefault(); depth=0; card.classList.remove('dragover');
+    const files=[...(e.dataTransfer.files||[])]; if(files.length) await uploadDropped(files); });
+}
+async function uploadDropped(files){
+  const c=$('#filesCard'); const st=h('div',{class:'upl'},`Uploading ${files.length} file${files.length>1?'s':''}…`); c&&c.append(st);
+  let ok=0; const fails=[];
+  for(const f of files){
+    st.textContent=`Uploading ${f.name} (${ok+fails.length+1} of ${files.length})…`;
+    try{
+      const res=await monday.api(`mutation($file: File!){ add_file_to_column(item_id: ${Number(S.itemId)}, column_id: "${CFG.SUB_FILES}", file: $file){ id } }`,{variables:{file:f}});
+      if(res&&res.errors&&res.errors.length) throw new Error(apiErr(res));
+      if(!(res&&res.data&&res.data.add_file_to_column)) throw new Error('No file id returned');
+      ok++;
+    }catch(err){ console.warn('drop upload',f.name,err); fails.push(f.name+': '+(err.message||err)); }
+  }
+  st.remove();
+  if(ok) notice(`${ok} file${ok>1?'s':''} uploaded`);
+  if(fails.length) banner(`Drag & drop couldn't upload ${fails.length} file${fails.length>1?'s':''} (${fails[0]}). Use ⬆ Upload instead.`);
+  renderFiles();
+}
 async function uploadFile(){
   try{ await monday.execute('triggerFilesUpload',{boardId:Number(S.boardId),itemId:Number(S.itemId),columnId:CFG.SUB_FILES}); }
   catch(e){ banner('Upload failed: '+friendlyWriteError(e)); }
