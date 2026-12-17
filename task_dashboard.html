@@ -210,6 +210,22 @@ table.rel.compact th{font-size:12px}
 .cp-row1>.card,.cp-services>.card{height:100%}
 .cp-row1 .pcol>.card:last-child,.cp-services .pcol>.card:last-child{flex:1}
 .cp-row1 .fields,.cp-services .fields{gap:8px 12px}
+/* template tags */
+.tag{display:inline-flex;align-items:center;gap:3px;background:color-mix(in srgb,var(--tc) 16%,transparent);color:var(--text);border:1px solid color-mix(in srgb,var(--tc) 55%,transparent);border-radius:10px;padding:0 8px;font-size:12px;line-height:18px;margin:1px 4px 1px 0;white-space:nowrap}
+.tag-x{border:0;background:none;color:var(--muted);cursor:pointer;padding:0 0 0 2px;font-size:14px;line-height:1}
+.tag-x:hover{color:var(--text)}
+.tag-link{cursor:pointer}
+.tag-box{display:flex;flex-wrap:wrap;align-items:center;gap:2px;border:1px solid var(--line);border-radius:4px;padding:4px 6px;min-height:34px;cursor:text;background:var(--bg,transparent)}
+.tag-box .tag-in{border:0!important;outline:0;flex:1;min-width:120px;padding:2px!important;background:transparent;box-shadow:none!important}
+.tpl-filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.tag-filter{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;color:var(--text);border-radius:14px;padding:3px 10px;font-size:12.5px;cursor:pointer}
+.tag-filter:hover{background:var(--hover)}
+.tag-filter.on{background:var(--chip);border-color:var(--primary);font-weight:600}
+.tag-filter .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.tag-filter .cnt{color:var(--muted);font-size:11.5px;font-weight:400}
+.tpl-search{max-width:220px;padding:4px 8px!important;font-size:13px}
+.tpl-desc{font-size:12px;margin-top:2px}
+.tags-cell{max-width:260px}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
@@ -437,11 +453,17 @@ async function loadTemplates(){
   try{ const r = await monday.storage.getItem(CFG.STORAGE_KEY); value = r && r.data ? r.data.value : null; tplVersion = r&&r.data?r.data.version:null; }
   catch(e){ console.warn('storage get failed',e); }
   const parsed = parseJSON(value,null);
-  if(Array.isArray(parsed)){ S.templates = parsed; return; }
+  if(Array.isArray(parsed)){ S.templates = parsed.map(normTags); return; }
   // first run: seed from embedded starter templates
-  S.templates = parseJSON(($('#seed-templates')||{}).textContent,[]) || [];
+  S.templates = (parseJSON(($('#seed-templates')||{}).textContent,[]) || []).map(normTags);
   if(S.templates.length){ try{ await saveTemplates(true); }catch(e){ console.warn('seed save failed',e); } }
 }
+/* Tags: free-typed labels on templates (like a tag system). Older templates with no tags field default to Implementation. */
+function normTags(t){ if(!Array.isArray(t.tags)) t.tags = t.tags ? String(t.tags).split(',').map(x=>x.trim()).filter(Boolean) : ['Implementation']; return t; }
+const allTags = () => [...new Set(S.templates.flatMap(t=>t.tags||[]))].sort((a,b)=>a.localeCompare(b));
+const TAG_COLORS=['#579bfc','#00c875','#fdab3d','#a25ddc','#e2445c','#037f4c','#ff7575','#66ccff','#bb3354','#9aadbd'];
+function tagColor(tag){ let n=0; for(const c of String(tag).toLowerCase()) n=(n*31+c.charCodeAt(0))>>>0; return TAG_COLORS[n%TAG_COLORS.length]; }
+function tagChip(tag,onRemove){ return h('span',{class:'tag',style:`--tc:${tagColor(tag)}`},tag,onRemove?h('button',{class:'tag-x',title:'Remove tag',onclick:onRemove},'×'):null); }
 async function saveTemplates(silent){
   const r = await monday.storage.setItem(CFG.STORAGE_KEY, JSON.stringify(S.templates));
   if(r && r.data && r.data.success===false) throw new Error(r.data.error||'Could not save templates');
@@ -773,7 +795,10 @@ function promptModal(title,label,val,onOk){
 }
 function templateOptions(sel){
   const sorted=[...S.templates].filter(t=>t.active!==false).sort((a,b)=>Number(a.taskKey||999)-Number(b.taskKey||999));
-  return sorted.map(t=>h('option',{value:t.id,selected:sel&&sameKey(t.taskKey,sel)},`${t.taskKey!==''&&t.taskKey!=null?'['+t.taskKey+'] ':''}${t.name}`));
+  const opt=t=>h('option',{value:t.id,selected:sel&&sameKey(t.taskKey,sel)},`${t.taskKey!==''&&t.taskKey!=null?'['+t.taskKey+'] ':''}${t.name}`);
+  const groups={}; sorted.forEach(t=>{ const g=(t.tags||[])[0]||'No tag'; (groups[g]=groups[g]||[]).push(t); });
+  const names=Object.keys(groups).sort((a,b)=>a==='No tag'?1:b==='No tag'?-1:a.localeCompare(b));
+  return names.length>1 ? names.map(g=>h('optgroup',{label:g},groups[g].map(opt))) : sorted.map(opt);
 }
 function openReplaceModal(){
   if(!S.templates.length){ banner('There are no templates yet.'); return; }
@@ -796,28 +821,43 @@ function openTemplateManager(){
   if(!S.isAdmin) return;
   let md;
   const body=h('div');
+  let fTag='__all', fText='';
   const draw=()=>{
     body.innerHTML='';
+    const tags=allTags(), untagged=S.templates.filter(t=>!(t.tags||[]).length).length;
+    if(fTag!=='__all' && fTag!=='__none' && !tags.includes(fTag)) fTag='__all';
+    const pill=(val,label,count)=>h('button',{class:'tag-filter'+(fTag===val?' on':''),onclick:()=>{fTag=val;draw();}},val.startsWith('__')?null:h('span',{class:'dot',style:`background:${tagColor(val)}`}),label,h('span',{class:'cnt'},count));
+    const search=h('input',{class:'tpl-search',placeholder:'Search templates…',value:fText});
+    search.addEventListener('input',()=>{ fText=search.value; const pos=search.selectionStart; draw(); const s2=body.querySelector('.tpl-search'); s2.focus(); s2.setSelectionRange(pos,pos); });
+    body.append(h('div',{class:'tpl-filters'},
+      pill('__all','All',S.templates.length),
+      ...tags.map(tg=>pill(tg,tg,S.templates.filter(t=>(t.tags||[]).includes(tg)).length)),
+      untagged?pill('__none','No tag',untagged):null,
+      h('span',{style:'flex:1'}), search));
+    const q=fText.trim().toLowerCase();
+    const shown=S.templates.filter(t=>(fTag==='__all'||(fTag==='__none'?!(t.tags||[]).length:(t.tags||[]).includes(fTag)))
+      && (!q || (t.name||'').toLowerCase().includes(q) || (t.tags||[]).some(x=>x.toLowerCase().includes(q)) || String(t.taskKey??'')===q));
     const keys={}; S.templates.forEach(t=>{ if(t.taskKey!==''&&t.taskKey!=null&&t.active!==false){ const k=String(Number(t.taskKey)); keys[k]=(keys[k]||0)+1; } });
-    const rows=[...S.templates].sort((a,b)=>Number(a.taskKey===''?999:a.taskKey)-Number(b.taskKey===''?999:b.taskKey)).map(t=>{
+    const rows=shown.sort((a,b)=>Number(a.taskKey===''?999:a.taskKey)-Number(b.taskKey===''?999:b.taskKey)).map(t=>{
       const lines=(t.sections||[]).reduce((n,s)=>n+s.items.length,0), secs=(t.sections||[]).filter(s=>s.name).length;
       const dup = t.taskKey!==''&&t.active!==false&&keys[String(Number(t.taskKey))]>1;
       return h('tr',null,
         h('td',{class:'key'},t.taskKey===''||t.taskKey==null?'—':t.taskKey),
-        h('td',null,h('a',{class:'link',onclick:()=>openTemplateEditor(t,null,null,null,draw)},t.name), t.active===false?h('span',{class:'muted'},' (inactive)'):null, dup?h('div',{class:'warn'},'⚠ Another active template uses this Task Key'):null),
-        h('td',{class:'muted'},`${lines} tasks${secs?' · '+secs+' sections':''}`),
+        h('td',null,h('a',{class:'link',onclick:()=>openTemplateEditor(t,null,null,null,draw)},t.name), t.active===false?h('span',{class:'muted'},' (inactive)'):null, t.description?h('div',{class:'muted tpl-desc'},t.description):null, dup?h('div',{class:'warn'},'⚠ Another active template uses this Task Key'):null),
+        h('td',{class:'tags-cell'},(t.tags||[]).map(tg=>h('a',{class:'tag-link',title:'Show only '+tg,onclick:()=>{fTag=tg;draw();}},tagChip(tg)))),
+        h('td',{class:'muted'},`${lines} task${lines===1?'':'s'}${secs?' · '+secs+' sections':''}`),
         h('td',{style:'text-align:right;white-space:nowrap'},
           h('button',{class:'btn small',onclick:()=>openTemplateEditor(t,null,null,null,draw)},'Edit'),' ',
           h('button',{class:'btn small',onclick:()=>{ const c=clone(t); c.id=uid(); c.name=t.name+' (copy)'; c.active=false; S.templates.push(c); persist(draw); }},'Duplicate'),' ',
           h('button',{class:'btn small danger',onclick:()=>confirmModal('Delete template?',`“${t.name}” will be deleted. Checklists already on subitems are not affected.`,'Delete',()=>{ S.templates=S.templates.filter(x=>x!==t); persist(draw); })},'Delete')));
     });
-    body.append(h('table',{class:'tpl-list'},h('thead',null,h('tr',null,h('th',null,'Key'),h('th',null,'Template'),h('th',null,'Size'),h('th'))),h('tbody',null,rows)));
+    body.append(h('table',{class:'tpl-list'},h('thead',null,h('tr',null,h('th',null,'Key'),h('th',null,'Template'),h('th',null,'Tags'),h('th',null,'Size'),h('th'))),h('tbody',null,rows.length?rows:h('tr',null,h('td',{colspan:5,class:'muted',style:'text-align:center;padding:18px'},'No templates match.')))));
   };
   const fileIn=h('input',{type:'file',accept:'.json,application/json',class:'hidden'});
   fileIn.addEventListener('change',()=>{ const f=fileIn.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{
     const data=parseJSON(r.result,null); const list=Array.isArray(data)?data:(data&&Array.isArray(data.templates)?data.templates:null);
     if(!list){ banner('That file is not a Task Dashboard template backup.'); return; }
-    confirmModal('Import templates?',`This replaces all ${S.templates.length} current templates with the ${list.length} in “${f.name}”.`,'Import',()=>{ S.templates=list; persist(draw); });
+    confirmModal('Import templates?',`This replaces all ${S.templates.length} current templates with the ${list.length} in “${f.name}”.`,'Import',()=>{ S.templates=list.map(normTags); persist(draw); });
     fileIn.value=''; }; r.readAsText(f); });
   md=modal([h('h2',null,'Manage templates'),
     h('div',{class:'muted',style:'margin-bottom:10px;font-size:13px'},'A subitem loads the active template whose Task Key matches when it is opened for the first time. Editing a template only affects subitems that load it afterward.'),
@@ -840,10 +880,21 @@ function exportTemplates(){
 }
 function openTemplateEditor(t, sections, key, name, after){
   const isNew=!t;
-  const draft = t ? clone(t) : {id:uid(),name:name||'',taskKey:key==null?'':String(key),description:'',active:true,sections:sections||[]};
+  const draft = t ? clone(t) : {id:uid(),name:name||'',taskKey:key==null?'':String(key),description:'',tags:[],active:true,sections:sections||[]};
+  if(!Array.isArray(draft.tags)) draft.tags=[];
   if(draft.active==null) draft.active=true;
   const nameIn=h('input',{value:draft.name}), keyIn=h('input',{value:draft.taskKey==null?'':draft.taskKey,placeholder:'e.g. 4 or 6.1',style:'max-width:140px'});
   const descIn=h('textarea',{rows:2},draft.description||''), actIn=h('input',{type:'checkbox',checked:draft.active!==false,style:'width:auto'});
+  // tag editor: type + Enter/comma to add, × to remove, suggestions from existing tags
+  const dlId='tagSug'+uid(), tagBox=h('div',{class:'tag-box'});
+  const tagIn=h('input',{class:'tag-in',placeholder:'Add a tag…',list:dlId});
+  const addTag=v=>{ v=String(v||'').replace(/,/g,' ').trim(); if(!v) return; const ex=allTags().find(x=>x.toLowerCase()===v.toLowerCase()); v=ex||v; if(!draft.tags.some(x=>x.toLowerCase()===v.toLowerCase())) draft.tags.push(v); tagIn.value=''; drawTags(); tagIn.focus(); };
+  const drawTags=()=>{ tagBox.innerHTML=''; draft.tags.forEach(tg=>tagBox.append(tagChip(tg,()=>{ draft.tags=draft.tags.filter(x=>x!==tg); drawTags(); }))); tagBox.append(tagIn,
+    h('datalist',{id:dlId},allTags().filter(x=>!draft.tags.includes(x)).map(x=>h('option',{value:x})))); };
+  tagIn.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===','){ e.preventDefault(); addTag(tagIn.value); } else if(e.key==='Backspace'&&!tagIn.value&&draft.tags.length){ draft.tags.pop(); drawTags(); tagIn.focus(); } });
+  tagIn.addEventListener('change',()=>{ if(allTags().includes(tagIn.value)) addTag(tagIn.value); });
+  tagBox.addEventListener('click',e=>{ if(e.target===tagBox) tagIn.focus(); });
+  drawTags();
   const listHost=h('div',{class:'ed-list'});
   const ed=new ChecklistEditor(listHost,()=>draft.sections,'template',()=>{});
   const paste=h('textarea',{rows:10,placeholder:'# Company\nAdd company contacts\nAdd company addresses\n# Tax\nAdd federal tax info'});
@@ -852,6 +903,7 @@ function openTemplateEditor(t, sections, key, name, after){
       h('div',null,
         h('div',{class:'row'},h('label',null,'Template name'),nameIn),
         h('div',{class:'row',style:'display:flex;gap:14px;align-items:flex-end'},h('div',null,h('label',null,'Task Key'),keyIn),h('label',{style:'display:flex;gap:6px;align-items:center;color:var(--text);margin-bottom:6px'},actIn,'Active')),
+        h('div',{class:'row'},h('label',null,'Tags (type and press Enter)'),tagBox),
         h('div',{class:'row'},h('label',null,'Description (optional)'),descIn),
         h('div',{class:'row'},h('label',null,'Paste a list: lines starting with # become sections'),paste,
           h('div',{style:'display:flex;gap:6px;margin-top:6px'},
@@ -862,6 +914,7 @@ function openTemplateEditor(t, sections, key, name, after){
         listHost)),
     h('div',{class:'foot'},h('button',{class:'btn',onclick:()=>md.close()},'Cancel'),h('button',{class:'btn primary',onclick:async()=>{
       draft.name=nameIn.value.trim(); draft.taskKey=keyIn.value.trim(); draft.description=descIn.value.trim(); draft.active=actIn.checked;
+      if(tagIn.value.trim()) addTag(tagIn.value);
       draft.sections=draft.sections.filter(s=>s.items.length||s.name);
       if(!draft.name){ nameIn.focus(); return; }
       if(draft.taskKey!=='' && isNaN(Number(draft.taskKey))){ keyIn.focus(); banner('Task Key must be a number, like 4 or 6.1.'); return; }
