@@ -288,6 +288,24 @@ table.rel.compact td{padding:2px 4px}
 .na-tag{border:1px solid var(--line2);background:var(--hover);color:var(--muted);border-radius:10px;padding:0 7px;font-size:11.5px;font-weight:600;line-height:18px;margin-left:6px;flex:none}
 .na-tag:hover:not(:disabled){border-color:var(--danger);color:var(--danger)}
 .item.na .name{text-decoration:line-through;color:var(--muted)}
+/* timer start/stop */
+.timer-row{display:flex;gap:6px;align-items:stretch}
+.timer-row .val{min-width:110px}
+.timer-btn{height:100%;min-height:32px;font-weight:600;color:var(--ok);border-color:var(--ok)}
+.timer-btn.stop{color:var(--danger);border-color:var(--danger)}
+.timer-btn:disabled{opacity:.6}
+/* calendar popover */
+.cal{width:250px}
+.cal-type{margin-bottom:6px;font-size:14px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:14px;margin-bottom:4px}
+.cal-head .iconbtn{font-size:18px;line-height:1;padding:2px 8px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-dow{font-size:11.5px;color:var(--muted);text-align:center;padding:2px 0}
+.cal-day{border:0;background:none;border-radius:50%;height:30px;font-size:13.5px}
+.cal-day:hover{background:var(--hover)}
+.cal-day.today{color:var(--primary);font-weight:700}
+.cal-day.sel{background:var(--primary);color:#fff}
+.cal-foot{display:flex;justify-content:space-between;margin-top:6px;font-size:13px;padding:0 4px}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
@@ -317,7 +335,8 @@ const CFG = {
   SUB_BOARD: 18427798554,
   SUB: {                                // Projects subitem columns
     owner:'person', status:'color_mm7hj5r5', start:'date0', end:'date_mm6g7tdb',
-    progress:'numeric_mm6j1fmr', time:'duration_mm6jekv1', daysOpen:'formula_mm6hjcjr', checklist:'text_mm6jaxgj', taskKey:'numeric_mm7gffec'
+    progress:'numeric_mm6j1fmr', time:'duration_mm6jekv1', daysOpen:'formula_mm6hjcjr', checklist:'text_mm6jaxgj', taskKey:'numeric_mm7gffec',
+    timer:'color_mma4zz3e'   // Timer status (Running/Stopped): board automations start/stop Time tracking
   },
   PARENT_CLIENT_COL: 'board_relation_mm6g1zp5',
   SUB_FILES: 'file_mma3h3dm',
@@ -623,8 +642,36 @@ function renderHeader(){
   hd.append(h('div',{class:'hfield',style:'min-width:90px'},h('label',null,'Progress'),h('div',{class:'val ro',id:'hdrPct'},progressOf(S.checklist).pct+'%')));
   hd.append(h('div',{class:'hfield',style:'min-width:90px'},h('label',null,'Days Open'),h('div',{class:'val ro',id:'hdrDays'},daysOpen())));
   hd.append(h('div',{class:'hfield',style:'min-width:120px'},h('label',null,'Time Tracked'),
-    h('div',{class:'val ro',id:'hdrTime',title:'The timer starts and stops from Status (monday automation). monday does not let apps start it directly.'})));
+    h('div',{class:'timer-row'},h('div',{class:'val ro',id:'hdrTime',title:'Start/Stop uses the Timer column; a monday automation starts and stops Time tracking (a few seconds delay).'}),h('span',{id:'hdrTimeBtn'}))));
   tickTime();
+}
+/* Start/Stop: the API can't drive the timer, so we flip the Timer status and monday automations start/stop Time tracking */
+function timerBtn(){
+  const tv=S.subCV[CFG.SUB.time]||{}, run=!!tv.running;
+  if(S.viewOnly) return null;
+  return h('button',{class:'btn small timer-btn'+(run?' stop':''),id:'timerBtn',title:run?'Stop the timer':'Start the timer',onclick:toggleTimer},run?'■ Stop':'▶ Start');
+}
+async function toggleTimer(){
+  const tv=S.subCV[CFG.SUB.time]=S.subCV[CFG.SUB.time]||{}; const want=tv.running?'Stopped':'Running';
+  const cur=((S.subCV[CFG.SUB.timer]||{}).text||'').trim();
+  const b=$('#timerBtn'); if(b){ b.disabled=true; b.textContent=want==='Running'?'Starting…':'Stopping…'; }
+  try{
+    // "changes to" only fires on a change, so if Timer already shows the target label (timer changed by hand in monday), toggle it first
+    if(cur===want) await writeColumns(S.boardId,S.itemId,{[CFG.SUB.timer]:{label:want==='Running'?'Stopped':'Running'}});
+    await writeColumns(S.boardId,S.itemId,{[CFG.SUB.timer]:{label:want}});
+    S.subCV[CFG.SUB.timer]={...(S.subCV[CFG.SUB.timer]||{}),id:CFG.SUB.timer,text:want};
+    // optimistic: show it running/stopped right away, then sync with monday once the automation has run
+    if(want==='Running'){ tv.running=true; tv.started_at=new Date().toISOString(); }
+    else { const st=/^\d+$/.test(String(tv.started_at))?Number(tv.started_at)*1000:Date.parse(tv.started_at); if(st) tv.duration=Number(tv.duration||0)+Math.floor((Date.now()-st)/1000); tv.running=false; }
+    tickTime(); [3000,7000].forEach(ms=>setTimeout(syncTimer,ms));
+  }catch(e){ banner('Timer not changed: '+friendlyWriteError(e)); tickTime(); }
+}
+async function syncTimer(){
+  try{
+    const d=await api(`query($i:[ID!],$c:[String!]){ items(ids:$i){ column_values(ids:$c){ id type text value ... on TimeTrackingValue { duration running started_at } } } }`,{i:[String(S.itemId)],c:[CFG.SUB.time,CFG.SUB.timer]});
+    for(const cv of ((d.items||[])[0]||{}).column_values||[]) S.subCV[cv.id]=cv;
+    tickTime();
+  }catch(e){ console.warn('timer sync',e); }
 }
 
 // mirrors the subitem formula: DAYS(IF(End="",TODAY(),End), Start)
@@ -643,7 +690,8 @@ function tickTime(){
   const paint=()=>{ const el=$('#hdrTime'); if(!el) return; const tv=S.subCV[CFG.SUB.time]||{};
     let sec=Number(tv.duration||0); const run=!!tv.running;
     if(run && tv.started_at){ const st=/^\d+$/.test(String(tv.started_at))?Number(tv.started_at)*1000:Date.parse(tv.started_at); if(st) sec+= (Date.now()-st)/1000; }
-    el.innerHTML=''; el.append(h('span',{style:`color:${run?'var(--ok)':'var(--muted)'};margin-right:6px`},run?'●':'■'), fmtDur(sec)); };
+    el.innerHTML=''; el.append(h('span',{style:`color:${run?'var(--ok)':'var(--muted)'};margin-right:6px`},run?'●':'■'), fmtDur(sec));
+    const wrap=$('#hdrTimeBtn'); if(wrap && (!wrap.firstChild || wrap.dataset.run!==String(run))){ wrap.innerHTML=''; wrap.dataset.run=String(run); const b=timerBtn(); if(b) wrap.append(b); } };
   paint(); if((S.subCV[CFG.SUB.time]||{}).running) timeTimer=setInterval(paint,1000);
 }
 
@@ -1059,6 +1107,30 @@ async function saveField(box,f,value,localCV,paint){
 }
 function closePop(){ const p=$('.pop'); if(p){ p.remove(); document.removeEventListener('mousedown',popOutside,true);} }
 function popOutside(e){ const p=$('.pop'); if(p&&!p.contains(e.target)) { p._onclose&&p._onclose(); closePop(); } }
+/* small month calendar (returns an element); onPick('YYYY-MM-DD') or onPick('') to clear */
+function calendar(cur,onPick){
+  const pad=n=>String(n).padStart(2,'0'), iso=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
+  const t=new Date(), today=iso(t.getFullYear(),t.getMonth(),t.getDate());
+  let [y,m]=cur?[Number(cur.slice(0,4)),Number(cur.slice(5,7))-1]:[t.getFullYear(),t.getMonth()];
+  const el=h('div',{class:'cal'});
+  const typed=h('input',{class:'cal-type',placeholder:'MM/DD/YYYY',value:cur?`${cur.slice(5,7)}/${cur.slice(8,10)}/${cur.slice(0,4)}`:''});
+  typed.addEventListener('keydown',e=>{ if(e.key==='Enter'){ const mt=typed.value.trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+    if(mt){ let yy=Number(mt[3]); if(yy<100) yy+=2000; onPick(iso(yy,Number(mt[1])-1,Number(mt[2]))); } } });
+  const draw=()=>{
+    el.innerHTML='';
+    const first=new Date(y,m,1).getDay(), days=new Date(y,m+1,0).getDate();
+    const grid=h('div',{class:'cal-grid'},['Su','Mo','Tu','We','Th','Fr','Sa'].map(d=>h('span',{class:'cal-dow'},d)));
+    for(let i=0;i<first;i++) grid.append(h('span'));
+    for(let d=1;d<=days;d++){ const v=iso(y,m,d); grid.append(h('button',{class:'cal-day'+(v===cur?' sel':'')+(v===today?' today':''),onclick:()=>onPick(v)},d)); }
+    el.append(typed,
+      h('div',{class:'cal-head'},h('button',{class:'iconbtn',onclick:()=>{ m--; if(m<0){m=11;y--;} draw(); }},'‹'),
+        h('span',null,new Date(y,m,1).toLocaleDateString(undefined,{month:'long',year:'numeric'})),
+        h('button',{class:'iconbtn',onclick:()=>{ m++; if(m>11){m=0;y++;} draw(); }},'›')),
+      grid,
+      h('div',{class:'cal-foot'},h('a',{class:'link',onclick:()=>onPick(today)},'Today'),cur?h('a',{class:'link',style:'color:var(--danger)',onclick:()=>onPick('')},'Clear'):null));
+  };
+  draw(); return el;
+}
 function openPop(anchor, content, onclose){
   closePop(); const r=anchor.getBoundingClientRect();
   const p=h('div',{class:'pop'}); p.append(...[].concat(content)); p._onclose=onclose; document.body.append(p);
@@ -1094,8 +1166,10 @@ function editField(box,f,type,col,paint){
     const finish=()=>{ const v=i.value; if(v!==text_) saveField(box,f,{text:v},{text:v,value:JSON.stringify({text:v})},paint); else paint(); };
     i.addEventListener('blur',finish); i.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Escape'){ i.value=text_; i.blur(); } });
   } else if(type==='date'){
-    const cur=(cvParse(cv)||{}).date||''; const i=h('input',{type:'date',value:cur}); i.defaultValue=cur;
-    inlineInput(i,v=>v?{date:v}:'',v=>({text:v,value:v?JSON.stringify({date:v}):null}));
+    // our own calendar: the browser's built-in date picker doesn't open inside monday's app frame
+    const cur=(cvParse(cv)||{}).date||'';
+    const pick=v=>{ closePop(); if(v!==cur) saveField(box,f,v?{date:v}:'',{text:v,value:v?JSON.stringify({date:v}):null},paint); };
+    openPop(box, calendar(cur,pick));
   } else if(type==='phone'){
     const cur=cvParse(cv)||{}; const i=h('input',{type:'tel',value:cur.phone||text}); i.defaultValue=cur.phone||text;
     inlineInput(i,v=>{ const d=v.replace(/[^\d+]/g,''); return d?{phone:d,countryShortName:cur.countryShortName||'US'}:''; },v=>{ const d=v.replace(/[^\d+]/g,''); return {text:d,value:JSON.stringify({phone:d,countryShortName:cur.countryShortName||'US'})}; });
