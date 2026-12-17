@@ -1623,17 +1623,19 @@ const CASE_BOARDS = [
   {board:18443946006, name:'ACH Reversals',         rel:'board_relation_mma1whh8'},
   {board:18443946032, name:'Expedited Processing',  rel:'board_relation_mma1xt0q'},
   {board:18443946033, name:'Professional Services', rel:'board_relation_mma1453k'},
+  {board:6576057130,  name:"NSF's",                 rel:'board_relation_mm7dd8rv'},
+  {board:18413248082, name:'ACH Returns',           rel:['board_relation_mm795pze','board_relation_mm7d5wsk']},   // Clients has two back-link columns to ACH Returns
   {board:6576057442,  name:'Termination Requests',  rel:'board_relation_mm7d5zff'},
   {board:6577119748,  name:'Tax Cases',             rel:'board_relation_mm7daymn'},
   {board:6577119593,  name:'Tax Notices',           rel:'board_relation_mm7e9jb0'},
   {board:6576057368,  name:'New State Tax Set Ups', text:'text72'}
 ];
-const CASE_CLOSED = /^\s*(closed|done|cancell?ed)\s*$/i;   // Britta: closed = Done / Canceled (and Closed); everything else is open
+const CASE_CLOSED = /^\s*(closed|done|cancell?ed|termed\/written-off)\s*$/i;   // Britta: closed = Done / Canceled (and Closed); everything else is open
 // shared fields, found on each board by column title (so new case boards work without code changes)
 const CASE_FIELDS = {
   status:   {titles:['status'], types:['status']},
   priority: {titles:['priority'], types:['status']},
-  type:     {titles:['case type','type','request type','expedite type','reason'], types:['status','dropdown']},
+  type:     {titles:['case type','type','request type','expedite type','reason','nsf will be:'], types:['status','dropdown']},
   owner:    {titles:['owner'], types:['people']},
   created:  {titles:['date created','date received','date of request'], types:['creation_log','date']},
   due:      {titles:['due date'], types:['date']},
@@ -1657,7 +1659,7 @@ const boardColor = b => BOARD_COLORS[Math.max(0,CASE_BOARDS.findIndex(x=>String(
 async function loadCases(){
   const c=S.client;
   // 1) linked ids from the Clients back-link columns
-  const relIds=CASE_BOARDS.filter(b=>b.rel).map(b=>b.rel);
+  const relIds=CASE_BOARDS.filter(b=>b.rel).flatMap(b=>[].concat(b.rel));
   const d=await api(`query($i:[ID!],$c:[String!]){ items(ids:$i){ column_values(ids:$c){ id ... on BoardRelationValue { linked_item_ids } } } }`,{i:[String(c.id)],c:relIds});
   const ids=new Set(); for(const cv of (((d.items||[])[0]||{}).column_values||[])) (cv.linked_item_ids||[]).forEach(x=>ids.add(String(x)));
   // 2) boards with no back-link: match the Company ID text column to the client code (item name)
