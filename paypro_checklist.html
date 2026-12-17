@@ -231,6 +231,30 @@ table.rel.compact th{font-size:14px}
 .na-tag{border:1px solid var(--line2);background:var(--hover);color:var(--muted);border-radius:10px;padding:0 7px;font-size:12.5px;font-weight:600;line-height:18px;margin-left:6px;flex:none}
 .na-tag:hover:not(:disabled){border-color:var(--danger);color:var(--danger)}
 .item.na .name{text-decoration:line-through;color:var(--muted)}
+/* ===== Responsive: phones ===== */
+@media(max-width:760px){
+  .item .acts,.sec-head .acts{display:none}
+  .item:hover .acts,.item:focus-within .acts,.sec-head:hover .acts{display:flex}
+  .item{padding:5px 6px;gap:4px}
+  .fields,.fields.three,.ed-cols{grid-template-columns:minmax(0,1fr)!important}
+  .modal{max-width:calc(100vw - 20px)!important;padding:14px}
+  .pop{max-width:calc(100vw - 16px)}
+  .tablewrap{overflow-x:auto}
+  .toolbar,.cl-toolbar{flex-wrap:wrap}
+}
+@media(max-width:760px){
+  html,body{height:auto}
+  #app{height:auto;min-height:100%}
+  #main{overflow:visible;display:block}
+  .view{overflow:visible}
+}
+
+/* N/A sits right after the task name (away from the delete ✕) */
+.item .name{flex:0 1 auto}
+.item .acts{margin-left:auto}
+.item .na-hover{visibility:hidden;flex:none;padding:1px 6px}
+.item:hover .na-hover,.item:focus-within .na-hover{visibility:visible}
+@media (hover:none){ .item .na-hover{visibility:visible;opacity:.7} }
 
 #main{padding:12px 16px}
 #taskHeader .title{align-items:center}
@@ -419,9 +443,9 @@ class ChecklistEditor{
       row.append(h('button',{class:'box ok'+(i.checked?' on':''),title:'Done',disabled:this.ro,onclick:()=>this.toggle(i,'checked')},i.checked?'✓':''));
     } else row.append(h('span',{class:'muted'},'•'));
     row.append(h('span',{class:'name',title:this.ro?null:'Click to edit',onclick:e=>!this.ro&&this.rename(e.currentTarget,i)}, i.name));
+    if(sub && !i.na && !this.ro) row.append(h('button',{class:'iconbtn na-btn na-hover',title:'Mark not applicable (skipped, not counted in progress)',onclick:()=>this.toggle(i,'na')},'N/A'));
     if(sub && i.na) row.append(h('button',{class:'na-tag',title:this.ro?'Not applicable':'Not applicable · click to undo',disabled:this.ro,onclick:()=>this.toggle(i,'na')},'N/A'));
     if(!this.ro) row.append(h('span',{class:'acts'},
-      sub&&!i.na?h('button',{class:'iconbtn na-btn',title:'Mark not applicable (skipped, not counted in progress)',onclick:()=>this.toggle(i,'na')},'N/A'):null,
       h('button',{class:'iconbtn',title:'Delete task',onclick:()=>{ s.items=s.items.filter(x=>x!==i); this.changed(); }},'✕')));
     this.dropTarget(row,'item',s,i);
     return row;

@@ -454,6 +454,13 @@ table.reltable tr.relnone td{padding:6px 8px;font-size:15px}
 #taskHeader.floating{position:absolute;top:10px;right:16px;padding:0;border:0;background:transparent;z-index:5;display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
 @media(max-width:760px){ #taskHeader.floating{position:static;padding:8px 12px 0;justify-content:flex-end} }
 
+/* N/A sits right after the task name (away from the delete ✕) */
+.item .name{flex:0 1 auto}
+.item .acts{margin-left:auto}
+.item .na-hover{visibility:hidden;flex:none;padding:1px 6px}
+.item:hover .na-hover,.item:focus-within .na-hover{visibility:visible}
+@media (hover:none){ .item .na-hover{visibility:visible;opacity:.7} }
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
 </head>
@@ -987,9 +994,9 @@ class ChecklistEditor{
       row.append(h('button',{class:'box ok'+(i.checked?' on':''),title:'Done',disabled:this.ro,onclick:()=>this.toggle(i,'checked')},i.checked?'✓':''));
     } else row.append(h('span',{class:'muted'},'•'));
     row.append(h('span',{class:'name',title:this.ro?null:'Click to edit',onclick:e=>!this.ro&&this.rename(e.currentTarget,i)}, i.name));
+    if(sub && !i.na && !this.ro) row.append(h('button',{class:'iconbtn na-btn na-hover',title:'Mark not applicable (skipped, not counted in progress)',onclick:()=>this.toggle(i,'na')},'N/A'));
     if(sub && i.na) row.append(h('button',{class:'na-tag',title:this.ro?'Not applicable':'Not applicable · click to undo',disabled:this.ro,onclick:()=>this.toggle(i,'na')},'N/A'));
     if(!this.ro) row.append(h('span',{class:'acts'},
-      sub&&!i.na?h('button',{class:'iconbtn na-btn',title:'Mark not applicable (skipped, not counted in progress)',onclick:()=>this.toggle(i,'na')},'N/A'):null,
       h('button',{class:'iconbtn',title:'Delete task',onclick:()=>{ s.items=s.items.filter(x=>x!==i); this.changed(); }},'✕')));
     this.dropTarget(row,'item',s,i);
     return row;
