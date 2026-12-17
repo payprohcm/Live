@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Task Dashboard</title>
+<title>Project Task Dashboard</title>
 <style>
 :root{
   --bg:#f6f7fb; --card:#fff; --text:#323338; --muted:#676879; --line:#e6e9ef; --line2:#d0d4e4;
@@ -753,7 +753,7 @@ async function loadProjectItem(){
     api(`query($i:[ID!]){ items(ids:$i){ id name board{ id } parent_item{ id } column_values(ids:["${CFG.PARENT_CLIENT_COL}"]){ ... on BoardRelationValue { linked_item_ids } } } }`,{i:[String(S.itemId)]}),
     S.subCols&&Object.keys(S.subCols).length?S.subCols:loadColumns(CFG.SUB_BOARD,[CFG.SUB.status]).catch(()=>({}))]);
   const it=d.items&&d.items[0]; if(!it){ $('#loading').textContent='Item not found.'; return; }
-  if(it.parent_item){ $('#loading').textContent='This is the Project Dashboard. Use the Task Dashboard view on subitems.'; return; }
+  if(it.parent_item){ $('#loading').textContent='This is the Project Dashboard. Use the Project Task Dashboard view on subitems.'; return; }
   S.sub={id:it.id,name:it.name,parent_item:{id:it.id,name:it.name}}; S.boardId=it.board.id; S.subCV={}; S.subCols=subCols;
   const rel=it.column_values&&it.column_values[0]; S.clientId=rel&&rel.linked_item_ids&&rel.linked_item_ids[0]||null;
   if(S.view==='checklist') S.view='project';
@@ -1421,6 +1421,38 @@ function pickAssoc(anchor,c,paint){
   search.addEventListener('input',run);
   openPop(anchor,[search,list]); run(); setTimeout(()=>search.focus(),0);
 }
+/* Generic connect-column editor (Project Info links): pick one item on the linked board, or clear */
+function linkField(boardId,itemId,colId,cvMap,L,onSaved){
+  const box=h('div',{class:'val left'+(S.viewOnly?' ro':''),style:'gap:6px;flex-wrap:wrap'});
+  const paint=()=>{ box.innerHTML=''; const li=(cvMap[colId]||{}).linked_items||[];
+    li.forEach(x=>box.append(h('span',{class:'chip assoc'},h('a',{class:'link',onclick:e=>{e.stopPropagation();openItem(x.id);}},x.name),
+      S.viewOnly?null:h('button',{class:'tag-x',title:'Remove link',onclick:e=>{e.stopPropagation();save([]);}},'×'))));
+    if(!S.viewOnly){ const b=h('button',{class:'btn small',style:'margin-left:auto',onclick:e=>{e.stopPropagation();pick(b);}},li.length?'Change':'+ Link'); box.append(b); }
+    else if(!li.length) box.append(h('span',{class:'muted'},'—'));
+  };
+  const save=async list=>{ const prev=cvMap[colId]; cvMap[colId]={...(prev||{}),id:colId,linked_items:list}; paint(); box.classList.add('saving');
+    try{ await writeColumns(boardId,itemId,{[colId]:{item_ids:list.map(x=>Number(x.id))}}); onSaved&&onSaved(); }
+    catch(e){ cvMap[colId]=prev; paint(); banner('Not saved: '+friendlyWriteError(e)); }
+    finally{ box.classList.remove('saving'); } };
+  const pick=anchor=>{
+    const search=h('input',{class:'search',placeholder:L.ph||'Search…'}); const list=h('div'); let seq=0;
+    const run=debounce(async()=>{ const q=search.value.trim(); const my=++seq;
+      if(q.length<2){ list.innerHTML=''; list.append(h('div',{class:'muted',style:'padding:6px 8px'},'Type at least 2 characters')); return; }
+      list.innerHTML=''; list.append(h('div',{class:'muted',style:'padding:6px 8px'},'Searching…'));
+      const rules=[`{column_id:"name",compare_value:$q,operator:contains_text}`].concat(L.sub?[`{column_id:"${L.sub}",compare_value:$q,operator:contains_text}`]:[]).join(',');
+      try{
+        const r=await api(`query($b:ID!,$q:CompareValue!){ boards(ids:[$b]){ items_page(limit:25, query_params:{operator:or, rules:[${rules}]}){ items{ id name ${L.sub?`column_values(ids:["${L.sub}"]){ id text }`:''} } } } }`,{b:String(L.board),q});
+        if(my!==seq) return;
+        const items=(((r.boards||[])[0]||{}).items_page||{}).items||[]; list.innerHTML='';
+        if(!items.length){ list.append(h('div',{class:'muted',style:'padding:6px 8px'},'No matches')); return; }
+        items.forEach(x=>{ const sub=((x.column_values||[])[0]||{}).text||'';
+          list.append(h('div',{class:'opt',onclick:()=>{ closePop(); save([{id:x.id,name:x.name}]); }},h('b',null,x.name),sub?h('span',{class:'muted'},sub):null)); });
+      }catch(e){ if(my===seq){ list.innerHTML=''; list.append(h('div',{class:'muted',style:'padding:6px 8px'},'Search failed: '+e.message)); } }
+    },250);
+    search.addEventListener('input',run); openPop(anchor,[search,list]); run(); setTimeout(()=>search.focus(),0);
+  };
+  paint(); return box;
+}
 /* New contact / accountant: creates the item on its board (Active group), linked to this client */
 async function openNewContact(kind){
   const D = kind==='accountant' ? CFG.ACCOUNTANTS : CFG.CONTACTS;
@@ -1717,10 +1749,10 @@ const PROJ = {
   info:[['name','Name'],['project_owner','Owner'],['color_mm6gkz5v','Project Type'],['project_status','Status'],['date_mm6g9yy6','Start Date'],['date_mm6gsh4v','End Date'],
         ['formula_mm6gsbt4','Days Open'],['date_mm6gx3gn','Next Go Live Date'],['date_mm6ggk1s','Next Payroll Date'],['date_mm6gyj0','Last Activity: Rep'],['date_mm6gqd3y','Last Activity: Client'],['formula_mm6hf6yg','Needs Attention']],
   timing:[['lookup_mma3axp5','Pay Frequency'],['date_mm6ggk1s','Next Payroll Date'],['date_mm7emm1z','Period Begin Date'],['date_mm7ejavs','Period End Date']],
-  links:[['board_relation_mm6g1zp5','Client'],['board_relation_mm6t9xtk','Link to Opportunity']],
-  revenue:[['lookup_mm7fwpbh','New Annual Revenue'],['numeric_mm7fg2ss','Implementation Fee'],['long_text_mm7fgtpf','Implementation Fee Notes',{left:true}]],
+  links:[['board_relation_mm6g1zp5','Client',{link:{board:18424452825,sub:'text_mm6eqhny',ph:'Search clients by code or legal name…'}}],['board_relation_mm6t9xtk','Link to Opportunity',{link:{board:18424452838,ph:'Search opportunities by name…'}}]],
+  revenue:[['lookup_mm7fwpbh','New Annual Revenue',{thru:{rel:'board_relation_mm6g1zp5',board:18424452825,col:'numeric_mm6dwe7n',type:'numbers'}}],['numeric_mm7fg2ss','Implementation Fee'],['long_text_mm7fgtpf','Implementation Fee Notes',{left:true}]],
   notes:[['long_text_mm73m84f','Project Notes',{left:true,nolabel:true,notepad:true}]],
-  sales:[['lookup_mm7gzhky','Sales Notes',{left:true,nolabel:true,notepad:true}]],
+  sales:[['lookup_mm7gzhky','Sales Notes',{left:true,nolabel:true,notepad:true,thru:{rel:'board_relation_mm6t9xtk',board:18424452838,col:'long_text_mm6vjbtv',type:'long_text'}}]],
   taskCols:[['person','Owner'],['color_mm7hj5r5','Status'],['date0','Start Date'],['formula_mm6hjcjr','Days Open'],['numeric_mm6j1fmr','Progress'],['date_mm6g7tdb','End Date']]
 };
 async function loadProject(){
@@ -1735,6 +1767,14 @@ async function loadProject(){
   const norm=cvs=>{ const m={}; for(const cv of cvs){ if(!cv.text && cv.display_value) cv.text=cv.display_value; m[cv.id]=cv; } return m; };
   const cvMap=norm(it.column_values); cvMap.name={id:'name',type:'name',text:it.name};
   S.project={id:it.id,name:it.name,cvMap,subs:(it.subitems||[]).map(x=>({id:x.id,name:x.name,cv:norm(x.column_values)}))};
+  // mirrors that write through to their source item (e.g. Sales Notes -> Opportunity, New Annual Revenue -> Client)
+  S.project.thru={};
+  const thrus=['revenue','sales'].flatMap(k=>PROJ[k]).filter(x=>x[2]&&x[2].thru);
+  await Promise.all(thrus.map(async([mid,,o])=>{ const t=o.thru; const li=((cvMap[t.rel]||{}).linked_items||[]); if(!li.length) return;
+    try{ const r=await api(`query($i:[ID!],$c:[String!]){ items(ids:$i){ id column_values(ids:$c){ id type text value } } }`,{i:[String(li[0].id)],c:[t.col]});
+      const src=(r.items||[])[0]; if(!src) return; const m={}; for(const cv of src.column_values) m[cv.id]=cv;
+      S.project.thru[mid]={boardId:t.board,itemId:src.id,col:{id:t.col,type:t.type},cvMap:m,id:t.col,name:li[0].name,multi:li.length>1};
+    }catch(e){ console.warn('thru',mid,e); } }));
 }
 async function renderProject(){
   const v=$('#projectView'); v.innerHTML='';
@@ -1744,8 +1784,10 @@ async function renderProject(){
   const P=S.project;
   const colDef=id=> id==='name'?{id:'name',type:'name'}:(S.projCols[id]||{id,type:(P.cvMap[id]||{}).type});
   const panel=(title,list,cls,extra)=>{ const fl=h('div',{class:'fields'+(cls?' '+cls:'')});
-    for(const [id,label,o] of list){ const opts=o||{}; fl.append(h('div',{class:'f'},opts.nolabel?null:h('label',null,label),
-      fieldValue({boardId:PROJECT_BOARD,itemId:P.id,col:colDef(id),cvMap:P.cvMap,id,opts}))); }
+    for(const [id,label,o] of list){ const opts=o||{}; const T=opts.thru&&P.thru&&P.thru[id];
+      const fv=opts.link?linkField(PROJECT_BOARD,P.id,id,P.cvMap,opts.link,()=>setTimeout(()=>{ if(S.view==='project'){ S.project=null; S.clientLoaded=false; renderProject(); } },1500)):T?fieldValue({boardId:T.boardId,itemId:T.itemId,col:T.col,cvMap:T.cvMap,id:T.id,opts}):fieldValue({boardId:PROJECT_BOARD,itemId:P.id,col:colDef(id),cvMap:P.cvMap,id,opts});
+      if(T) fv.title=`Saves to ${T.name}${T.multi?' (first linked item)':''}`;
+      fl.append(h('div',{class:'f'},opts.nolabel?null:h('label',null,label),fv)); }
     return h('div',{class:'card'},h('h3',null,title),fl,extra||null); };
   if(CFG.MODE==='project') $('#taskHeader').classList.add('slim');
   v.append(h('div',{class:'cp-head'},CFG.MODE==='project'?null:h('h2',null,P.name),CFG.MODE==='project'?null:h('a',{class:'link',onclick:()=>openItem(P.id)},'Open in Projects board ↗'),
@@ -1843,7 +1885,7 @@ function fileTarget(){ const pid=S.sub&&S.sub.parent_item&&S.sub.parent_item.id;
 async function renderFiles(){
   const c=$('#filesCard'); if(!c) return; c.innerHTML='';
   const T=fileTarget();
-  c.append(cardHead('📎 Files', h('button',{class:'iconbtn',title:'Refresh',onclick:renderFiles},'↻'), S.viewOnly?null:h('button',{class:'btn small primary',onclick:uploadFile},'⬆ Upload')));
+  c.append(cardHead('📎 Files', h('button',{class:'iconbtn',title:'Refresh',onclick:renderFiles},'↻')));
   const body=h('div',{class:'pad'},h('span',{class:'muted'},'Loading…')); c.append(body);
   if(!S.viewOnly){ makeDropZone(c); c.append(h('div',{class:'droparea',role:'button',tabindex:'0',title:'Click to upload, or drag files here',onclick:uploadFile,onkeydown:e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); uploadFile(); } }},h('span',{class:'di'},'⬆'),h('span',{class:'dt-desk'},'Drag & drop files here or ',h('u',null,'browse')),h('span',{class:'dt-touch'},'Tap to upload files'))); }
   try{
@@ -1887,7 +1929,7 @@ async function uploadDropped(files){
   }
   st.remove();
   if(ok) notice(`${ok} file${ok>1?'s':''} uploaded`);
-  if(fails.length) banner(`Drag & drop couldn't upload ${fails.length} file${fails.length>1?'s':''} (${fails[0]}). Use ⬆ Upload instead.`);
+  if(fails.length) banner(`Drag & drop couldn't upload ${fails.length} file${fails.length>1?'s':''} (${fails[0]}). Click the dashed box to browse instead.`);
   renderFiles();
 }
 async function uploadFile(){
