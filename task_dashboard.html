@@ -378,6 +378,8 @@ table.rel.cases tr.cnone td{padding:8px 4px}
 #filesCard.dragover{outline:2px dashed var(--primary);outline-offset:-4px;background:var(--chip)}
 #filesCard.dragover::after{content:'Drop files to upload';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--primary);background:color-mix(in srgb,var(--chip) 85%,transparent);border-radius:8px;pointer-events:none}
 #filesCard .upl{padding:6px 14px 10px;font-size:14.5px;color:var(--primary)}
+.chip.assoc{display:inline-flex;align-items:center;gap:2px}
+.pop .search{width:280px}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
@@ -1303,7 +1305,7 @@ async function loadClient(){
   const [contacts,accts,assoc]=await Promise.all([
     fetchRel(relIds(CFG.CONTACTS.rel),CFG.CONTACTS.cols.flatMap(c=>c[2]?[c[0],c[2]]:[c[0]])),
     fetchRel(relIds(CFG.ACCOUNTANTS.rel),CFG.ACCOUNTANTS.cols.flatMap(c=>c[2]?[c[0],c[2]]:[c[0]])),
-    fetchRel(relIds(CFG.ASSOC),[])]);
+    fetchRel(relIds(CFG.ASSOC),['text_mm6eqhny'])]);
   await Promise.all([relColsFor(contacts,CFG.CONTACTS.cols.flatMap(c=>c[2]?[c[0],c[2]]:[c[0]])), relColsFor(accts,CFG.ACCOUNTANTS.cols.flatMap(c=>c[2]?[c[0],c[2]]:[c[0]]))]);
   // saved row order (drag & drop) lives in app storage per client; new links go to the end in their linked order
   const orderBy=async(rows,kind,rel)=>{ let saved=[]; try{ const r=await monday.storage.getItem(contactOrderKey(it.id,kind)); saved=parseJSON(r&&r.data?r.data.value:null,[])||[]; }catch(e){}
@@ -1311,6 +1313,43 @@ async function loadClient(){
     return rows.sort((a,b)=>rank(a.id)-rank(b.id)); };
   await Promise.all([orderBy(contacts,'contacts',CFG.CONTACTS.rel), orderBy(accts,'accts',CFG.ACCOUNTANTS.rel)]);
   S.client={id:it.id,name:it.name,cvMap,contacts,accts,assoc}; S.clientLoaded=true;
+}
+/* Associated Companies: connect column to other Clients items (add / remove here) */
+const legalOf = it => ((it.column_values||[]).find(v=>v.id==='text_mm6eqhny')||{}).text||'';
+function assocCard(c){
+  const card=h('div',{class:'card'});
+  const paint=()=>{ card.innerHTML='';
+    const addBtn=S.viewOnly?null:h('button',{class:'btn small',style:'margin-left:auto',onclick:e=>{e.stopPropagation();pickAssoc(addBtn,c,paint);}},'+ Add');
+    card.append(h('h3',null,h('span',null,'🏢 Associated Companies'),addBtn));
+    card.append(h('div',{class:'relchips'}, c.assoc.length?c.assoc.map(a=>h('span',{class:'chip assoc'},
+      h('a',{class:'link',onclick:()=>openItem(a.id),title:legalOf(a)||a.name},a.name+(legalOf(a)?' · '+legalOf(a):'')),
+      S.viewOnly?null:h('button',{class:'tag-x',title:'Remove link',onclick:()=>saveAssoc(c,c.assoc.filter(x=>String(x.id)!==String(a.id)),paint)},'×'))):h('span',{class:'muted'},'None')));
+  };
+  paint(); return card;
+}
+async function saveAssoc(c,list,paint){
+  const prev=c.assoc; c.assoc=list; paint();
+  try{ await writeColumns(CFG.CLIENTS_BOARD,c.id,{[CFG.ASSOC]:{item_ids:list.map(x=>Number(x.id))}}); }
+  catch(e){ c.assoc=prev; paint(); banner('Not saved: '+friendlyWriteError(e)); }
+}
+function pickAssoc(anchor,c,paint){
+  const search=h('input',{class:'search',placeholder:'Search clients by code or legal name…'}); const list=h('div');
+  const have=new Set(c.assoc.map(x=>String(x.id)).concat([String(c.id)]));
+  let seq=0;
+  const run=debounce(async()=>{ const q=search.value.trim(); const my=++seq;
+    if(q.length<2){ list.innerHTML=''; list.append(h('div',{class:'muted',style:'padding:6px 8px'},'Type at least 2 characters')); return; }
+    list.innerHTML=''; list.append(h('div',{class:'muted',style:'padding:6px 8px'},'Searching…'));
+    try{
+      const r=await api(`query($b:ID!,$q:CompareValue!){ boards(ids:[$b]){ items_page(limit:25, query_params:{operator:or, rules:[{column_id:"name",compare_value:$q,operator:contains_text},{column_id:"text_mm6eqhny",compare_value:$q,operator:contains_text}]}){ items{ id name column_values(ids:["text_mm6eqhny"]){ id text } } } } }`,{b:String(CFG.CLIENTS_BOARD),q});
+      if(my!==seq) return;
+      const items=(((r.boards||[])[0]||{}).items_page||{}).items||[]; list.innerHTML='';
+      const opts=items.filter(x=>!have.has(String(x.id)));
+      if(!opts.length){ list.append(h('div',{class:'muted',style:'padding:6px 8px'},'No matches')); return; }
+      opts.forEach(x=>list.append(h('div',{class:'opt',onclick:()=>{ closePop(); saveAssoc(c,c.assoc.concat([x]),paint); }},h('b',null,x.name),h('span',{class:'muted'},legalOf(x)))));
+    }catch(e){ if(my===seq){ list.innerHTML=''; list.append(h('div',{class:'muted',style:'padding:6px 8px'},'Search failed: '+e.message)); } }
+  },250);
+  search.addEventListener('input',run);
+  openPop(anchor,[search,list]); run(); setTimeout(()=>search.focus(),0);
 }
 /* New contact / accountant: creates the item on its board (Active group), linked to this client */
 async function openNewContact(kind){
@@ -1385,7 +1424,7 @@ async function renderClient(){
   v.append(h('div',{class:'cp-row1'},
     panel(byTitle('Company Information')),
     col(panel(byTitle('Account Team')),
-      h('div',{class:'card'},h('h3',null,'🏢 Associated Companies'), h('div',{class:'relchips'}, c.assoc.length?c.assoc.map(a=>h('a',{class:'link chip',onclick:()=>openItem(a.id)},a.name)):h('span',{class:'muted'},'None')))),
+      assocCard(c)),
     panel(byTitle('Tax Profile')),
     panel(byTitle('Account Notes'),'notes-card')));
   // contacts
