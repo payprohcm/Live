@@ -373,6 +373,7 @@ tr.csec.open .csec-t{color:var(--primary)}
 tr.csec.closed .csec-t{color:#00a35c}
 tr.csec.bad .csec-t{color:var(--danger)}
 table.rel.cases tr.cnone td{padding:8px 4px}
+.bsel.ysel{width:130px}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
@@ -423,7 +424,7 @@ const CFG = {
       ['text_mm6eqhny','Legal Name'],['text_mm6dmaf2','DBA Name'],
       ['color_mm6dbe3s','Legal Status'],['color_mm6dk4m','Platform'],
       ['text_mm6d25s3','Federal EIN'],['text_mm6db64c','NAICS Code'],
-      ['location_mm6dp3d1','Legal Address',{ro:true}],['phone_mm6dqt2d','Business Phone'],
+      ['text_mm7a38n9','Legal Address'],['phone_mm6dqt2d','Business Phone'],
       ['date_mm6dq6nd','Payroll Start Date'],['dropdown_mm6egfgm','Pay Frequency'],
       ['dropdown_mm6e3pst','Input Method'],['numeric_mm6den6n','Company Size'],
       ['numeric_mm6dwe7n','Annual Revenue'],['date_mm6negge','Termination Date'],
@@ -1498,7 +1499,7 @@ function caseRow(it,bc,cvMap){
   const due=dateOf('due');
   return {id:it.id,name:it.name,board:String(it.board.id),boardName:bc.name,cvMap,M,status,isClosed,created,createdISO:created,closedD,due,days,
     overdue:!isClosed && due && day(due)<today, type:t('type'), notes:M.notes?longText(cvMap[M.notes.id]):'', resolution:M.resolution?longText(cvMap[M.resolution.id]):'',
-    updated:it.updated_at};
+    updated:it.updated_at, owners:M.owner?((cvMap[M.owner.id]||{}).text||''):''};
 }
 async function renderCases(v){
   const c=S.client;
@@ -1507,31 +1508,38 @@ async function renderCases(v){
     if(S.view!=='client'||S.clientTab!=='cases') return; ld.remove(); }
   const F=S.caseFilter=S.caseFilter||{state:'all',board:'',q:''};
   const all=S.cases||[];
-  const yr=String(new Date().getFullYear());
-  const nOpen=all.filter(x=>!x.isClosed).length, nOver=all.filter(x=>x.overdue).length, nClosedYr=all.filter(x=>x.isClosed&&(x.closedD||x.created).startsWith(yr)).length;
+  const yearOf=x=>String(x.created||'').slice(0,4);
+  const years=[...new Set(all.map(yearOf).filter(Boolean))].sort().reverse();
+  if(F.year && !years.includes(F.year)) F.year='';
   const stat=(n,l,cls,onclick)=>h('div',{class:'cstat'+(cls?' '+cls:''),onclick},h('div',{class:'n'},String(n)),h('div',{class:'l'},l));
-  const wrap=h('div',{class:'card cases-card'});
+  const wrap=h('div',{class:'card cases-card'}), stats=h('div',{class:'cstats'});
   const head=h('div',{class:'cases-head'},
-    h('div',{class:'cstats'},
-      stat(nOpen,'Open',nOpen?'':'zero',()=>{F.state='open';draw();}),
-      stat(nOver,'Overdue',nOver?'bad':'zero',()=>{F.state='overdue';draw();}),
-      stat(nClosedYr,'Closed in '+yr,'',()=>{F.state='closed';draw();}),
-      stat(all.length,'All cases','',()=>{F.state='all';draw();})),
+    stats,
     h('div',{style:'margin-left:auto;display:flex;gap:8px;align-items:center'},
       h('button',{class:'btn small',onclick:()=>{ S.casesFor=null; renderClient(); }},'↻ Refresh'),
       h('button',{class:'btn small primary',title:'Coming soon',style:'cursor:default',onclick:e=>e.preventDefault()},'+ New Case'),
       h('span',{class:'muted',style:'font-size:14px'},'(coming soon)')));
   const seg=h('div',{class:'seg',style:'margin-left:0'}), bsel=h('select',{class:'bsel'}), body=h('div',{class:'tablewrap'});
   bsel.addEventListener('change',()=>{F.board=bsel.value;draw();});
+  const ysel=h('select',{class:'bsel ysel'},h('option',{value:''},'All years'),years.map(y=>h('option',{value:y,selected:F.year===y},y)));
+  ysel.addEventListener('change',()=>{F.year=ysel.value;draw();});
   const search=h('input',{class:'csearch',placeholder:'Search cases…',value:F.q});
   search.addEventListener('input',()=>{F.q=search.value;draw();});
-  wrap.append(head,h('div',{class:'cases-filters'},seg,bsel,search),body);
+  wrap.append(head,h('div',{class:'cases-filters'},seg,bsel,ysel,search),body);
   v.append(wrap);
   function draw(){
     const q=F.q.trim().toLowerCase();
     const byState=x=>F.state==='all'||(F.state==='open'&&!x.isClosed)||(F.state==='closed'&&x.isClosed)||(F.state==='overdue'&&x.overdue);
-    const byQ=x=>!q||[x.name,x.boardName,x.status,x.type,x.notes,x.resolution].join(' ').toLowerCase().includes(q);
-    const base=all.filter(x=>byQ(x));
+    const words=q.split(/\s+/).filter(Boolean); const byQ=x=>{ if(!words.length) return true; const hay=[x.name,x.boardName,x.status,x.type,x.notes,x.resolution,x.owners].join(' ').toLowerCase(); return words.every(w=>hay.includes(w)); };
+    const inYear=all.filter(x=>!F.year||yearOf(x)===F.year);
+    const base=inYear.filter(x=>byQ(x));
+    // counts at the top follow the year filter
+    const nOpen=inYear.filter(x=>!x.isClosed).length, nOver=inYear.filter(x=>x.overdue).length, nClosed=inYear.filter(x=>x.isClosed).length;
+    stats.innerHTML='';
+    stats.append(stat(nOpen,'Open',nOpen?'':'zero',()=>{F.state='open';draw();}),
+      stat(nOver,'Overdue',nOver?'bad':'zero',()=>{F.state='overdue';draw();}),
+      stat(nClosed,'Closed','',()=>{F.state='closed';draw();}),
+      stat(inYear.length,'All cases','',()=>{F.state='all';draw();}));
     seg.innerHTML='';
     [['all','All',base.length],['open','Open',base.filter(x=>!x.isClosed).length],['closed','Closed',base.filter(x=>x.isClosed).length]].concat(F.state==='overdue'?[['overdue','Overdue',base.filter(x=>x.overdue).length]]:[])
       .forEach(([k,l,n])=>seg.append(h('button',{class:F.state===k?'on':'',onclick:()=>{F.state=k;draw();}},l,h('span',{class:'cnt'},String(n)))));
@@ -1543,7 +1551,7 @@ async function renderCases(v){
     bsel.value=String(F.board||'');
     const rows=st.filter(x=>!F.board||x.board===String(F.board));
     body.innerHTML='';
-    if(!rows.length){ body.append(h('div',{class:'muted',style:'padding:14px 4px'},all.length?'No cases match these filters.':'No cases linked to this client yet.')); return; }
+    if(!rows.length){ body.append(h('div',{class:'muted',style:'padding:14px 4px'},inYear.length||all.length?'No cases match these filters.':'No cases linked to this client yet.')); return; }
     const tb=h('tbody');
     // only show columns that have something in them for the rows on screen (no empty columns)
     const showType=rows.some(x=>x.type), showClosed=F.state!=='open'&&F.state!=='overdue'&&rows.some(x=>x.closedD), showBoard=!F.board;
