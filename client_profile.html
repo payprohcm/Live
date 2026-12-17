@@ -461,6 +461,12 @@ table.reltable tr.relnone td{padding:6px 8px;font-size:15px}
 .item:hover .na-hover,.item:focus-within .na-hover{visibility:visible}
 @media (hover:none){ .item .na-hover{visibility:visible;opacity:.7} }
 
+/* Project Tasks: same row separators/spacing as the Cases table */
+table.rel.ptasks td{padding:9px 10px;vertical-align:middle;border-bottom:1px solid var(--line2)}
+table.rel.ptasks tbody tr:last-child td{border-bottom:0}
+table.rel.ptasks tbody tr:hover td{background:var(--hover)}
+table.rel.cases td{border-bottom-color:var(--line2)}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
 </head>
@@ -885,7 +891,7 @@ function renderView(){
       if(S.view!=='project') hb.append(h('button',{class:'btn',onclick:()=>setView('project')},'‹ Project Info'));
       if(S.view!=='client') hb.append(h('button',{class:'btn primary',id:'hdrToggle',onclick:()=>setView('client')},'Client Profile'));
     } else {
-    if(S.view!=='checklist') hb.append(h('button',{class:'btn',onclick:()=>setView('checklist')},'‹ Dashboard'));
+    if(S.view!=='checklist') hb.append(h('button',{class:'btn',onclick:()=>setView('checklist')},'‹ Task Details'));
     if(S.view!=='project') hb.append(h('button',{class:'btn primary',id:'btnProject',onclick:()=>setView('project')},'Project Info'));
     if(S.view!=='client') hb.append(h('button',{class:'btn primary',id:'hdrToggle',onclick:()=>setView('client')},'Client Profile'));
     }
@@ -1882,7 +1888,7 @@ async function renderProject(){
   [['all','All',P.subs.length],['open','Not done',P.subs.length-nDone],['done','Done',nDone]].forEach(([f,l,n])=>
     seg.append(h('button',{'data-f':f,onclick:()=>{ S.taskFilter=f; applyFilter(); }},l,h('span',{class:'cnt'},n))));
   const tasks=h('div',{class:'card'},h('h3',null,h('span',null,'✅ Project Tasks'),seg),
-    h('div',{class:'tablewrap',style:'max-height:420px;overflow:auto'},h('table',{class:'rel'},
+    h('div',{class:'tablewrap',style:'max-height:420px;overflow:auto'},h('table',{class:'rel ptasks'},
       h('thead',null,h('tr',null,h('th',null,'Task'),PROJ.taskCols.map(c=>h('th',null,c[1])))),
       h('tbody',null,P.subs.map(t=>h('tr',{class:String(t.id)===String(S.itemId)?'current':null,'data-done':isDone(t)?'1':'0'},
         h('td',null,h('a',{onclick:()=>openItem(t.id)},t.name)),
@@ -1961,7 +1967,8 @@ async function renderSnapshot(){
 function fmtPhone(t){ const d=String(t||'').replace(/\D/g,''); return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:(d.length===11&&d[0]==='1'?`(${d.slice(1,4)}) ${d.slice(4,7)}-${d.slice(7)}`:(t||'')); }
 
 function fileTarget(){ const pid=S.sub&&S.sub.parent_item&&S.sub.parent_item.id;
-  return (pid && CFG.MODE!=='project' && String(pid)!==String(S.itemId)) ? {boardId:CFG.PROJECTS_BOARD,itemId:pid,columnId:CFG.PROJ_FILES,parent:true} : {boardId:S.boardId,itemId:S.itemId,columnId:CFG.SUB_FILES,parent:false}; }
+  // Britta 2026-12-17: uploads go to the subitem again (set CFG.FILES_ON_PARENT=true to send them to the parent project)
+  return (CFG.FILES_ON_PARENT && pid && CFG.MODE!=='project' && String(pid)!==String(S.itemId)) ? {boardId:CFG.PROJECTS_BOARD,itemId:pid,columnId:CFG.PROJ_FILES,parent:true} : {boardId:S.boardId,itemId:S.itemId,columnId:CFG.SUB_FILES,parent:false}; }
 async function renderFiles(){
   const c=$('#filesCard'); if(!c) return; c.innerHTML='';
   const T=fileTarget();
