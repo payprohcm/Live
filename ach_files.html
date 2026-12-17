@@ -476,5 +476,48 @@ $("resetBtn").addEventListener("click", () => {
 });
 clearForm(); render();
 </script>
+<style>
+  .add-btn.dropzone{display:flex;width:100%;align-items:center;justify-content:center;gap:6px;padding:14px 12px;border-width:2px;border-radius:8px;transition:background .12s,border-color .12s}
+  .add-btn.dropzone:hover,.drop-over .add-btn.dropzone{background:#EAF7F5}
+  .drop-over{outline:2px dashed var(--teal,#4FB8AE);outline-offset:4px;border-radius:8px}
+  .drop-status{font-size:12.5px;color:var(--teal-dark,#34968D);margin-top:6px}
+</style>
+<script>
+/* Drag & drop upload: drop files on the Files area -> added straight to the monday Files column */
+(function(){
+  if (typeof IN_MONDAY === "undefined" || !IN_MONDAY) return;
+  const btn = document.getElementById("uploadBtn"); if (!btn) return;
+  const zone = btn.parentElement;
+  btn.classList.add("dropzone");
+  btn.innerHTML = "⬆ Drag &amp; drop files here, or click to upload";
+  const cfg = { target: () => fileTarget(), sdk: () => M.sdk, notice: (m, t) => notice(m, t) };
+  let depth = 0;
+  const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  zone.addEventListener("dragenter", e => { if (!hasFiles(e)) return; e.preventDefault(); depth++; zone.classList.add("drop-over"); });
+  zone.addEventListener("dragover", e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; });
+  zone.addEventListener("dragleave", () => { depth = Math.max(0, depth - 1); if (!depth) zone.classList.remove("drop-over"); });
+  zone.addEventListener("drop", async e => {
+    if (!hasFiles(e)) return; e.preventDefault(); depth = 0; zone.classList.remove("drop-over");
+    const files = [...(e.dataTransfer.files || [])]; if (!files.length) return;
+    const t = cfg.target(), sdk = cfg.sdk();
+    if (!t || !t.itemId || !sdk) { cfg.notice("Choose a project first, then drop the file again.", "error"); return; }
+    const st = document.createElement("div"); st.className = "drop-status"; zone.appendChild(st);
+    let ok = 0; const fails = [];
+    for (const f of files) {
+      st.textContent = `Uploading ${f.name} (${ok + fails.length + 1} of ${files.length})…`;
+      try {
+        const res = await sdk.api(`mutation($file: File!){ add_file_to_column(item_id: ${Number(t.itemId)}, column_id: "${t.columnId}", file: $file){ id } }`, { variables: { file: f } });
+        if (res && res.errors && res.errors.length) throw new Error(res.errors[0].message || "monday error");
+        if (!(res && res.data && res.data.add_file_to_column)) throw new Error("No file id returned");
+        ok++;
+      } catch (err) { console.warn("drop upload", f.name, err); fails.push(f.name); }
+    }
+    st.remove();
+    if (ok) cfg.notice(`${ok} file${ok > 1 ? "s" : ""} uploaded to monday`, "success");
+    if (fails.length) cfg.notice(`Couldn't upload ${fails.join(", ")}. Click the box to upload instead.`, "error");
+    try { loadFiles(); } catch (_) {}
+  });
+})();
+</script>
 </body>
 </html>
