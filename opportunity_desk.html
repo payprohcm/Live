@@ -522,6 +522,19 @@ table.rel.contacts td{border-bottom:1px solid var(--line2)}
 .fbox .droparea u{color:var(--primary)}
 .qframe{width:100%;border:0;display:block;min-height:900px;background:transparent}
 #v_quote{padding-top:12px}
+.qwrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;max-width:1320px;margin:0 auto;align-items:start}
+.qside{position:sticky;top:12px;display:flex;flex-direction:column;gap:14px;margin-top:4px}
+.qside .fbox-t{display:none}
+.qside .flist{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;font-size:14px;max-height:220px;overflow:auto}
+.qside .file{display:flex;gap:8px;align-items:baseline}.qside .file a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.qside .droparea{padding:22px 10px!important}
+.qbtn{width:100%;margin-top:10px;justify-content:center;padding:9px 10px;font-weight:600}
+.qsend{font-size:15px;padding:11px 10px}
+.qsrow{display:grid;grid-template-columns:95px 1fr;gap:8px;align-items:start;margin-bottom:8px;font-size:14px}
+.qsrow .qto{font-weight:600;word-break:break-word}.qsrow .qto .muted{font-weight:400}
+.qpill{display:inline-block;padding:2px 10px;border-radius:12px;font-weight:700;font-size:12.5px;color:#fff;justify-self:start}
+@media (max-width:1100px){.qwrap{grid-template-columns:minmax(0,1fr)}.qside{position:static;display:grid;grid-template-columns:1fr 1fr;margin-top:0}}
+@media (max-width:760px){.qside{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:1100px){.ogrid,.igrid3,.igrid3.b{grid-template-columns:1fr 1fr}}
 @media(max-width:1100px){.ogrid2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){
@@ -2483,7 +2496,7 @@ function fileCard(title,colId){
       if(ok) notice(`${ok} file${ok>1?'s':''} uploaded`); if(fails.length) banner(`Couldn't upload ${fails.length} file${fails.length>1?'s':''} (${fails[0]}). Click the dashed box to browse instead.`);
       area.innerHTML=''; area.append(h('span',{class:'di'},'⬆'),h('span',null,'Drag & drop or ',h('u',null,'browse'))); load(); afterFileChange(colId); });
   }
-  load(); return box;
+  box._load=load; load(); return box;
 }
 async function uploadToColumn(colId,file){
   const res=await monday.api(`mutation($file: File!){ add_file_to_column(item_id: ${Number(S.itemId)}, column_id: "${colId}", file: $file){ id } }`,{variables:{file}});
@@ -2552,8 +2565,8 @@ function renderQuote(){
   const src=(($('#qb-src')||{}).textContent||'').replace(/<\/scr__IPT>/g,'<'+'/script>');
   const fr=h('iframe',{class:'qframe',title:'Service Quote'});
   fr.srcdoc=src.replace('<head>','<head><script>window.QB_EMBED=true;<\/script>');
-  v.append(fr);
   S.quote={itemId:S.itemId,fr,ready:false};
+  v.append(h('div',{class:'qwrap'},h('div',{class:'qmain'},fr),quoteSide()));
   fr.addEventListener('load',()=>initQuote(fr).catch(e=>{ console.error(e); banner('Quote could not load: '+e.message); }));
 }
 const qdoc=()=>S.quote&&S.quote.fr.contentDocument;
@@ -2561,7 +2574,7 @@ const qwin=()=>S.quote&&S.quote.fr.contentWindow;
 async function initQuote(fr){
   const d=fr.contentDocument, w=fr.contentWindow, Q=S.quote; if(!w.QB) throw new Error('builder hooks missing');
   // embedded look: no outer padding, no rep pre-fill picker
-  const st=d.createElement('style'); st.textContent=`body{padding:4px 24px 30px;background:transparent}.sheet{max-width:980px;box-shadow:0 2px 10px rgba(0,0,0,.10)}#repPrefill{display:none!important}@media screen and (max-width:700px){body{padding:0 0 30px}}
+  const st=d.createElement('style'); st.textContent=`body{padding:4px 0 30px;background:transparent}.sheet{max-width:980px;box-shadow:0 2px 10px rgba(0,0,0,.10)}#repPrefill{display:none!important}@media screen and (max-width:700px){body{padding:0 0 30px}}
     .toolbar{align-items:center;flex-wrap:wrap}.toolbar .qstat{flex:1 1 100%;margin-bottom:2px;color:#fff;font-size:13px;display:flex;gap:8px;align-items:center}
     .toolbar .qpill{padding:2px 10px;border-radius:12px;font-weight:700;font-size:12px;color:#fff}
     .toolbar .qsync{opacity:.75}.toolbar button:disabled{opacity:.6;cursor:wait}
@@ -2573,12 +2586,9 @@ async function initQuote(fr){
   sel.innerHTML='<option value="">(No owner)</option>'+S.users.map(u=>`<option value="${esc(u.name)}" data-id="${u.id}">${esc(u.name)}</option>`).join('');
   oldRep.replaceWith(sel);
   sel.addEventListener('change',()=>onRepPicked(sel));
-  // toolbar: Reset | Download PDF | Attach Quote to Files | Send Quote to Client
+  // toolbar: Reset | Download PDF (files + send live in the side panel)
   const tb=d.querySelector('.toolbar'); const stat=d.createElement('div'); stat.className='qstat'; tb.prepend(stat);
-  const attach=d.createElement('button'); attach.id='attachBtn'; attach.textContent='📎 Attach Quote to Files'; attach.onclick=()=>attachQuote();
-  const send=d.createElement('button'); send.id='sendBtn'; send.textContent='✉ Send Quote to Client'; send.onclick=()=>sendQuote();
-  tb.append(attach,send);
-  if(S.viewOnly){ [attach,send].forEach(b=>b.disabled=true); d.getElementById('resetBtn').disabled=true; }
+  if(S.viewOnly) d.getElementById('resetBtn').disabled=true;
   // restore saved selections, then let board values win for the linked fields
   let saved=null; try{ const r=await monday.storage.getItem(CFG.QUOTE_KEY(S.itemId)); saved=parseJSON(r&&r.data?r.data.value:null,null); }catch(e){ console.warn('quote load',e); }
   Q.loading=true;
@@ -2598,6 +2608,26 @@ async function initQuote(fr){
   const fit=()=>{ try{ fr.style.height=(d.documentElement.scrollHeight+4)+'px'; }catch(e){} };
   new (w.ResizeObserver||ResizeObserver)(fit).observe(d.body); fit();
   paintQuoteStatus();
+}
+/* Right-hand panel: Service Quote files (drag & drop / browse / attach this quote) + Send to client */
+function quoteSide(){
+  const Q=S.quote;
+  const files=fileCard('Service Quote files',C.quoteFile); Q.files=files;
+  const attach=h('button',{class:'btn qbtn',onclick:()=>attachQuote()},'📎 Attach this quote as PDF'); Q.attachBtn=attach;
+  const send=h('button',{class:'btn primary qbtn qsend',onclick:()=>sendQuote()},'✉ Send Quote to Client'); Q.sendBtn=send;
+  const info=h('div',{class:'qsendinfo'}); Q.sendInfo=info;
+  if(S.viewOnly){ attach.disabled=true; send.disabled=true; }
+  const side=h('div',{class:'qside'},
+    card('📎 Files', h('div',{class:'pad'},files,attach)),
+    card('✉ Send to Client', h('div',{class:'pad'},info,send)));
+  paintSendInfo(); return side;
+}
+function paintSendInfo(){
+  const el=S.quote&&S.quote.sendInfo; if(!el) return; el.innerHTML='';
+  const email=txt(C.cEmail)||txt(C.contactEmail); const who=txt(C.cName)||((S.cvMap[C.contact]||{}).linked_items||[]).map(x=>x.name).join(', ');
+  const qs=txt(C.quoteStatus); const col=(S.cols[C.quoteStatus]||{}).colors||{};
+  el.append(h('div',{class:'qsrow'},h('span',{class:'muted'},'Quote Status'),qs?h('span',{class:'qpill',style:'background:'+(col[qs]||'#c4c4c4')},qs):h('span',{class:'muted'},'—')));
+  el.append(h('div',{class:'qsrow'},h('span',{class:'muted'},'To'),h('span',{class:'qto'},who||'—',email?h('div',{class:'muted'},email):h('div',{style:'color:var(--danger)'},'No contact email on file'))));
 }
 function ownerUser(){ const ids=personIds(S.cvMap[C.owner]); return ids.length?S.usersById[ids[0]]||{id:ids[0],name:txt(C.owner)}:null; }
 const fmtPh = t => fmtPhone(t||'');
@@ -2652,20 +2682,19 @@ const syncRevenue=debounce(async()=>{
 function paintQuoteStatus(flash){
   const d=qdoc(); if(!d) return; const s=d.querySelector('.qstat'); if(!s) return; s.innerHTML='';
   const qs=txt(C.quoteStatus); const col=(S.cols[C.quoteStatus]||{}).colors||{};
-  if(qs){ const p=d.createElement('span'); p.className='qpill'; p.style.background=col[qs]||'#c4c4c4'; p.textContent=qs; s.append(p); }
   const v=d.createElement('span'); v.className='qsync';
   const money=n=>n===''?'—':'$'+Number(n).toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:2});
   v.textContent=`Opp. Value ${money(txt(C.value))} · Impl. Fee ${money(txt(C.fee))}`+(flash==='saved'?' · ✓ saved':flash==='synced'?' · ✓ updated':'');
   v.title='Opportunity Value = Est. Annual Value, Implementation Fee = One-Time / Setup Fees. They update from the quote automatically.';
-  s.append(v);
+  s.append(v); paintSendInfo();
 }
 async function makeQuoteFile(){
   const r=await qwin().QB.makePdf();
   return new File([r.blob],r.name,{type:'application/pdf'});
 }
 async function attachQuote(silent){
-  const d=qdoc(), b=d.getElementById('attachBtn'), label=b.textContent; b.disabled=true; b.textContent='Attaching…';
-  try{ const f=await makeQuoteFile(); await uploadToColumn(C.quoteFile,f); afterFileChange(C.quoteFile); if(!silent) notice('Quote attached to Service Quote: '+f.name); return true; }
+  const b=S.quote.attachBtn, label=b.textContent; b.disabled=true; b.textContent='Attaching…';
+  try{ const f=await makeQuoteFile(); await uploadToColumn(C.quoteFile,f); afterFileChange(C.quoteFile); if(S.quote.files&&S.quote.files._load) S.quote.files._load(); if(!silent) notice('Quote attached to Service Quote: '+f.name); return true; }
   catch(e){ banner('Quote not attached: '+(e.message||e)); return false; }
   finally{ b.disabled=false; b.textContent=label; }
 }
@@ -2678,7 +2707,7 @@ async function sendQuote(){
     h('label',{style:'display:flex;align-items:center;margin-top:12px'},attachCb,count?`Attach a fresh PDF of this quote first (${count} file${count>1?'s':''} already in Service Quote)`:'Attach this quote as a PDF first (Service Quote is empty)'),
     ...(email?[]:[h('div',{class:'warn',style:'margin-top:10px;color:var(--danger)'},'⚠ Add the contact email on the Intake tab first, or the email has nowhere to go.')]),
     h('div',{class:'foot'},h('button',{class:'btn',onclick:()=>md.close()},'Cancel'),
-      h('button',{class:'btn primary',onclick:async()=>{ md.close(); const b=qdoc().getElementById('sendBtn'); b.disabled=true;
+      h('button',{class:'btn primary',onclick:async()=>{ md.close(); const b=S.quote.sendBtn; b.disabled=true;
         try{ if(attachCb.checked && !(await attachQuote(true))) return;
           await writeColumns(S.boardId,S.itemId,{[C.quoteStatus]:{label:'Sending'}}); S.cvMap[C.quoteStatus]=Object.assign({},S.cvMap[C.quoteStatus],{text:'Sending'}); paintQuoteStatus(); notice('Quote is sending');
           [6000,15000].forEach(ms=>setTimeout(async()=>{ try{ const r=await api(`query($i:[ID!]){ items(ids:$i){ column_values(ids:["${C.quoteStatus}"]){ id text } } }`,{i:[S.itemId]}); const t=(((r.items||[])[0]||{}).column_values||[])[0]; if(t){ S.cvMap[C.quoteStatus]=Object.assign({},S.cvMap[C.quoteStatus],{text:t.text||''}); paintQuoteStatus(); } }catch(e){} },ms));
