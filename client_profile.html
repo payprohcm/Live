@@ -1551,8 +1551,9 @@ async function renderClient(){
   const col=(...k)=>h('div',{class:'pcol'},...k);
   const tab=S.clientTab||'company';
   v.append(h('div',{class:'tabs'},
-    [['company','🏢 Company',' Information'],['services','📦 Services'],['cases','💼 Cases']].map(([k,l,x])=>h('button',{class:'tab'+(tab===k?' on':''),onclick:()=>{ S.clientTab=k; closePop(); renderClient(); }},l,x?h('span',{class:'tab-long'},x):null))));
+    [['company','🏢 Company',' Information'],['services','📦 Services'],['cases','💼 Cases'],['projects','📁 Projects']].map(([k,l,x])=>h('button',{class:'tab'+(tab===k?' on':''),onclick:()=>{ S.clientTab=k; closePop(); renderClient(); }},l,x?h('span',{class:'tab-long'},x):null))));
   if(tab==='cases'){ await renderCases(v); return; }
+  if(tab==='projects'){ await renderClientProjects(v); return; }
   if(tab==='services'){
     v.append(h('div',{class:'cp-services'},
       panel(byTitle('Payroll & HR')), panel(byTitle('Time & Labor')),
@@ -1689,6 +1690,48 @@ function caseRow(it,bc,cvMap){
   return {id:it.id,name:it.name,board:String(it.board.id),boardName:bc.name,cvMap,M,status,isClosed,created,createdISO:created,closedD,due,days,
     overdue:!isClosed && due && day(due)<today, type:t('type'), notes:M.notes?longText(cvMap[M.notes.id]):'', resolution:M.resolution?longText(cvMap[M.resolution.id]):'',
     updated:it.updated_at, owners:M.owner?((cvMap[M.owner.id]||{}).text||''):''};
+}
+/* Client Profile › Projects tab: projects linked through the Clients "Projects" connect column */
+const CP_PROJ={ rel:'board_relation_mm6jj9ee', cols:[['color_mm6gkz5v','Type'],['project_status','Status'],['color_mm7gqh4t','Phase'],['color_mm7gydy7','Module'],['project_owner','Owner'],['date_mm6g9yy6','Start'],['date_mm6gsh4v','End'],['date_mm6gx3gn','Next Go Live'],['dropdown_mm7jphzk','Tasks Loaded']] };
+async function loadClientProjects(){
+  const c=S.client;
+  const r=await api(`query($i:[ID!]){ items(ids:$i){ column_values(ids:["${CP_PROJ.rel}"]){ ... on BoardRelationValue { linked_item_ids } } } }`,{i:[String(c.id)]});
+  const ids=((((r.items||[])[0]||{}).column_values||[])[0]||{}).linked_item_ids||[];
+  const colIds=CP_PROJ.cols.map(x=>x[0]);
+  const [cols,d]=await Promise.all([S.cpProjCols||loadColumns(PROJECT_BOARD,colIds).catch(()=>({})),
+    ids.length?api(`query($i:[ID!],$c:[String!]){ items(ids:$i){ id name created_at column_values(ids:$c){ id type text value } subitems{ id column_values(ids:["color_mm7hj5r5"]){ text } } } }`,{i:ids.map(String),c:colIds}):{items:[]}]);
+  S.cpProjCols=cols;
+  S.cpProjects=(d.items||[]).map(it=>{ const cv={}; for(const x of it.column_values) cv[x.id]=x; const subs=it.subitems||[];
+    return {id:it.id,name:it.name,created:it.created_at,cv,total:subs.length,done:subs.filter(x=>String(((x.column_values||[])[0]||{}).text||'').trim().toLowerCase()==='done').length}; });
+  S.cpProjFor=c.id;
+}
+async function renderClientProjects(v){
+  if(S.cpProjFor!==S.client.id){ const ld=h('div',{class:'muted',style:'padding:20px'},'Loading projects…'); v.append(ld);
+    try{ await loadClientProjects(); }catch(e){ ld.textContent='Could not load projects: '+e.message; return; }
+    if(S.view!=='client'||S.clientTab!=='projects') return; ld.remove(); }
+  const all=S.cpProjects||[]; const F=S.cpProjFilter=S.cpProjFilter||'all';
+  const isDone=p=>/^\s*done\s*$/i.test((p.cv.project_status||{}).text||'');
+  const card=h('div',{class:'card cases-card'});
+  const seg=h('div',{class:'seg'});
+  [['all','All',all.length],['open','Open',all.filter(p=>!isDone(p)).length],['done','Done',all.filter(isDone).length]].forEach(([k,l,n])=>
+    seg.append(h('button',{class:F===k?'on':'',onclick:()=>{ S.cpProjFilter=k; renderClient(); }},l,h('span',{class:'cnt'},n))));
+  card.append(h('h3',null,h('span',null,'📁 Projects'),h('span',{style:'margin-left:auto;display:flex;gap:8px;align-items:center'},seg,
+    h('button',{class:'iconbtn',title:'Refresh',onclick:()=>{ S.cpProjFor=null; renderClient(); }},'↻'))));
+  const rows=all.filter(p=>F==='all'||(F==='done')===isDone(p)).sort((a,b)=>(isDone(a)-isDone(b))||String(b.created).localeCompare(String(a.created)));
+  if(!rows.length){ card.append(h('div',{class:'muted pad'},all.length?'No projects match this filter.':'No projects linked to this client yet.')); v.append(card); return; }
+  const used=CP_PROJ.cols.filter(([id])=>rows.some(p=>((p.cv[id]||{}).text||'')!==''));
+  const cell=(p,id)=>{ const cv=p.cv[id]||{}; const t=cv.text||''; const col=S.cpProjCols[id]||{};
+    if(cv.type==='status'||col.type==='status') return t?h('span',{class:'status',style:`display:inline-block;width:auto;padding:2px 10px;background:${(col.colors||{})[t]||'#c4c4c4'}`},t):'';
+    if(cv.type==='date'){ const vv=parseJSON(cv.value,null); return fmtDate(vv&&vv.date||t); }
+    if(cv.type==='dropdown') return h('span',null,t.split(', ').filter(Boolean).map(x=>h('span',{class:'chip'},x)));
+    return t; };
+  card.append(h('div',{class:'tablewrap'},h('table',{class:'rel cases'},
+    h('thead',null,h('tr',null,h('th',null,'Project'),used.map(c=>h('th',null,c[1])),h('th',null,'Tasks'))),
+    h('tbody',null,rows.map(p=>h('tr',null,
+      h('td',null,h('a',{class:'link',style:'font-weight:600',onclick:()=>openItem(p.id)},p.name)),
+      used.map(([id])=>h('td',null,cell(p,id))),
+      h('td',{style:'white-space:nowrap'},p.total?`${p.done}/${p.total} done`:'—'))))) ));
+  v.append(card);
 }
 async function renderCases(v){
   const c=S.client;
