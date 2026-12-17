@@ -545,6 +545,35 @@ table.rel.contacts td{border-bottom:1px solid var(--line2)}
   #v_quote{padding:8px 0 40px}
 }
 
+/* even columns: every grid row stretches, last card in a column fills the leftover space */
+.ogrid,.igrid3,.igrid2{align-items:stretch}
+.ogrid>.pcol,.igrid3>.pcol{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ogrid>.pcol>.card:last-child,.igrid3>.pcol>.card:last-child{flex:1 1 auto}
+.ogrid>.card,.igrid3>.card,.igrid2>.card,.igrid2>.card>.fields.fill,.ogrid>.pcol>.card,.igrid3>.pcol>.card{display:flex;flex-direction:column}
+.igrid3>.card>.fields,.igrid2>.card>.fields,.pcol>.card>.fields.fill{flex:1 1 auto;align-content:start}
+.card>.fields.notes{flex:1 1 auto;display:flex;flex-direction:column}
+.card>.fields.notes>.val.notepad{flex:1 1 0;max-height:none;min-height:150px}
+.fields.fill{display:flex;flex-direction:column}
+.fields.fill .f.stack{flex:1 1 auto;display:flex;flex-direction:column;gap:4px}
+.fields.fill .f.stack .val.notepad{flex:1 1 0;min-height:90px;max-height:none}
+#readyCard,#healthCard{flex:0 0 auto}
+.ogrid>.pcol:nth-child(2)>#readyCard{flex:1 1 auto}
+#updCard{min-height:220px}
+#updCard .upd-list{flex:1 1 0;overflow:auto;min-height:120px}
+#tasksCard{margin-top:0}
+.igrid3.b>.card>.pad.docs{flex:1 1 auto;align-content:start}
+#updCard .upd-list{max-height:none}
+.ogrid>.pcol:nth-child(3){contain:size;min-height:420px}
+@media(max-width:1100px){.ogrid>.pcol:nth-child(3){contain:none}}
+.fields.rows.fill .f.stack{display:flex;flex-direction:column;align-items:stretch;gap:4px}
+.fields.rows.fill .f.stack label{text-align:left}
+.igrid2>.card>.fields.fill{flex:1 1 auto}
+
+/* stage bar sits in its own white card */
+.stage-row{background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);padding:10px 12px;align-items:center}
+.chev button{background:#eef0f5}
+.stage-row{padding:18px 14px;margin-bottom:14px}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
 </head>
@@ -2203,11 +2232,12 @@ const S = { ctx:null, me:null, isAdmin:false, viewOnly:false, itemId:null, board
 
 /* ================= BOOT ================= */
 async function loadUsersFull(){
-  let d;
-  try{ d = await api(`query{ users(kind:non_guests, limit:1000){ id name email phone mobile_phone photo_thumb_small enabled } }`); }
-  catch(e){ return loadUsers(); }
-  S.users = (d.users||[]).filter(u=>u.enabled!==false).sort((a,b)=>a.name.localeCompare(b.name));
-  S.usersById = {}; for(const u of S.users) S.usersById[String(u.id)]=u;
+  // monday's User fields differ by API version, so try richest first and fall back
+  const tries=['id name email phone mobile_phone photo_thumb_small enabled','id name email phone mobile_phone photo_url is_deleted','id name email phone mobile_phone','id name email','id name'];
+  let users=null;
+  for(const f of tries){ try{ const d=await api(`query{ users(kind:non_guests, limit:1000){ ${f} } }`); users=d.users||[]; break; }catch(e){ console.warn('users query',f,e.message); } }
+  S.users=(users||[]).filter(u=>u.enabled!==false && u.is_deleted!==true).map(u=>Object.assign(u,{photo_thumb_small:u.photo_thumb_small||u.photo_url||null})).sort((a,b)=>a.name.localeCompare(b.name));
+  S.usersById={}; for(const u of S.users) S.usersById[String(u.id)]=u;
 }
 async function boot(){
   if(!monday){ $('#loading').textContent='This page needs to be opened inside monday.com as an item view.'; return; }
@@ -2333,8 +2363,8 @@ function renderOverview(){
     lnk('Project',C.lnkProject,{board:CFG.PROJECTS,ph:'Search projects…'}),
     lnk('Client Profile',C.lnkClient,{board:CFG.CLIENTS,sub:'text_mm6eqhny',ph:'Search clients by code or legal name…'})));
   v.append(stageBar(),
-    h('div',{class:'ogrid'}, info, h('div',{class:'pcol'},h('div',{class:'card',id:'healthCard'}),links), h('div',{class:'card',id:'readyCard'})),
-    h('div',{class:'ogrid2'}, h('div',{class:'card',id:'tasksCard'}), h('div',{class:'card',id:'updCard'})));
+    h('div',{class:'ogrid'}, h('div',{class:'pcol'},info), h('div',{class:'pcol'},h('div',{class:'card',id:'healthCard'}),h('div',{class:'card',id:'readyCard'})), h('div',{class:'pcol'},links,h('div',{class:'card upd-fill',id:'updCard'}))),
+    h('div',{class:'card',id:'tasksCard'}));
   paintHealth(); paintReady(); paintTasks(); renderUpdates('updCard',S.itemId);
   const cur=$('.chev .cur'); if(cur&&cur.scrollIntoView&&window.innerWidth<=760) setTimeout(()=>{ const ch=$('.chev'); ch.scrollLeft=cur.offsetLeft-ch.offsetLeft-20; },0);
 }
@@ -2452,7 +2482,7 @@ async function uploadToColumn(colId,file){
 }
 function afterFileChange(colId){ const cv=S.cvMap[colId]=S.cvMap[colId]||{id:colId,type:'file'}; cv.text=cv.text||'file'; }
 function docsCard(){ return card('📎 Documents', h('div',{class:'pad docs'}, fileCard('Service Quote',C.quoteFile), fileCard('Service Agreement',C.agreeFile))); }
-function feeCard(){ return card('💵 Implementation Fee', fields('rows', row('Implementation Fee',C.fee,{money:true}), row('Fee Notes',C.feeNotes,{left:true}))); }
+function feeCard(tall){ return card('💵 Implementation Fee', fields('rows'+(tall?' fill':''), row('Implementation Fee',C.fee,{money:true}), tall?h('div',{class:'f stack'},h('label',null,'Fee Notes'),fv(C.feeNotes,{left:true,notepad:true})):row('Fee Notes',C.feeNotes,{left:true}))); }
 function notesCard(){ return card('🗒️ Sales Notes', fields('one notes', fv(C.salesNotes,{left:true,notepad:true}))); }
 
 function renderIntake(){
@@ -2474,7 +2504,7 @@ function renderIntake(){
         row('Also Evaluating',C.alsoEval), row('Pay Frequency',C.payFreq,{multi:true}), row('Target Go-Live Pay Date',C.goLive), row('Pay Period Begin',C.ppBegin), row('Pay Period End',C.ppEnd), row('Weekend/Holiday',C.holiday))),
       h('div',{class:'pcol'},
         card('🏬 Associated Companies', fields('rows', row('Legal Company Add',C.legalAdd), lnk('Associated Company',C.assoc,{board:CFG.CLIENTS,multi:true,sub:'text_mm6eqhny',ph:'Search clients by code or legal name…'}))),
-        feeCard())),
+        feeCard(true))),
     card('👥 Contact Info', h('div',{class:'tablewrap pad0'},contactTbl)),
     h('div',{class:'igrid3 b'}, docsCard(), notesCard(),
       card('🔍 Suspect Comments', fields('one notes', suspectHasLink&&S.thru[C.suspectNotes]?fv(C.suspectNotes,{left:true,notepad:true,thru:true}):fv(C.suspectNotes,{left:true,notepad:true})),
@@ -2497,7 +2527,7 @@ function renderAddOnIntake(v){
       card('👤 Client Contact', fields('rows', lnk('Contact',C.contact,{board:CFG.CONTACTS,ph:'Search contacts by name…'}), row('Email',C.contactEmail), row('Phone',C.contactPhone)))),
     h('div',{class:'igrid2'},
       card('📋 Inquiry', fields('rows', row('Pay Frequency',C.payFreq,{multi:true}), row('Target Go-Live Pay Date',C.goLive), row('Pay Period Begin',C.ppBegin), row('Pay Period End',C.ppEnd), row('Vendor',C.vendor))),
-      feeCard()),
+      feeCard(true)),
     h('div',{class:'igrid2 b'}, docsCard(), notesCard()));
 }
 
@@ -2520,8 +2550,8 @@ const qwin=()=>S.quote&&S.quote.fr.contentWindow;
 async function initQuote(fr){
   const d=fr.contentDocument, w=fr.contentWindow, Q=S.quote; if(!w.QB) throw new Error('builder hooks missing');
   // embedded look: no outer padding, no rep pre-fill picker
-  const st=d.createElement('style'); st.textContent=`body{padding:0 0 30px;background:transparent}.sheet{max-width:none}#repPrefill{display:none!important}
-    .toolbar{align-items:center;flex-wrap:wrap}.toolbar .qstat{margin-right:auto;color:#fff;font-size:13px;display:flex;gap:8px;align-items:center}
+  const st=d.createElement('style'); st.textContent=`body{padding:4px 24px 30px;background:transparent}.sheet{max-width:980px;box-shadow:0 2px 10px rgba(0,0,0,.10)}#repPrefill{display:none!important}@media screen and (max-width:700px){body{padding:0 0 30px}}
+    .toolbar{align-items:center;flex-wrap:wrap}.toolbar .qstat{flex:1 1 100%;margin-bottom:2px;color:#fff;font-size:13px;display:flex;gap:8px;align-items:center}
     .toolbar .qpill{padding:2px 10px;border-radius:12px;font-weight:700;font-size:12px;color:#fff}
     .toolbar .qsync{opacity:.75}.toolbar button:disabled{opacity:.6;cursor:wait}
     @media screen and (max-width:700px){.toolbar .qstat{flex:1 1 100%;margin:0 0 2px;flex-wrap:wrap}select#repName{font-size:16px!important;padding:9px 10px!important}}
