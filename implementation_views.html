@@ -202,10 +202,10 @@ table.rel.compact th{font-size:14px}
 .notes-card textarea{flex:1;min-height:260px}
 @media(max-width:1300px){ .cp-row1{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr)} .cp-row1 .notes-card{grid-column:1/-1} .notes-card .val.notepad,.notes-card textarea{min-height:200px;max-height:300px} }
 
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 14px}
-.tab{border:none;background:none;padding:8px 14px;font-size:16px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;border-radius:6px 6px 0 0}
-.tab:hover{background:var(--hover);color:var(--text)}
-.tab.on{color:var(--text);font-weight:600;border-bottom-color:var(--primary)}
+.tabs{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
+.tab{border:1px solid var(--line2);background:var(--card);padding:8px 16px;font-size:16px;color:var(--text);border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.05);cursor:pointer;transition:background .12s,border-color .12s,color .12s}
+.tab:hover{background:var(--hover);border-color:var(--primary)}
+.tab.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
 
 .cp-row1>.card,.cp-services>.card{height:100%}
 .cp-row1 .pcol>.card:last-child,.cp-services .pcol>.card:last-child{flex:1}
@@ -725,17 +725,18 @@ async function boot(){
     S.isAdmin = !!u.isAdmin || CFG.ADMIN_IDS.includes(String(S.me.id));
     S.viewOnly = !!u.isViewOnly || !!u.isGuest;
     CFG.MODE=detectMode();
-    await Promise.all([loadUsers().catch(e=>console.warn(e)), CFG.MODE==='project'?null:loadTemplates()]);
+    await Promise.all([loadUsers().catch(e=>console.warn(e)), CFG.MODE!=='subitem'?null:loadTemplates()]);
     if(S.me && !S.me.name && S.usersById[String(S.me.id)]) S.me.name = S.usersById[String(S.me.id)].name;
     await loadItem();
   }catch(e){ console.error(e); $('#loading').textContent='Could not load: '+(e.message||e); }
 }
 function applyTheme(t){ document.body.classList.toggle('dark', t==='dark'||t==='black'); }
 
-function detectMode(){ if(window.TD_MODE==='project') return 'project'; const b=String((S.ctx||{}).boardId||''); return b===String(CFG.PROJECTS_BOARD)?'project':'subitem'; }
+function detectMode(){ if(window.TD_MODE==='client') return 'client'; if(window.TD_MODE==='project') return 'project'; const b=String((S.ctx||{}).boardId||''); return b===String(CFG.PROJECTS_BOARD)?'project':'subitem'; }
 async function loadItem(){
   CFG.MODE=detectMode();
   if(CFG.MODE==='project') return loadProjectItem();
+  if(CFG.MODE==='client') return loadClientItem();
   S.itemId = S.ctx.itemId; S.clientLoaded=false; S.client=null; S.clientId=null;
   if(!S.itemId){ $('#loading').textContent='Open this view from a subitem.'; return; }
   const ids = Object.values(CFG.SUB);
@@ -760,6 +761,26 @@ async function loadItem(){
   $('#loading').classList.add('hidden'); $('#app').classList.remove('hidden');
   renderHeader(); renderView();
 }
+/* client mode (client_profile.html): the view sits on a Clients item; profile only */
+async function loadClientItem(){
+  S.itemId=S.ctx.itemId; S.clientLoaded=false; S.client=null; S.project=null;
+  if(!S.itemId){ $('#loading').textContent='Open this view from a client.'; return; }
+  S.boardId=S.ctx.boardId||CFG.CLIENTS_BOARD; S.sub={id:S.itemId,name:'',parent_item:null}; S.subCV={}; S.view='client'; S.clientId=null; S.clientViaLink=false;
+  if(String(S.boardId)===String(CFG.CLIENTS_BOARD)) S.clientId=String(S.itemId);
+  else {
+    // any other board: use the first connect column that points at the Clients board
+    try{
+      const d=await api(`query($i:[ID!]){ items(ids:$i){ board{ id columns(types:[board_relation]){ id settings_str } } column_values(types:[board_relation]){ id ... on BoardRelationValue { linked_item_ids } } } }`,{i:[String(S.itemId)]});
+      const it=(d.items||[])[0]; if(it){
+        const relCols=(it.board&&it.board.columns||[]).filter(c=>{ const st=parseJSON(c.settings_str,{})||{}; return (st.boardIds||[]).map(String).includes(String(CFG.CLIENTS_BOARD)); }).map(c=>c.id);
+        for(const id of relCols){ const cv=(it.column_values||[]).find(x=>x.id===id); const li=cv&&cv.linked_item_ids||[]; if(li.length){ S.clientId=String(li[0]); S.clientViaLink=true; break; } }
+        if(!relCols.length) S.noClientCol=true;
+      }
+    }catch(e){ console.warn('client link lookup',e); }
+  }
+  $('#loading').classList.add('hidden'); $('#app').classList.remove('hidden');
+  renderHeader(); renderView();
+}
 /* project mode: the view sits on a Projects item itself */
 async function loadProjectItem(){
   S.itemId = S.ctx.itemId; S.clientLoaded=false; S.client=null; S.clientId=null; S.project=null;
@@ -780,6 +801,7 @@ const taskKey = () => { const v=(S.subCV[CFG.SUB.taskKey]||{}).text; return v==n
 /* ================= HEADER ================= */
 function renderHeader(){
   const hd=$('#taskHeader'); hd.innerHTML='';
+  if(CFG.MODE==='client'){ hd.style.display='none'; return; }
   if(CFG.MODE==='project'){
     // on the item itself: no title bar (monday already shows the item name); just the view buttons, floated top-right
     hd.classList.add('floating');
@@ -1512,13 +1534,13 @@ async function openNewContact(kind){
 }
 async function renderClient(){
   const v=$('#clientView'); v.innerHTML='';
-  if(!S.clientId){ v.append(h('div',{class:'empty'},h('div',{style:'font-weight:600'},'No client linked'),h('div',{class:'muted',style:'margin-top:6px'},'Link the client in the parent project’s Client column to see the profile here.'))); return; }
+  if(!S.clientId){ v.append(h('div',{class:'empty'},h('div',{style:'font-weight:600'},'No client linked'),h('div',{class:'muted',style:'margin-top:6px'},CFG.MODE==='client'?(S.noClientCol?'This board has no connect column to the Clients board. Add one and link the client to see the profile here.':'Link a client in this item’s Clients connect column to see the profile here.'):'Link the client in the parent project’s Client column to see the profile here.'))); return; }
   if(!S.clientLoaded){ v.append(h('div',{class:'muted',style:'padding:20px'},'Loading client profile…'));
     try{ await loadClient(); }catch(e){ v.innerHTML=''; v.append(h('div',{class:'empty'},'Could not load client: '+e.message)); return; }
     if(S.view!=='client') return; v.innerHTML=''; }
   const c=S.client;
   v.append(h('div',{class:'cp-head'},h('h2',null,`${c.name} · ${(c.cvMap.text_mm6eqhny||{}).text||''}`),
-    h('a',{class:'link',onclick:()=>openItem(c.id)},'Open in Clients board ↗'),
+    (CFG.MODE==='client'&&!S.clientViaLink)?null:h('a',{class:'link',onclick:()=>openItem(c.id)},'Open in Clients board ↗'),
     h('button',{class:'btn small',onclick:async()=>{ S.clientLoaded=false; renderClient(); }},'↻ Refresh')));
   const panel=(p,extraCls)=>{ const card=h('div',{class:'card'+(extraCls?' '+extraCls:'')},h('h3',null,p.title));
     const fl=h('div',{class:'fields'+(p.cls?' '+p.cls:'')});
