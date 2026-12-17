@@ -306,6 +306,15 @@ table.rel.compact td{padding:2px 4px}
 .cal-day.today{color:var(--primary);font-weight:700}
 .cal-day.sel{background:var(--primary);color:#fff}
 .cal-foot{display:flex;justify-content:space-between;margin-top:6px;font-size:14px;padding:0 4px}
+td.ext-td{width:60px}
+td.ext-td .val.compact{min-width:44px}
+/* contact row reorder */
+th.grip-th,td.grip-td{width:18px;padding:0 0 0 6px!important}
+td.grip-td .grip{visibility:hidden;cursor:grab;color:var(--muted)}
+table.rel tr:hover td.grip-td .grip{visibility:visible}
+table.rel tr.dragging{opacity:.45}
+table.rel tr.drop-before td{box-shadow:inset 0 2px 0 var(--primary)}
+table.rel tr.drop-after td{box-shadow:inset 0 -2px 0 var(--primary)}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
@@ -342,12 +351,12 @@ const CFG = {
   SUB_FILES: 'file_mma3h3dm',
   SNAPSHOT: [['color_mm6dbe3s','Legal Status'],['dropdown_mm6egfgm','Pay Frequency'],['multiple_person_mm6dazw3','Account Manager'],['date_mm6dq6nd','Payroll Start Date']],
   CLIENTS_BOARD: 18424452825,
-  CONTACTS: { rel:'account_contact', cols:[
-    ['text_mm6dzz4j','Title'],['dropdown_mm6d2qk6','Type'],['color_mm6d82fn','Status'],['dropdown_mm6ey7e4','Preference'],
+  CONTACTS: { rel:'account_contact', board:18424452841, group:'group_mm7brdyx', back:'contact_account', cols:[
+    ['text_mm6dzz4j','Title'],['dropdown_mm6d2qk6','Type'],['color_mm6d82fn','Status'],['dropdown_mm6ey7e4','Contact Preference'],
     ['contact_email','Primary Email'],['email_mm6dm2qk','Secondary Email'],
     ['contact_phone','Primary Phone','text_mm6gt9qw'],['phone_mm6dtb5r','Secondary Phone','text_mm6gyr1r']]},
-  ACCOUNTANTS: { rel:'board_relation_mm8dg6nm', cols:[
-    ['text_mm8d595c','Title'],['text_mm8dxbx5','Firm'],['color_mm8de39e','Status'],['dropdown_mm8dcrxw','Preference'],
+  ACCOUNTANTS: { rel:'board_relation_mm8dg6nm', board:18436814617, group:'topics', back:'board_relation_mm8dh9db', cols:[
+    ['text_mm8d595c','Title'],['text_mm8dxbx5','Firm'],['color_mm8de39e','Status'],['dropdown_mm8dcrxw','Contact Preference'],
     ['email_mm8d7vy9','Primary Email'],['email_mm8dq79s','Secondary Email'],
     ['phone_mm8djvk8','Primary Phone','text_mm8dqtxz'],['phone_mm8dqs3a','Secondary Phone','text_mm8d1y4f']]},
   ASSOC: 'board_relation_mm6h3xa1',
@@ -1215,6 +1224,7 @@ function toggleView(){ setView(S.view==='client'?'checklist':'client'); }
 function openItem(id){ try{ monday.execute('openItemCard',{itemId:Number(id),kind:'columns'}); }catch(e){ console.warn(e); } }
 
 /* ================= CLIENT PROFILE ================= */
+const contactOrderKey=(clientId,kind)=>`taskdash_corder_${clientId}_${kind}`;
 async function loadClient(){
   const ids=[...new Set(CFG.PANELS.flatMap(p=>p.fields.map(x=>x[0])).concat([CFG.CONTACTS.rel,CFG.ACCOUNTANTS.rel,CFG.ASSOC]))];
   const [cols,d]=await Promise.all([
@@ -1232,7 +1242,54 @@ async function loadClient(){
     fetchRel(relIds(CFG.ACCOUNTANTS.rel),CFG.ACCOUNTANTS.cols.flatMap(c=>c[2]?[c[0],c[2]]:[c[0]])),
     fetchRel(relIds(CFG.ASSOC),[])]);
   await Promise.all([relColsFor(contacts,CFG.CONTACTS.cols.flatMap(c=>c[2]?[c[0],c[2]]:[c[0]])), relColsFor(accts,CFG.ACCOUNTANTS.cols.flatMap(c=>c[2]?[c[0],c[2]]:[c[0]]))]);
+  // saved row order (drag & drop) lives in app storage per client; new links go to the end in their linked order
+  const orderBy=async(rows,kind,rel)=>{ let saved=[]; try{ const r=await monday.storage.getItem(contactOrderKey(it.id,kind)); saved=parseJSON(r&&r.data?r.data.value:null,[])||[]; }catch(e){}
+    const linked=relIds(rel).map(String), rank=id=>{ const i=saved.indexOf(String(id)); return i>=0?i:1000+linked.indexOf(String(id)); };
+    return rows.sort((a,b)=>rank(a.id)-rank(b.id)); };
+  await Promise.all([orderBy(contacts,'contacts',CFG.CONTACTS.rel), orderBy(accts,'accts',CFG.ACCOUNTANTS.rel)]);
   S.client={id:it.id,name:it.name,cvMap,contacts,accts,assoc}; S.clientLoaded=true;
+}
+/* New contact / accountant: creates the item on its board (Active group), linked to this client */
+async function openNewContact(kind){
+  const D = kind==='accountant' ? CFG.ACCOUNTANTS : CFG.CONTACTS;
+  const ids = D.cols.flatMap(c=>c[2]?[c[0],c[2]]:[c[0]]);
+  let cols={}; try{ cols=await loadColumns(D.board,ids); }catch(e){ console.warn(e); }
+  const inputs={};
+  const field=(id,label)=>{ const c=cols[id]||{type:/email/.test(id)?'email':/phone/.test(id)?'phone':'text'}; let el;
+    if(c.type==='status'||c.type==='dropdown'){ el=h('select',null,h('option',{value:''},'—'),(c.labels||[]).map(l=>h('option',{value:l,selected:c.type==='status'&&l==='Active'},l))); }
+    else el=h('input',{type:c.type==='email'?'email':c.type==='phone'?'tel':'text'});
+    inputs[id]={el,type:c.type||'text'}; return h('div',{class:'f'},h('label',null,label),el); };
+  const nameIn=h('input',{placeholder:'Full name'});
+  const grid=h('div',{class:'fields'});
+  for(const [id,label,ext] of D.cols){
+    grid.append(field(id,label)); if(ext) grid.append(field(ext,label+' Ext.'));
+  }
+  const save=h('button',{class:'btn primary'},'Add '+(kind==='accountant'?'accountant':'contact'));
+  const md=modal([h('h2',null,kind==='accountant'?'New accountant':'New contact'),
+    h('div',{class:'muted',style:'margin-bottom:10px'},`Adds to the ${kind==='accountant'?'Accountants':'Contacts'} board and links to ${S.client.name}.`),
+    h('div',{class:'row'},h('label',null,'Name'),nameIn), grid,
+    h('div',{class:'foot'},h('button',{class:'btn',onclick:()=>md.close()},'Cancel'),save)], true);
+  setTimeout(()=>nameIn.focus(),0);
+  save.onclick=async()=>{
+    const name=nameIn.value.trim(); if(!name){ nameIn.focus(); return; }
+    const vals={[D.back]:{item_ids:[Number(S.client.id)]}};
+    for(const id in inputs){ const {el,type}=inputs[id]; const v=el.value.trim(); if(!v) continue;
+      if(type==='status') vals[id]={label:v}; else if(type==='dropdown') vals[id]={labels:[v]};
+      else if(type==='email') vals[id]={email:v,text:v}; else if(type==='phone') vals[id]={phone:v.replace(/[^\d+]/g,''),countryShortName:'US'};
+      else vals[id]=v; }
+    save.disabled=true; save.textContent='Adding…';
+    try{
+      const r=await api(`mutation($b:ID!,$g:String,$n:String!,$v:JSON){ create_item(board_id:$b, group_id:$g, item_name:$n, column_values:$v){ id } }`,{b:String(D.board),g:D.group,n:name,v:JSON.stringify(vals)});
+      const newId=r.create_item.id;
+      // make sure the client side shows the link too (if the connection isn't two-way)
+      const cur=(S.client.cvMap[D.rel]||{}).linked_item_ids||[];
+      try{ const chk=await api(`query($i:[ID!]){ items(ids:$i){ column_values(ids:["${D.rel}"]){ ... on BoardRelationValue { linked_item_ids } } } }`,{i:[String(S.client.id)]});
+        const now=(((chk.items||[])[0]||{}).column_values||[{}])[0].linked_item_ids||[];
+        if(!now.map(String).includes(String(newId))) await writeColumns(CFG.CLIENTS_BOARD,S.client.id,{[D.rel]:{item_ids:[...new Set([...now,...cur,newId].map(Number))]}});
+      }catch(e){ console.warn('link check',e); }
+      md.close(); notice(`${name} added`); S.clientLoaded=false; renderClient();
+    }catch(e){ save.disabled=false; save.textContent='Add'; banner('Not added: '+friendlyWriteError(e)); }
+  };
 }
 async function renderClient(){
   const v=$('#clientView'); v.innerHTML='';
@@ -1269,16 +1326,36 @@ async function renderClient(){
     panel(byTitle('Account Notes'),'notes-card')));
   // contacts
   const cell=(m,c_)=>{ let t=m[c_[0]]||''; if(/phone/i.test(c_[1])){ t=fmtPhone(t); if(t&&c_[2]&&m[c_[2]]) t+=' x'+m[c_[2]]; } return t; };
-  const relInner=(title,rows,cols)=>[h('div',{class:'relsub'},title),
-    rows.length?h('div',{class:'tablewrap'},h('table',{class:'rel compact'},h('thead',null,h('tr',null,h('th',null,'Name'),cols.map(c_=>h('th',null,c_[1])))),
+  let dragRow=null;
+  const relInner=(title,rows,cols,kind)=>[h('div',{class:'relsub'},title),
+    rows.length?h('div',{class:'tablewrap'},h('table',{class:'rel compact'},h('thead',null,h('tr',null,S.viewOnly?null:h('th',{class:'grip-th'}),h('th',null,'Name'),cols.flatMap(c_=>c_[2]?[h('th',null,c_[1]),h('th',null,'Ext.')]:[h('th',null,c_[1])]))),
       h('tbody',null,rows.map(r=>{
         const cvMap={}; r.column_values.forEach(x=>cvMap[x.id]=x); const bid=r.board&&r.board.id, bc=(S.relCols||{})[bid]||{};
         const fv=(id,o)=>fieldValue({boardId:bid,itemId:r.id,col:bc[id]||{id,type:(cvMap[id]||{}).type},cvMap,id,opts:Object.assign({compact:true},o||{})});
-        return h('tr',null,h('td',null,h('a',{onclick:()=>openItem(r.id)},r.name)),
-          cols.map(c_=>h('td',null, c_[2] ? h('div',{class:'phone-ext'},fv(c_[0]),h('span',{class:'muted'},'x'),fv(c_[2],{ext:true})) : fv(c_[0]))));
+        const tr=h('tr',{'data-id':r.id});
+        if(!S.viewOnly){
+          const g=h('span',{class:'grip',title:'Drag to reorder',draggable:'true'},'⋮⋮');
+          g.addEventListener('dragstart',e=>{ dragRow={kind,id:r.id}; e.dataTransfer.effectAllowed='move'; try{e.dataTransfer.setData('text/plain',r.id);}catch(_){} tr.classList.add('dragging'); });
+          g.addEventListener('dragend',()=>{ dragRow=null; tr.classList.remove('dragging'); document.querySelectorAll('tr.drop-before,tr.drop-after').forEach(x=>x.classList.remove('drop-before','drop-after')); });
+          tr.addEventListener('dragover',e=>{ if(!dragRow||dragRow.kind!==kind) return; e.preventDefault(); const rc=tr.getBoundingClientRect(); tr.classList.toggle('drop-before',e.clientY<rc.top+rc.height/2); tr.classList.toggle('drop-after',e.clientY>=rc.top+rc.height/2); });
+          tr.addEventListener('dragleave',()=>tr.classList.remove('drop-before','drop-after'));
+          tr.addEventListener('drop',e=>{ if(!dragRow||dragRow.kind!==kind) return; e.preventDefault();
+            const fi=rows.findIndex(x=>String(x.id)===String(dragRow.id)); if(fi<0||String(dragRow.id)===String(r.id)) return;
+            const [mv]=rows.splice(fi,1); const rc=tr.getBoundingClientRect(); let at=rows.indexOf(r); if(e.clientY>=rc.top+rc.height/2) at++; rows.splice(at,0,mv);
+            monday.storage.setItem(contactOrderKey(c.id,kind),JSON.stringify(rows.map(x=>String(x.id)))).catch(err=>banner('Order not saved: '+friendlyWriteError(err)));
+            dragRow=null; renderClient(); });
+          tr.append(h('td',{class:'grip-td'},g));
+        }
+        tr.append(h('td',null,h('a',{onclick:()=>openItem(r.id)},r.name)));
+        tr.append(...
+          cols.flatMap(c_=>c_[2] ? [h('td',null,fv(c_[0])),h('td',{class:'ext-td'},fv(c_[2],{ext:true}))] : [h('td',null,fv(c_[0]))]));
+        return tr;
       })))):h('div',{class:'muted',style:'padding:2px 14px 8px;font-size:15px'},'None linked')];
-  v.append(h('div',{class:'cp-block'},h('div',{class:'card'},h('h3',null,'👤 Contacts'),
-    relInner('Contacts',c.contacts,CFG.CONTACTS.cols), relInner('Accountants',c.accts,CFG.ACCOUNTANTS.cols), h('div',{style:'height:6px'}))));
+  v.append(h('div',{class:'cp-block'},h('div',{class:'card'},h('h3',null,h('span',null,'👤 Contacts'),
+      S.viewOnly?null:h('span',{style:'margin-left:auto;display:flex;gap:6px'},
+        h('button',{class:'btn small',onclick:()=>openNewContact('contact')},'+ Contact'),
+        h('button',{class:'btn small',onclick:()=>openNewContact('accountant')},'+ Accountant'))),
+    relInner('Contacts',c.contacts,CFG.CONTACTS.cols,'contacts'), relInner('Accountants',c.accts,CFG.ACCOUNTANTS.cols,'accts'), h('div',{style:'height:6px'}))));
 }
 
 /* ================= PROJECT INFO (parent item) ================= */
