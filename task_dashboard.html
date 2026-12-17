@@ -45,11 +45,13 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--primary);outline
 .hfield.notes{flex:1 1 260px}
 .hfield.notes textarea{min-height:32px;height:32px;resize:vertical}
 .savestate{font-size:12px;color:var(--muted);margin-left:auto}
+#hdrBtns .btn{font-size:13px;padding:4px 12px}
+html,body{overflow-x:hidden}
 
 /* main + side toggle */
 #main{flex:1;position:relative;overflow:hidden;display:flex}
-.view{flex:1;overflow:auto;padding:14px 56px 40px 16px}
-#sideToggle{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:5;writing-mode:vertical-rl;
+.view{flex:1;overflow:auto;padding:14px 16px 40px 16px}
+#sideToggle{position:fixed;right:0;top:50vh;transform:translateY(-50%);z-index:5;writing-mode:vertical-rl;
   background:var(--primary);color:#fff;border:none;border-radius:8px 0 0 8px;padding:14px 7px;font-weight:600;letter-spacing:.5px;box-shadow:var(--shadow)}
 #sideToggle:hover{background:var(--primary-h)}
 
@@ -153,6 +155,62 @@ table.rel a:hover,.link:hover{text-decoration:underline}
 .radio label{display:flex;gap:6px;align-items:center;color:var(--text)!important;font-size:14px!important}
 .radio input{width:auto}
 
+/* dashboard (Option A) */
+.dash{display:grid;grid-template-columns:minmax(0,3fr) minmax(300px,2fr);gap:12px;align-items:start}
+.dash-left{display:flex;flex-direction:column;max-height:calc(100vh - 150px);min-height:420px}
+.dash-scroll{overflow:auto;padding:10px 12px 14px;flex:1}
+.dash-right{display:flex;flex-direction:column;gap:12px;min-width:0}
+.dash .card h3 .link{margin-left:auto}
+.dash .section{box-shadow:none}
+.pad{padding:10px 14px}
+.boxlbl{display:flex;align-items:center;gap:6px;padding:6px 10px 0}
+.boxlbl .lbl{width:20px;text-align:center;font-size:10.5px;font-weight:600;color:var(--muted);flex:none;white-space:nowrap;display:flex;justify-content:center}
+.file{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px;border-bottom:1px solid var(--line)}
+.file:last-child{border-bottom:none}
+.upd-list{max-height:420px;overflow:auto;padding:0 14px 10px}
+.upd{border-top:1px solid var(--line);padding:8px 0}
+.upd.reply{border-top:none;margin-left:16px;padding:6px 0 0 10px;border-left:2px solid var(--line)}
+.upd-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px}
+.upd-body{white-space:pre-wrap;font-size:13px;line-height:1.4;word-break:break-word}
+.reply-box{margin-top:6px}
+@media(max-width:1000px){ .dash{grid-template-columns:1fr} .dash-left{max-height:none} }
+
+.relsub{font-weight:600;font-size:14px;padding:12px 14px 4px}
+
+/* project info */
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;align-items:start}
+.pgrid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.pcol{display:flex;flex-direction:column;gap:12px;min-width:0}
+table.rel tr.current td{background:var(--chip)}
+.mirror-note{font-size:11px;color:var(--muted)}
+@media(max-width:1100px){ .pgrid,.pgrid2{grid-template-columns:1fr} }
+
+/* client profile v2 */
+.cp-row1{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,.8fr) minmax(0,1.15fr) minmax(0,1.25fr);gap:12px;align-items:stretch}
+.cp-block{margin-top:12px}
+.cp-services{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
+.section-title{display:inline-block;margin:20px 0 10px;font-size:16px;font-weight:700;padding:0 2px 4px;border-bottom:3px solid var(--primary)}
+.val.notepad{min-height:150px;max-height:280px;overflow:auto;align-items:flex-start;justify-content:flex-start;text-align:left;white-space:pre-wrap;line-height:1.45;cursor:text}
+table.rel.compact{font-size:12.5px}
+table.rel.compact th,table.rel.compact td{padding:4px 8px;white-space:nowrap}
+table.rel.compact th{font-size:12px}
+@media(max-width:1200px){ .cp-services{grid-template-columns:repeat(2,minmax(0,1fr))} .fields.three{grid-template-columns:1fr 1fr} }
+@media(max-width:1000px){ .cp-row1,.cp-services{grid-template-columns:1fr} }
+
+.notes-card{display:flex;flex-direction:column}.notes-card .fields{flex:1;display:flex}.notes-card .f{flex:1;display:flex;flex-direction:column}
+.notes-card .val.notepad{flex:1;min-height:260px;max-height:none}
+.notes-card textarea{flex:1;min-height:260px}
+@media(max-width:1300px){ .cp-row1{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr)} .cp-row1 .notes-card{grid-column:1/-1} .notes-card .val.notepad,.notes-card textarea{min-height:200px;max-height:300px} }
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 14px}
+.tab{border:none;background:none;padding:8px 14px;font-size:14px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;border-radius:6px 6px 0 0}
+.tab:hover{background:var(--hover);color:var(--text)}
+.tab.on{color:var(--text);font-weight:600;border-bottom-color:var(--primary)}
+
+.cp-row1>.card,.cp-services>.card{height:100%}
+.cp-row1 .pcol>.card:last-child,.cp-services .pcol>.card:last-child{flex:1}
+.cp-row1 .fields,.cp-services .fields{gap:8px 12px}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
 </head>
@@ -164,7 +222,7 @@ table.rel a:hover,.link:hover{text-decoration:underline}
   <div id="main">
     <div id="checklistView" class="view"></div>
     <div id="clientView" class="view hidden"></div>
-    <button id="sideToggle">Client Profile ›</button>
+    <div id="projectView" class="view hidden"></div>
   </div>
 </div>
 <script type="application/json" id="seed-templates">[{"id":"I9Zsry9VVksT","name":"Project Kickoff & Prep","taskKey":"0","description":"","sections":[{"id":"6w3VxIJHex2s","name":"","items":[{"id":"AecW9A8ZAibu","name":"Review opportunity"},{"id":"WHn7Z44tnY4k","name":"Review quote"},{"id":"cXl76A75haB6","name":"Review Client Service Agreement"},{"id":"nFa7FTuF5nEc","name":"Review client profile"}]}]},{"id":"CiQ3Z5NXIaad","name":"Collect implementation fee","taskKey":"1","description":"","sections":[{"id":"IMMjmIZ0zoEz","name":"","items":[{"id":"2rzEXcp9ICkh","name":"Send invoice through Quickbooks"},{"id":"ykCk94q8P2Bt","name":"Confirm invoice paid and attach file to task"}]}]},{"id":"uXBmcmhpUIaM","name":"Schedule and conduct welcome call","taskKey":"2","description":"","sections":[{"id":"SPUswDIWo8N6","name":"","items":[{"id":"6ckEyiGXFcwU","name":"Send welcome e-mail"},{"id":"e5caH0goOyfB","name":"Schedule welcome call"},{"id":"RyEERuiRZuiT","name":"Complete welcome call and intake on client profile and/or project profile"}]}]},{"id":"qlSm3PrRm5Uc","name":"Verify document collection","taskKey":"3","description":"","sections":[{"id":"nAUjxKsYY1so","name":"From Sales","items":[{"id":"26Mw8juqFjW9","name":"Signed Service Agreement"},{"id":"PdJ7TH18sPge","name":"Service Quote"},{"id":"o0GTZq86rUeE","name":"Paid Invoice"}]},{"id":"EeHHWo6D82Kc","name":"Company","items":[{"id":"cVcDlGNuCtYJ","name":"Voided check or bank letter"},{"id":"elPtaVGkwT3d","name":"Check signature"},{"id":"ZvGXN6i6hmzW","name":"Organization structure, labor, and jobs"},{"id":"lkDYlLzokB3S","name":"Company logo"},{"id":"uMKOAzmYf9n6","name":"Time off policy"},{"id":"QISQg2D0ubrQ","name":"Retirement plan summary"},{"id":"JttZOYs8whZK","name":"Workers comp policy"}]},{"id":"1UgwPMFj6VjQ","name":"Tax and Prior Balances","items":[{"id":"ZbfutSfARnIp","name":"Federal tax ID"},{"id":"bkKIR7aFu7qX","name":"State withholding tax IDs"},{"id":"zSL0UbmzcBbs","name":"State unemployment tax IDs and rates"},{"id":"8jGFUXrZG9UM","name":"Local withholding tax IDs"},{"id":"H65lSRA8JHUO","name":"Tax exemption documents (if needed)"},{"id":"vgvc4Cr5RiIR","name":"Prior payroll reports"},{"id":"hV7IxcGJVbnp","name":"Prior quarters tax liabilities and payment confirmations"}]},{"id":"1QlXiSM3UPr1","name":"Employees and 1099 Contractors","items":[{"id":"MpHrMPVxM751","name":"Employee and 1099 personnel and demographic data"},{"id":"0hexSlnPdjT2","name":"Employee tax withholding statuses"},{"id":"GBtFTyoRZfMG","name":"Direct deposits"},{"id":"GnjQUqtrLL2C","name":"Garnishments"},{"id":"DdkOwawCidkg","name":"Recurring earnings, deductions, and memos"}]}]},{"id":"Z8mi4kbI3xs7","name":"Middesk Tax Registration","taskKey":"3.1","description":"","sections":[{"id":"bH3SKJZSLvPf","name":"","items":[{"id":"ZSFLVdTgEHlY","name":"Sent request through Middesk for tax registration"},{"id":"x9NQUL7MfR4l","name":"Received registration back with tax IDs and rates"}]}]},{"id":"F54l4pUuiCLt","name":"Set up company, tax, and payroll","taskKey":"4","description":"","sections":[{"id":"FBKjZeyy0th9","name":"Company","items":[{"id":"s9yEsJ7fRGNF","name":"Add company contacts"},{"id":"FUajFAAYWFWx","name":"Add company addresses"},{"id":"2SvasCsTIadb","name":"Add delivery packages with applicable wrap instructions and notes"},{"id":"Nq2QYRxqyON5","name":"Add company bank accounts, check signatures, and review Check Verification report"},{"id":"hInBsxebDSwt","name":"Add/verify company organization and labor field structure under Organizations"},{"id":"0Zh2zOkBHQUJ","name":"Add/verify items under Organization Table"},{"id":"XqVK433kZc9D","name":"Add/verify items under Labor Table"},{"id":"O5oxTWJMhVmu","name":"Add Federal EIN, NAICS code, and time zone"},{"id":"rOQcCQU3VYPq","name":"Select remote workers (if needed)"},{"id":"C712am5RLnkU","name":"Add company logo"},{"id":"8sByUL1XpYYL","name":"Update complexity score under Legal Company (refer to complexity scale in implementation resources folder on OneDrive)"},{"id":"4AGccO5Nm0wC","name":"Attach account to tax overpayment field on Bank Accounts"},{"id":"XlQ28qSohR98","name":"Add account representative(s) (including applicable CPAs)"}]},{"id":"h2WfvdupwpwW","name":"Tax","items":[{"id":"YKq9GoDLyaPO","name":"Add physical work locations with time zones"},{"id":"MJNBTXt252DP","name":"Add remote work locations with time zones"},{"id":"RMub7rONWxsN","name":"Update legal service history ID + date (first check date)"},{"id":"ri4gIlCn6xqV","name":"Add all state withholding IDs, frequencies, and payment methods"},{"id":"oVKo7Gd4GHgY","name":"Add state unemployment IDs, rates, frequencies, and payment methods (effective date to 1/1)"},{"id":"FFcUZmGOsIdq","name":"Add local withholding IDs, rates, frequencies, and payment methods"},{"id":"MFBuqe6QiQ1r","name":"Delete IL taxes if client does not have IL location"}]},{"id":"7PHqecZZwm6S","name":"Payroll","items":[{"id":"g3dznfWa6BDu","name":"Add pay groups with applicable frequencies, pay periods and pay dates (verify holiday/weekend rule)"},{"id":"dX7wdwVSfKCA","name":"Add payroll schedules"},{"id":"GEfwCwqqJbgN","name":"Add/verify client earnings, deductions, and memos"},{"id":"QhuAHeeOeW3t","name":"Add Third Parties (be sure to also attach them to any applicable employee garnishments and/or client earnings/deductions/memos)"},{"id":"dltmtqCAV2sy","name":"Update time entry templates and options (for additional pay groups only)"},{"id":"A2kGluZsb48d","name":"Add/verify accumulators"},{"id":"knliN1Txev0z","name":"Add/verify organizations/labor, pay item defaults, etc. for certified/union payroll"}]},{"id":"JHXVKr8vscxz","name":"Billing","items":[{"id":"VKjMqnlvSuuT","name":"Add/verify legal services"},{"id":"fMKK7hqIR4eM","name":"Add/verify recurring billing (add applicable services on pay group billing if multiple pay groups)"},{"id":"TCW1PNJRoMsg","name":"Add/verify one-time billing for implementation fee"}]},{"id":"tQNFStGDpUaR","name":"Finishing Touches","items":[{"id":"1D7jgp1IsPf5","name":"Add service team under client options (for applicable TPAs)"},{"id":"ZKnvMZY7x6K2","name":"Remove accrual plans, then accrual types if client is not using time off accruals"},{"id":"Sz1IftVtqhlp","name":"Add company notes"},{"id":"kiyfsyxwzxeo","name":"Update from name on check stub email under client e-mail templates"},{"id":"kBINModwTOvy","name":"Add/verify self-service roles and adaptive access"},{"id":"EKNd2D5sR2O3","name":"Add workflows for employee updates"}]}]},{"id":"BynYbbR1gip6","name":"Enroll EFTPS and submit 8655 to IRS","taskKey":"5","description":"","sections":[{"id":"tL2IjB0w9m5C","name":"","items":[{"id":"JykI29eNoHoj","name":"Enroll client in EFTPS and enter pin into iSolved"},{"id":"DNSDMjaujX00","name":"Fax IRS 8655 form"},{"id":"R988oNO7EXQi","name":"Update 8655 Sent and Effective date on client \"tax profile\" in Monday"}]}]},{"id":"M3OEjZOF3Sps","name":"Enroll client bank for ACH","taskKey":"6","description":"","sections":[{"id":"cSN0DFPrO4OF","name":"","items":[{"id":"AAwB9RFQpN9m","name":"Verify company bank accounts"},{"id":"jwJlbzrqLDNa","name":"Complete Busey Bank enrollment"}]}]},{"id":"Mty3bwUYTPEP","name":"Set up company workers comp","taskKey":"6.1","description":"","sections":[{"id":"cv9WrTxFbz6c","name":"Company","items":[{"id":"o18VuYGPJN6J","name":"Plan documents received"},{"id":"a7GoCNEuzaqO","name":"Add workers comp policies"},{"id":"79KXRjPd23JN","name":"Add workers comp rates"},{"id":"TcpV3ykAiADV","name":"Add organization workers comp (if using)"},{"id":"7XjAOmGvzxxy","name":"Add billing for workers comp reporting"}]},{"id":"H29GOSbz4l2m","name":"Integrations","items":[{"id":"NJloL7Hauz6b","name":"Add E-Comp legal service"},{"id":"SXaLzrjl3Fdg","name":"Add SmartPay legal service"}]},{"id":"XowXpvYcDj7u","name":"Employees","items":[{"id":"H9MmpkqdHOwW","name":"Add workers comp codes on employees (if not using org workers comp)"}]}]},{"id":"dsXcTlIq22ih","name":"Set up company time off accruals and absence policies","taskKey":"6.2","description":"","sections":[{"id":"j8fYtCVfuajL","name":"Company","items":[{"id":"n2xzINM3q6ku","name":"Plan documents/details received"},{"id":"9q0s9jq3tEnw","name":"Add eligibility rules"},{"id":"GNKvrjjdZ9wQ","name":"Add/verify accrual types"},{"id":"Zmht6QaYU6E8","name":"Add/verify accrual plans"},{"id":"ANff4GrjfttN","name":"Add billing for Time Off Accrual"},{"id":"6ji7hLqYcCf0","name":"Add one-time billing for implementation fee"}]},{"id":"21n8INEIPMEn","name":"Time Off Requests","items":[{"id":"lVMlbyS76Kco","name":"Add absence policies"},{"id":"kEq6pz4p6aqb","name":"Add client user groups and add to applicable users"},{"id":"LIdUUcg3GkLO","name":"Add workflow routes"},{"id":"Uxl3w2KJBry7","name":"Add workflow transactions"}]},{"id":"WCIePhmtwoZY","name":"Employees","items":[{"id":"zTL8ftzwsStG","name":"Add accrual plans"},{"id":"Io59NXGUsE2s","name":"Add accrual balances (if client is using previous system to track, don't bring in balances until they process their final payroll)"},{"id":"Q7amGB2HU0rq","name":"Add approved future absences (if client is using previous system to track)"}]}]},{"id":"bl3pD6NiZEs2","name":"Set up company retirement plans","taskKey":"6.3","description":"","sections":[{"id":"GvGFV2UL3AQY","name":"Company","items":[{"id":"CQcrfrEqm1bJ","name":"Plan documents/details received and reviewed"},{"id":"QM6s3lcwqiZq","name":"Add benefit type"},{"id":"mlsURpXViCpc","name":"Add eligibility rules"},{"id":"HJa4RQIBABrV","name":"Add company deduction codes (if not done previously)"},{"id":"bMpIpAb6Z90A","name":"Add accumulators"},{"id":"WSJBKcUKsl70","name":"Build deferred comp plan (be sure to verify each tab)"}]},{"id":"efIAvV3ffmyt","name":"Employees","items":[{"id":"BweUIW6KM9rd","name":"Add deferred comp benefit plan"},{"id":"77dYtnKwguA9","name":"Verify dates (start date, enrollment date, eligibility date, contribution date, etc.)"},{"id":"kSWSf8VY8mxk","name":"Verify and adjust pending participation requirements"}]}]},{"id":"XsyWgW6Ev9GH","name":"Set up employees and 1099 contractors","taskKey":"7","description":"","sections":[{"id":"uqaF3RcQUWca","name":"Employees","items":[{"id":"gtcusfzU2I1Q","name":"Add personnel and demographic data"},{"id":"t7qK2bsZuq0l","name":"Add salaries and hourly rates"},{"id":"G6pcC5b9hBmI","name":"Add/verify organizations"},{"id":"CO7bWemq3DIz","name":"Add jobs"},{"id":"4rzKT71zcZsO","name":"Add direct deposits (do not prenote unless first pay date is at least 1 week out from today)"},{"id":"XYq22svd6zP1","name":"Add recurring earnings, deductions, & memos"},{"id":"vwx3vjQzdxwc","name":"Add garnishments (verify they are attached to third party if we are making payment)"},{"id":"5yC1N5TrxlWJ","name":"Add self-service e-mails"},{"id":"ektcu5psulsh","name":"Add supervisors and managers"}]},{"id":"3o3wvT5JgHre","name":"1099 Contractors:","items":[{"id":"bCYLuedmrchB","name":"Add demographic and tax ID data"},{"id":"3lRd8RFj4k0n","name":"Add direct deposits (do not prenote unless first pay date is at least 1 week out from today)"},{"id":"MsLCfct5O7R3","name":"Add 1099 recurring earnings"},{"id":"13mjH7BGhBGJ","name":"Add 1099 rates if paid by hour/unit (you will also need to set up new company earning code)"}]}]},{"id":"dPw5N8MhAZNG","name":"Enter prior balances","taskKey":"8","description":"","sections":[{"id":"0oiiycfRryms","name":"","items":[{"id":"bmqZIokQSkId","name":"Enter in prior balances for employees/1099s while company is in conversion status"},{"id":"ljXuThCqpoC3","name":"Run the Conversion Register Export By Quarter/Year and balance against client's payroll reports for all earnings, deductions, taxes, and net pays"},{"id":"QHhn8MPLHoaN","name":"Review the Exceptions Report to locate issues"},{"id":"ETTYV6h2vEfB","name":"Notate any variances on update to prior wage audit task for tax"},{"id":"OVq15n8WSAyP","name":"Notate any taxes that need to be impounded (FUTA, SUTA, Etc.) on update to prior pay history audit task for tax"}]}]},{"id":"3FzJ9zYdzAWG","name":"Review prior balance entries","taskKey":"9","description":"","sections":[{"id":"Yt0WHrlS19p9","name":"","items":[{"id":"4pyzI7wMmodf","name":"Review conversion payroll data entry and notate any imbalances/tax liabilities to be collected"},{"id":"HmXeOkIIzyfK","name":"Complete review once all items addressed"}]}]},{"id":"foretRm8Gczi","name":"Impound and balance taxes","taskKey":"10","description":"","sections":[{"id":"JpulBKcEfjJZ","name":"","items":[{"id":"tgJHsLOhlhaA","name":"Review any current quarter liabilities that may need to be impounded and switch to pending"},{"id":"bqjZBFPvL0KJ","name":"Review any prior quarter liabilities that may need to be impounded and switch to pending"},{"id":"sqV3JevY8QJM","name":"Run QTD and YTD Tax Analysis Report for balancing"},{"id":"O4yv0oZiggrR","name":"E-mail client with outstanding tax liabilities to be impounded"}]}]},{"id":"nMvUuU4xjwbi","name":"Provide termination letter to client","taskKey":"11","description":"","sections":[{"id":"lliI569LmAqS","name":"","items":[{"id":"PZCjj05lgA23","name":"Prepare and review termination letter (use Termination Letter tab)"},{"id":"bxrUUU7uEb3R","name":"E-mail termination letter to client"}]}]},{"id":"5amC0qyeG8Ml","name":"Review final setup before first payroll","taskKey":"12","description":"","sections":[{"id":"2oYm5Q3mCT4p","name":"","items":[{"id":"4xKgtvpYmCoC","name":"Audit tax maintenance"},{"id":"kYZnIgokJa9E","name":"Update client status to Active"},{"id":"HbaGvFyiHi5o","name":"Activate employee self-service accounts"},{"id":"uDU00IAqWEXX","name":"Verify legal service history date still matches first pay date"}]}]},{"id":"7L01A1F8n3c6","name":"Process first live payroll","taskKey":"13","description":"","sections":[{"id":"LakRy5knCdfj","name":"","items":[{"id":"NL1Cu2QLDc20","name":"Confirm first payroll information received"},{"id":"ySoQWVKI47Rp","name":"Review invoice and verify against Service Quote"},{"id":"fVVu0txsm2AG","name":"Review Payroll Register"},{"id":"biOim4j25RzN","name":"Review Payroll Summary"},{"id":"kBiCLuOK6RqT","name":"Review Exceptions"},{"id":"bPzFxpU1cp5B","name":"Review delivery of live checks/third party checks"},{"id":"7pPqHAwoZrH3","name":"Review time off accruals are accruing/deducting from balances"},{"id":"1wC0aKWYD1kj","name":"Process payroll and update Next Pay Date on project"}]}]},{"id":"qcCwF9hsVLEi","name":"Obtain TPA access","taskKey":"14","description":"","sections":[{"id":"ppb9JcoALRaz","name":"","items":[{"id":"7cFi4Cc3mZKk","name":"Obtain access to state withholding for all tax accounts"},{"id":"EWe5GVyOFFux","name":"Obtain access to state unemployment for all tax accounts"},{"id":"TtLaf0FYy2Zb","name":"Obtain access to local jurisdictions for all tax accounts"},{"id":"LuFKU6Sno46k","name":"Update iSolved tax maintenance screen to reflect active TPA status"}]}]},{"id":"wKZkRS9Os8oI","name":"Complete controller audit","taskKey":"15","description":"","sections":[{"id":"ajmBeSc18sbj","name":"","items":[{"id":"7gceMRyO5pPi","name":"Verify company is in Quickbooks"},{"id":"2sORAtLIRzgO","name":"Audit totals (direct deposits, taxes, third parties, and admin fees) from Payroll Summary from first payroll run"}]}]},{"id":"FBJwTiR3hgO2","name":"Set up client users and complete training","taskKey":"16","description":"","sections":[{"id":"V0KfXJl5e3r9","name":"","items":[{"id":"scYJllFA6AIK","name":"Add client users with applicable roles and security settings"},{"id":"Gm50mgr3EekA","name":"Schedule client training before next payroll (or send video if auto payroll/existing client admin)"},{"id":"lWj0kWxcDqZ9","name":"Complete client training"}]}]},{"id":"AxmJcSQfza6o","name":"Process second payroll","taskKey":"17","description":"","sections":[{"id":"8nY57R3c6pBR","name":"","items":[{"id":"2UHsRrb8gPRa","name":"Review invoice"},{"id":"OLeCkry3aTyc","name":"Review Payroll Register"},{"id":"c4Un8Tis0Pb7","name":"Review Payroll Summary"},{"id":"TOBpYHU4qx5H","name":"Review Exceptions"},{"id":"rmY0BYnt5VXA","name":"Review delivery of live checks/third party checks"},{"id":"TCp4PZtEBfNb","name":"Process payroll and update Next Pay Date on project"},{"id":"tGnI7X30W1BG","name":"Review and update company notes as needed"}]}]},{"id":"vcHwE6WxKN0h","name":"Transfer account to client services","taskKey":"18","description":"","sections":[{"id":"TIVxom4pLc9u","name":"","items":[{"id":"vs8zTRZs0zQr","name":"Update Account Manager on Pay Group"},{"id":"6AQJwIN3Bhzb","name":"Update Account Manager on Legal Company"}]}]},{"id":"OWX4NcRGHOEU","name":"Add contacts and tags in Mailchimp","taskKey":"19","description":"","sections":[{"id":"uiaQ2EoC354J","name":"","items":[{"id":"wrLE3h3OHpGn","name":"Add primary contact"},{"id":"8QaxXHIWyApm","name":"Add additional contacts"},{"id":"wzKpUCBSyq8f","name":"Add tags to all contacts added"}]}]}]</script>
@@ -179,19 +237,23 @@ const CFG = {
   STORAGE_KEY: 'taskdash_templates_v1',
   SUB: {                                // Projects subitem columns
     owner:'person', status:'color_mm7hj5r5', start:'date0', end:'date_mm6g7tdb',
-    progress:'numeric_mm6j1fmr', notes:'long_text_mm6gcp45', checklist:'text_mm6jaxgj', taskKey:'numeric_mm7gffec'
+    progress:'numeric_mm6j1fmr', time:'duration_mm6jekv1', daysOpen:'formula_mm6hjcjr', checklist:'text_mm6jaxgj', taskKey:'numeric_mm7gffec'
   },
   PARENT_CLIENT_COL: 'board_relation_mm6g1zp5',
+  SUB_FILES: 'file_mma3h3dm',
+  SNAPSHOT: [['color_mm6dbe3s','Legal Status'],['dropdown_mm6egfgm','Pay Frequency'],['multiple_person_mm6dazw3','Account Manager'],['date_mm6dq6nd','Payroll Start Date']],
   CLIENTS_BOARD: 18424452825,
   CONTACTS: { rel:'account_contact', cols:[
-    ['text_mm6dzz4j','Title'],['dropdown_mm6d2qk6','Type'],['color_mm6d82fn','Status'],
-    ['dropdown_mm6ey7e4','Contact Preference'],['contact_email','Primary Email'],['contact_phone','Primary Phone'],['text_mm6gt9qw','Ext.']]},
+    ['text_mm6dzz4j','Title'],['dropdown_mm6d2qk6','Type'],['color_mm6d82fn','Status'],['dropdown_mm6ey7e4','Preference'],
+    ['contact_email','Primary Email'],['email_mm6dm2qk','Secondary Email'],
+    ['contact_phone','Primary Phone','text_mm6gt9qw'],['phone_mm6dtb5r','Secondary Phone','text_mm6gyr1r']]},
   ACCOUNTANTS: { rel:'board_relation_mm8dg6nm', cols:[
-    ['text_mm8d595c','Title'],['text_mm8dxbx5','Accounting Firm'],['color_mm8de39e','Status'],
-    ['email_mm8d7vy9','Primary Email'],['phone_mm8djvk8','Primary Phone']]},
+    ['text_mm8d595c','Title'],['text_mm8dxbx5','Firm'],['color_mm8de39e','Status'],['dropdown_mm8dcrxw','Preference'],
+    ['email_mm8d7vy9','Primary Email'],['email_mm8dq79s','Secondary Email'],
+    ['phone_mm8djvk8','Primary Phone','text_mm8dqtxz'],['phone_mm8dqs3a','Secondary Phone','text_mm8d1y4f']]},
   ASSOC: 'board_relation_mm6h3xa1',
   PANELS: [
-    { title:'🏢 Company Information', fields:[
+    { title:'🏢 Company Information', cls:'three', fields:[
       ['text_mm6eqhny','Legal Name'],['text_mm6dmaf2','DBA Name'],
       ['color_mm6dbe3s','Legal Status'],['color_mm6dk4m','Platform'],
       ['text_mm6d25s3','Federal EIN'],['text_mm6db64c','NAICS Code'],
@@ -202,13 +264,13 @@ const CFG = {
       ['text_mm7ahryp','Termination Reason']]},
     { title:'👥 Account Team', cls:'one', fields:[
       ['multiple_person_mm6dazw3','Account Manager'],['multiple_person_mm6dnmdc','Sales Rep'],['multiple_person_mm6ds79j','Implementation Rep']]},
-    { title:'📝 Account Notes', cls:'one', fields:[['long_text_mm6ecmg1','Account Notes',{left:true,nolabel:true}]]},
+    { title:'📝 Account Notes', cls:'one', fields:[['long_text_mm6ecmg1','Account Notes',{left:true,nolabel:true,notepad:true}]]},
     { title:'🏛️ Tax Profile', fields:[
       ['boolean_mm6e7z8z','Tax Pay & File'],['dropdown_mm6e2c8h','Employer Type'],
       ['dropdown_mm6ec01e','Active States',{multi:true}],['boolean_mm7f8nsr','Remote Workers'],
       ['text_mm6eafgm','IRS Name Control'],['boolean_mm6efey8','8655 Sent'],
       ['date_mm6eq1n4','8655 Sent Date'],['date_mm6ez4aq','8655 Effective Date']]},
-    { title:'📦 Payroll & HR', fields:[
+    { title:'💼 Payroll & HR', fields:[
       ['dropdown_mm7b57rt','Payroll Plan'],['boolean_mm7bbwrr','Garnishments/Third-Party Payments'],
       ['dropdown_mm7bpt1x','General Ledger'],['dropdown_mm7br4w8',"Workers' Comp"],
       ['boolean_mm7b1gnz','Onboarding'],['boolean_mm9hj3r2','Offboarding'],
@@ -394,12 +456,15 @@ async function boot(){
   try{
     const ctxRes = await monday.get('context'); S.ctx = ctxRes.data||{};
     applyTheme(S.ctx.theme);
+    try{ monday.listen('events', ev=>{ const d=ev&&ev.data||{}; if(String(d.itemId)===String(S.itemId) && d.columnId===CFG.SUB_FILES && S.view==='checklist') renderFiles(); }); }catch(e){}
     monday.listen('context', r=>{ const c=r.data||{}; applyTheme(c.theme); if(c.itemId && String(c.itemId)!==String(S.itemId)){ S.ctx=c; loadItem(); } });
-    const meD = await api(`query{ me{ id name } }`); S.me = meD.me;
     const u = S.ctx.user||{};
+    try{ const meD = await api(`query{ me{ id name } }`); S.me = meD.me; }
+    catch(e){ console.warn('me query failed',e); S.me = {id:String(u.id||''), name:''}; banner('Limited mode: the app is missing the me:read scope, so check marks won\'t record who checked them. Reinstall the app to approve new scopes.'); }
     S.isAdmin = !!u.isAdmin || CFG.ADMIN_IDS.includes(String(S.me.id));
     S.viewOnly = !!u.isViewOnly || !!u.isGuest;
     await Promise.all([loadUsers().catch(e=>console.warn(e)), loadTemplates()]);
+    if(S.me && !S.me.name && S.usersById[String(S.me.id)]) S.me.name = S.usersById[String(S.me.id)].name;
     await loadItem();
   }catch(e){ console.error(e); $('#loading').textContent='Could not load: '+(e.message||e); }
 }
@@ -409,7 +474,7 @@ async function loadItem(){
   S.itemId = S.ctx.itemId; S.clientLoaded=false; S.client=null; S.clientId=null;
   if(!S.itemId){ $('#loading').textContent='Open this view from a subitem.'; return; }
   const ids = Object.values(CFG.SUB);
-  const d = await api(`query($i:[ID!],$c:[String!]){ items(ids:$i){ id name board{ id } parent_item{ id name column_values(ids:["${CFG.PARENT_CLIENT_COL}"]){ ... on BoardRelationValue { linked_item_ids } } } column_values(ids:$c){ id type text value } } }`,{i:[String(S.itemId)],c:ids});
+  const d = await api(`query($i:[ID!],$c:[String!]){ items(ids:$i){ id name board{ id } parent_item{ id name column_values(ids:["${CFG.PARENT_CLIENT_COL}"]){ ... on BoardRelationValue { linked_item_ids } } } column_values(ids:$c){ id type text value ... on TimeTrackingValue { duration running started_at } ... on FormulaValue { display_value } } } }`,{i:[String(S.itemId)],c:ids});
   const it = d.items && d.items[0];
   if(!it){ $('#loading').textContent='Item not found.'; return; }
   S.sub = it; S.boardId = it.board.id;
@@ -441,20 +506,52 @@ function renderHeader(){
     h('span',null,S.sub.name),
     key!==''?h('span',{class:'keybadge',title:'Task Key'},'Key '+key):null,
     parent?h('span',{class:'muted',style:'font-size:13px;font-weight:400'},'· '+parent.name):null,
-    h('span',{class:'savestate',id:'saveState'})
+    h('span',{class:'savestate',id:'saveState'}),
+    h('span',{id:'hdrBtns',style:'display:flex;gap:6px'})
   ));
   const F = (id,label,opts) => h('div',{class:'hfield'+(opts&&opts.cls?' '+opts.cls:'')}, h('label',null,label),
     fieldValue({boardId:S.boardId,itemId:S.itemId,col:S.subCols[id]||{id,type:(S.subCV[id]||{}).type},cvMap:S.subCV,id,opts:opts||{}}));
   hd.append(F(CFG.SUB.owner,'Owner'), F(CFG.SUB.status,'Status'), F(CFG.SUB.start,'Start Date'), F(CFG.SUB.end,'End Date'));
   hd.append(h('div',{class:'hfield',style:'min-width:90px'},h('label',null,'Progress'),h('div',{class:'val ro',id:'hdrPct'},progressOf(S.checklist).pct+'%')));
-  hd.append(F(CFG.SUB.notes,'Notes',{cls:'notes',left:true}));
+  hd.append(h('div',{class:'hfield',style:'min-width:90px'},h('label',null,'Days Open'),h('div',{class:'val ro',id:'hdrDays'},daysOpen())));
+  hd.append(h('div',{class:'hfield',style:'min-width:120px'},h('label',null,'Time Tracked'),
+    h('div',{class:'val ro',id:'hdrTime',title:'The timer starts and stops from Status (monday automation). monday does not let apps start it directly.'})));
+  tickTime();
+}
+
+// mirrors the subitem formula: DAYS(IF(End="",TODAY(),End), Start)
+function daysOpen(){
+  const d=id=>{ const v=parseJSON((S.subCV[id]||{}).value,null); return v&&v.date?v.date:''; };
+  const st=d(CFG.SUB.start), en=d(CFG.SUB.end);
+  if(!st) return (S.subCV[CFG.SUB.daysOpen]||{}).display_value||'';
+  const p=x=>{ const [y,m,dd]=x.split('-').map(Number); return Date.UTC(y,m-1,dd); };
+  const t=new Date(); const today=Date.UTC(t.getFullYear(),t.getMonth(),t.getDate());
+  return String(Math.round(((en?p(en):today)-p(st))/86400000));
+}
+let timeTimer=null;
+function fmtDur(sec){ sec=Math.max(0,Math.floor(sec)); const h_=Math.floor(sec/3600), m=Math.floor(sec%3600/60), x=sec%60; return (h_?h_+'h ':'')+m+'m '+(h_?'':x+'s'); }
+function tickTime(){
+  clearInterval(timeTimer);
+  const paint=()=>{ const el=$('#hdrTime'); if(!el) return; const tv=S.subCV[CFG.SUB.time]||{};
+    let sec=Number(tv.duration||0); const run=!!tv.running;
+    if(run && tv.started_at){ const st=/^\d+$/.test(String(tv.started_at))?Number(tv.started_at)*1000:Date.parse(tv.started_at); if(st) sec+= (Date.now()-st)/1000; }
+    el.innerHTML=''; el.append(h('span',{style:`color:${run?'var(--ok)':'var(--muted)'};margin-right:6px`},run?'●':'■'), fmtDur(sec)); };
+  paint(); if((S.subCV[CFG.SUB.time]||{}).running) timeTimer=setInterval(paint,1000);
 }
 
 /* ================= VIEW SWITCH ================= */
+function setView(v){ S.view=v; closePop(); renderView(); }
 function renderView(){
-  const tog=$('#sideToggle');
-  if(S.view==='checklist'){ $('#checklistView').classList.remove('hidden'); $('#clientView').classList.add('hidden'); tog.textContent='Client Profile ›'; renderChecklist(); }
-  else { $('#checklistView').classList.add('hidden'); $('#clientView').classList.remove('hidden'); tog.textContent='‹ Checklist'; renderClient(); }
+  const hb=$('#hdrBtns');
+  if(hb){ hb.innerHTML='';
+    if(S.view!=='checklist') hb.append(h('button',{class:'btn',onclick:()=>setView('checklist')},'‹ Dashboard'));
+    if(S.view!=='project') hb.append(h('button',{class:'btn primary',id:'btnProject',onclick:()=>setView('project')},'Project Info'));
+    if(S.view!=='client') hb.append(h('button',{class:'btn primary',id:'hdrToggle',onclick:()=>setView('client')},'Client Profile'));
+  }
+  $('#checklistView').classList.toggle('hidden',S.view!=='checklist');
+  $('#clientView').classList.toggle('hidden',S.view!=='client');
+  $('#projectView').classList.toggle('hidden',S.view!=='project');
+  if(S.view==='checklist') renderDashboard(); else if(S.view==='client') renderClient(); else renderProject();
 }
 
 /* ================= CHECKLIST VIEW ================= */
@@ -479,8 +576,18 @@ function updateProgressBar(){
   if(bar) bar.style.width=p.pct+'%'; if(pct) pct.textContent=p.pct+'%';
   if(cnt) cnt.textContent=`${p.done} of ${p.total} done`+(p.na?` · ${p.na} N/A`:'');
 }
-function renderChecklist(){
+function renderDashboard(){
   const v=$('#checklistView'); v.innerHTML='';
+  v.append(h('div',{class:'dash'},
+    h('div',{class:'card dash-left'},h('h3',null,'✅ Checklist'),h('div',{id:'clBody',class:'dash-scroll'})),
+    h('div',{class:'dash-right'},
+      h('div',{class:'card',id:'snapCard'}),
+      h('div',{class:'card',id:'filesCard'}),
+      h('div',{class:'card',id:'updCard'}))));
+  renderChecklist(); renderSnapshot(); renderFiles(); renderUpdates();
+}
+function renderChecklist(){
+  const v=$('#clBody'); if(!v) return; v.innerHTML='';
   if(S.autoLoaded){ v.append(h('div',{class:'muted',style:'font-size:12.5px;margin-bottom:8px'},`Loaded from template “${S.autoLoaded}”.`)); S.autoLoaded=null; }
   if(!S.checklist.length){
     const key=taskKey();
@@ -550,6 +657,7 @@ class ChecklistEditor{
       this.dropTarget(head,'sechead',s); el.append(head);
     }
     const items=h('div',{class:'items'});
+    if(sub && s.items.length) items.append(h('div',{class:'boxlbl'},this.ro?null:h('span',{class:'grip',style:'visibility:hidden'},'⋮⋮'),h('span',{class:'lbl'},'Done'),h('span',{class:'lbl'},'N/A')));
     for(const i of s.items) items.append(this.renderItem(s,i));
     this.dropTarget(items,'items',s);
     el.append(items);
@@ -775,8 +883,8 @@ function personChip(id,fallback){
 function fieldValue(f){
   // f: {boardId,itemId,col,cvMap,id,opts}
   const col=f.col||{}, type=col.type||(f.cvMap[f.id]||{}).type, opts=f.opts||{};
-  const ro = opts.ro || type==='location' || type==='mirror' || type==='formula' || type==='email' || S.viewOnly;
-  const box=h('div',{class:'val'+(ro?' ro':'')+(opts.left?' left':'')});
+  const ro = opts.ro || type==='location' || type==='mirror' || type==='formula' || type==='email' || type==='board_relation' || S.viewOnly;
+  const box=h('div',{class:'val'+(ro?' ro':'')+(opts.left?' left':'')+(opts.notepad?' notepad':'')});
   const paint=()=>{
     const cv=f.cvMap[f.id]||{}; const text=cv.text||''; box.innerHTML='';
     if(type==='status'){ if(text) box.append(h('div',{class:'status',style:`background:${(col.colors||{})[text]||'#c4c4c4'}`},text)); }
@@ -784,6 +892,7 @@ function fieldValue(f){
     else if(type==='checkbox'){ const v=cvParse(cv); if(v&&(v.checked===true||v.checked==='true')) box.append(h('span',{class:'check'},'✓')); }
     else if(type==='people'){ const ids=personIds(cv); if(ids.length) ids.forEach(id=>box.append(personChip(id))); else if(text) box.append(text); }
     else if(type==='date'){ const v=cvParse(cv); box.append(fmtDate(v&&v.date||text)); }
+    else if(type==='board_relation'){ const li=cv.linked_items||[]; if(li.length) li.forEach(x=>box.append(h('a',{class:'link chip',onclick:e=>{e.stopPropagation();openItem(x.id);}},x.name))); }
     else if(type==='location'){ box.append(text); if(!S.viewOnly && f.itemId) box.append(h('a',{class:'link',style:'font-size:12px;margin-left:6px',onclick:e=>{e.stopPropagation();openItem(f.itemId);}},'edit in monday')); }
     else if(type==='phone'){ const d=text.replace(/\D/g,''); box.append(d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:(d.length===11&&d[0]==='1'?`(${d.slice(1,4)}) ${d.slice(4,7)}-${d.slice(7)}`:text)); }
     else box.append(text);
@@ -795,7 +904,7 @@ function fieldValue(f){
 async function saveField(box,f,value,localCV,paint){
   const prev=f.cvMap[f.id];
   f.cvMap[f.id]={...(prev||{}),id:f.id,...localCV}; paint(); box.classList.add('saving');
-  try{ await writeColumns(f.boardId,f.itemId,{[f.id]:value}); }
+  try{ await writeColumns(f.boardId,f.itemId,{[f.id]:value}); const dEl=$('#hdrDays'); if(dEl && String(f.itemId)===String(S.itemId)) dEl.textContent=daysOpen(); }
   catch(e){ f.cvMap[f.id]=prev; paint(); banner('Not saved: '+friendlyWriteError(e)); }
   finally{ box.classList.remove('saving'); }
 }
@@ -822,10 +931,11 @@ function editField(box,f,type,col,paint){
   };
   if(type==='text' || type==='name'){
     const i=h('input',{value:text}); i.defaultValue=text; inlineInput(i,v=>v.trim(),v=>({text:v.trim(),value:JSON.stringify(v.trim())}));
+    if(type==='name') i.addEventListener('blur',()=>{ if(i.value.trim()) S.projectName=i.value.trim(); });
   } else if(type==='numbers'){
     const i=h('input',{type:'number',step:'any',value:text}); i.defaultValue=text; inlineInput(i,v=>v===''?'':String(Number(v)),v=>({text:v,value:JSON.stringify(v)}));
   } else if(type==='long_text'){
-    const i=h('textarea',{rows:5,style:'width:100%'},text); i.defaultValue=text;
+    const i=h('textarea',{rows:(f.opts&&f.opts.notepad)?10:5,style:'width:100%'},text); i.defaultValue=text;
     box.innerHTML=''; box.append(i); i.focus();
     const finish=()=>{ const v=i.value; if(v!==text) saveField(box,f,{text:v},{text:v,value:JSON.stringify({text:v})},paint); else paint(); };
     i.addEventListener('blur',finish); i.addEventListener('keydown',e=>{ if(e.key==='Escape'){ i.value=text; i.blur(); } });
@@ -873,6 +983,7 @@ function editField(box,f,type,col,paint){
     setTimeout(()=>search.focus(),0);
   }
 }
+function toggleView(){ setView(S.view==='client'?'checklist':'client'); }
 function openItem(id){ try{ monday.execute('openItemCard',{itemId:Number(id),kind:'columns'}); }catch(e){ console.warn(e); } }
 
 /* ================= CLIENT PROFILE ================= */
@@ -886,8 +997,8 @@ async function loadClient(){
   const relIds = id => (cvMap[id]&&cvMap[id].linked_item_ids)||[];
   const fetchRel = async (ids, cols) => { if(!ids.length) return []; const r=await api(`query($i:[ID!],$c:[String!]){ items(ids:$i){ id name column_values(ids:$c){ id text } } }`,{i:ids.map(String),c:cols}); return r.items||[]; };
   const [contacts,accts,assoc]=await Promise.all([
-    fetchRel(relIds(CFG.CONTACTS.rel),CFG.CONTACTS.cols.map(c=>c[0])),
-    fetchRel(relIds(CFG.ACCOUNTANTS.rel),CFG.ACCOUNTANTS.cols.map(c=>c[0])),
+    fetchRel(relIds(CFG.CONTACTS.rel),CFG.CONTACTS.cols.flatMap(c=>c[2]?[c[0],c[2]]:[c[0]])),
+    fetchRel(relIds(CFG.ACCOUNTANTS.rel),CFG.ACCOUNTANTS.cols.flatMap(c=>c[2]?[c[0],c[2]]:[c[0]])),
     fetchRel(relIds(CFG.ASSOC),[])]);
   S.client={id:it.id,name:it.name,cvMap,contacts,accts,assoc}; S.clientLoaded=true;
 }
@@ -901,30 +1012,188 @@ async function renderClient(){
   v.append(h('div',{class:'cp-head'},h('h2',null,`${c.name} · ${(c.cvMap.text_mm6eqhny||{}).text||''}`),
     h('a',{class:'link',onclick:()=>openItem(c.id)},'Open in Clients board ↗'),
     h('button',{class:'btn small',onclick:async()=>{ S.clientLoaded=false; renderClient(); }},'↻ Refresh')));
-  const grid=h('div',{class:'grid'});
-  const panel=(p)=>{ const card=h('div',{class:'card'},h('h3',null,p.title));
+  const panel=(p,extraCls)=>{ const card=h('div',{class:'card'+(extraCls?' '+extraCls:'')},h('h3',null,p.title));
     const fl=h('div',{class:'fields'+(p.cls?' '+p.cls:'')});
     for(const [id,label,o] of p.fields){ const opts=o||{}; fl.append(h('div',{class:'f'},opts.nolabel?null:h('label',null,label),
       fieldValue({boardId:CFG.CLIENTS_BOARD,itemId:c.id,col:S.clientCols[id],cvMap:c.cvMap,id,opts}))); }
     card.append(fl); return card; };
   const byTitle=t=>CFG.PANELS.find(p=>p.title.includes(t));
-  grid.append(panel(byTitle('Company Information')));
-  const mid=h('div',{style:'display:flex;flex-direction:column;gap:12px'}, panel(byTitle('Account Team')),
-    h('div',{class:'card'},h('h3',null,'🏢 Associated Companies'), h('div',{class:'relchips'}, c.assoc.length?c.assoc.map(a=>h('a',{class:'link chip',onclick:()=>openItem(a.id)},a.name)):h('span',{class:'muted'},'None'))));
-  grid.append(mid, panel(byTitle('Account Notes')));
-  const relTable=(title,rows,cols)=>h('div',{class:'card wide'},h('h3',null,title),
-    rows.length?h('div',{class:'tablewrap'},h('table',{class:'rel'},h('thead',null,h('tr',null,h('th',null,'Name'),cols.map(c=>h('th',null,c[1])))),
-      h('tbody',null,rows.map(r=>{ const m={}; r.column_values.forEach(x=>m[x.id]=x.text||''); return h('tr',null,h('td',null,h('a',{onclick:()=>openItem(r.id)},r.name)),cols.map(c=>h('td',null,m[c[0]]))); })))):h('div',{class:'muted',style:'padding:12px 14px'},'None linked'));
-  grid.append(relTable('👤 Contacts',c.contacts,CFG.CONTACTS.cols));
-  grid.append(panel(byTitle('Tax Profile')), panel(byTitle('Payroll & HR')), panel(byTitle('Time & Labor')), panel(byTitle('Benefits')),
-    panel(byTitle('Service Discounts')), panel(byTitle('Delivery')));
-  grid.append(relTable('🧮 Accountants',c.accts,CFG.ACCOUNTANTS.cols));
-  v.append(grid);
+  const col=(...k)=>h('div',{class:'pcol'},...k);
+  const tab=S.clientTab||'company';
+  v.append(h('div',{class:'tabs'},
+    [['company','🏢 Company Information'],['services','📦 Services']].map(([k,l])=>h('button',{class:'tab'+(tab===k?' on':''),onclick:()=>{ S.clientTab=k; closePop(); renderClient(); }},l))));
+  if(tab==='services'){
+    v.append(h('div',{class:'cp-services'},
+      panel(byTitle('Payroll & HR')), panel(byTitle('Time & Labor')),
+      col(panel(byTitle('Benefits')), panel(byTitle('Service Discounts')), panel(byTitle('Delivery'))) ));
+    return;
+  }
+  // row 1
+  v.append(h('div',{class:'cp-row1'},
+    panel(byTitle('Company Information')),
+    col(panel(byTitle('Account Team')),
+      h('div',{class:'card'},h('h3',null,'🏢 Associated Companies'), h('div',{class:'relchips'}, c.assoc.length?c.assoc.map(a=>h('a',{class:'link chip',onclick:()=>openItem(a.id)},a.name)):h('span',{class:'muted'},'None')))),
+    panel(byTitle('Tax Profile')),
+    panel(byTitle('Account Notes'),'notes-card')));
+  // contacts
+  const cell=(m,c_)=>{ let t=m[c_[0]]||''; if(/phone/i.test(c_[1])){ t=fmtPhone(t); if(t&&c_[2]&&m[c_[2]]) t+=' x'+m[c_[2]]; } return t; };
+  const relInner=(title,rows,cols)=>[h('div',{class:'relsub'},title),
+    rows.length?h('div',{class:'tablewrap'},h('table',{class:'rel compact'},h('thead',null,h('tr',null,h('th',null,'Name'),cols.map(c_=>h('th',null,c_[1])))),
+      h('tbody',null,rows.map(r=>{ const m={}; r.column_values.forEach(x=>m[x.id]=x.text||''); return h('tr',null,h('td',null,h('a',{onclick:()=>openItem(r.id)},r.name)),cols.map(c_=>h('td',null,cell(m,c_)))); })))):h('div',{class:'muted',style:'padding:2px 14px 8px;font-size:13px'},'None linked')];
+  v.append(h('div',{class:'cp-block'},h('div',{class:'card'},h('h3',null,'👤 Contacts'),
+    relInner('Contacts',c.contacts,CFG.CONTACTS.cols), relInner('Accountants',c.accts,CFG.ACCOUNTANTS.cols), h('div',{style:'height:6px'}))));
+}
+
+/* ================= PROJECT INFO (parent item) ================= */
+const PROJECT_BOARD = 18427798550;
+const PROJ = {
+  info:[['name','Name'],['project_owner','Owner'],['color_mm6gkz5v','Project Type'],['project_status','Status'],['date_mm6g9yy6','Start Date'],['date_mm6gsh4v','End Date'],
+        ['formula_mm6gsbt4','Days Open'],['date_mm6gx3gn','Next Go Live Date'],['date_mm6ggk1s','Next Payroll Date'],['date_mm6gyj0','Last Activity: Rep'],['date_mm6gqd3y','Last Activity: Client'],['formula_mm6hf6yg','Needs Attention']],
+  timing:[['lookup_mma3axp5','Pay Frequency'],['date_mm6ggk1s','Next Payroll Date'],['date_mm7emm1z','Period Begin Date'],['date_mm7ejavs','Period End Date']],
+  links:[['board_relation_mm6g1zp5','Client'],['board_relation_mm6t9xtk','Link to Opportunity']],
+  revenue:[['lookup_mm7fwpbh','New Annual Revenue'],['numeric_mm7fg2ss','Implementation Fee'],['long_text_mm7fgtpf','Implementation Fee Notes',{left:true}]],
+  notes:[['long_text_mm73m84f','Project Notes',{left:true,nolabel:true}]],
+  sales:[['lookup_mm7gzhky','Sales Notes',{left:true,nolabel:true}]],
+  taskCols:[['person','Owner'],['color_mm7hj5r5','Status'],['date0','Start Date'],['formula_mm6hjcjr','Days Open'],['numeric_mm6j1fmr','Progress'],['date_mm6g7tdb','End Date']]
+};
+async function loadProject(){
+  const pid=S.sub.parent_item&&S.sub.parent_item.id; if(!pid) throw new Error('This subitem has no parent project.');
+  const ids=[...new Set(['info','timing','links','revenue','notes','sales'].flatMap(k=>PROJ[k].map(x=>x[0])).filter(x=>x!=='name'))];
+  const subIds=PROJ.taskCols.map(x=>x[0]);
+  const frag=`id type text value ... on MirrorValue { display_value } ... on FormulaValue { display_value } ... on BoardRelationValue { linked_items { id name } }`;
+  const [cols,d]=await Promise.all([
+    S.projCols||loadColumns(PROJECT_BOARD,ids),
+    api(`query($i:[ID!],$c:[String!],$s:[String!]){ items(ids:$i){ id name column_values(ids:$c){ ${frag} } subitems{ id name column_values(ids:$s){ ${frag} } } } }`,{i:[String(pid)],c:ids,s:subIds})]);
+  S.projCols=cols; const it=d.items&&d.items[0]; if(!it) throw new Error('Parent project not found.');
+  const norm=cvs=>{ const m={}; for(const cv of cvs){ if(!cv.text && cv.display_value) cv.text=cv.display_value; m[cv.id]=cv; } return m; };
+  const cvMap=norm(it.column_values); cvMap.name={id:'name',type:'name',text:it.name};
+  S.project={id:it.id,name:it.name,cvMap,subs:(it.subitems||[]).map(x=>({id:x.id,name:x.name,cv:norm(x.column_values)}))};
+}
+async function renderProject(){
+  const v=$('#projectView'); v.innerHTML='';
+  if(!S.project || S.project._for!==S.itemId){ v.append(h('div',{class:'muted',style:'padding:20px'},'Loading project…'));
+    try{ await loadProject(); S.project._for=S.itemId; }catch(e){ v.innerHTML=''; v.append(h('div',{class:'empty'},'Could not load project: '+e.message)); return; }
+    if(S.view!=='project') return; v.innerHTML=''; }
+  const P=S.project;
+  const colDef=id=> id==='name'?{id:'name',type:'name'}:(S.projCols[id]||{id,type:(P.cvMap[id]||{}).type});
+  const panel=(title,list,cls,extra)=>{ const fl=h('div',{class:'fields'+(cls?' '+cls:'')});
+    for(const [id,label,o] of list){ const opts=o||{}; fl.append(h('div',{class:'f'},opts.nolabel?null:h('label',null,label),
+      fieldValue({boardId:PROJECT_BOARD,itemId:P.id,col:colDef(id),cvMap:P.cvMap,id,opts}))); }
+    return h('div',{class:'card'},h('h3',null,title),fl,extra||null); };
+  v.append(h('div',{class:'cp-head'},h('h2',null,P.name),h('a',{class:'link',onclick:()=>openItem(P.id)},'Open in Projects board ↗'),
+    h('button',{class:'btn small',onclick:()=>{ S.project=null; renderProject(); }},'↻ Refresh')));
+  const tasks=h('div',{class:'card'},h('h3',null,'✅ Project Tasks'),
+    h('div',{class:'tablewrap',style:'max-height:420px;overflow:auto'},h('table',{class:'rel'},
+      h('thead',null,h('tr',null,h('th',null,'Task'),PROJ.taskCols.map(c=>h('th',null,c[1])))),
+      h('tbody',null,P.subs.map(t=>h('tr',{class:String(t.id)===String(S.itemId)?'current':null},
+        h('td',null,h('a',{onclick:()=>openItem(t.id)},t.name)),
+        PROJ.taskCols.map(([id])=>{ const cv=t.cv[id]||{}; const txt=cv.text||'';
+          if(id==='color_mm7hj5r5'){ const col=(S.subCols[id]||{}).colors||{}; return h('td',null,txt?h('span',{class:'status',style:`display:inline-block;width:auto;padding:2px 10px;background:${col[txt]||'#c4c4c4'}`},txt):''); }
+          if(id==='numeric_mm6j1fmr') return h('td',null,(txt||'0')+'%');
+          if(id.startsWith('date')){ const vv=parseJSON(cv.value,null); return h('td',null,fmtDate(vv&&vv.date||txt)); }
+          return h('td',null,txt); })))))));
+  v.append(h('div',{class:'pgrid'},
+    h('div',{class:'pcol'}, panel('📌 Project Information',PROJ.info,'three'), h('div',{class:'card',id:'projUpdCard'})),
+    h('div',{class:'pcol'}, tasks,
+      h('div',{class:'pgrid2'},
+        h('div',{class:'pcol'}, panel('⏰ Payroll Timing',PROJ.timing), panel('🔗 Links',PROJ.links), panel('💲 Revenue',PROJ.revenue,'three')),
+        h('div',{class:'pcol'}, panel('📝 Project Notes',PROJ.notes,'one'), panel('📝 Sales Notes',PROJ.sales,'one'))))));
+  renderUpdates('projUpdCard',P.id);
+}
+
+/* ================= DASHBOARD CARDS ================= */
+function cardHead(title, ...right){ return h('h3',null,h('span',{style:'flex:1'},title),...right); }
+async function ensureClient(){ if(S.clientId && !S.clientLoaded){ if(!S._clientP) S._clientP=loadClient().finally(()=>{S._clientP=null;}); await S._clientP; } }
+async function renderSnapshot(){
+  const c=$('#snapCard'); if(!c) return; c.innerHTML='';
+  c.append(cardHead('🏢 Client Snapshot', S.clientId?h('a',{class:'link',style:'font-size:12.5px;font-weight:400',onclick:toggleView},'Full profile ›'):null));
+  if(!S.clientId){ c.append(h('div',{class:'muted pad'},'No client linked on the parent project.')); return; }
+  if(!S.clientLoaded){ c.append(h('div',{class:'muted pad'},'Loading…'));
+    try{ await ensureClient(); }catch(e){ c.lastChild.textContent='Could not load client: '+e.message; return; }
+    if(!document.body.contains(c)) return; return renderSnapshot(); }
+  const cl=S.client;
+  const fl=h('div',{class:'fields'});
+  fl.append(h('div',{class:'f',style:'grid-column:1/-1'},h('label',null,'Company'),h('div',{class:'val ro',style:'font-weight:600'},`${cl.name} · ${(cl.cvMap.text_mm6eqhny||{}).text||''}`)));
+  for(const [id,label] of CFG.SNAPSHOT) fl.append(h('div',{class:'f'},h('label',null,label),fieldValue({boardId:CFG.CLIENTS_BOARD,itemId:cl.id,col:S.clientCols[id],cvMap:cl.cvMap,id,opts:{}})));
+  const prim = cl.contacts.find(x=>(x.column_values.find(v=>v.id==='dropdown_mm6d2qk6')||{}).text?.includes('Primary')) || cl.contacts[0];
+  const pv = id => prim ? ((prim.column_values.find(v=>v.id===id)||{}).text||'') : '';
+  fl.append(h('div',{class:'f',style:'grid-column:1/-1'},h('label',null,'Primary Contact'),
+    h('div',{class:'val ro left',style:'flex-direction:column;align-items:flex-start;gap:2px'}, prim?[
+      h('a',{class:'link',style:'font-weight:600',onclick:()=>openItem(prim.id)},prim.name),
+      h('span',{class:'muted',style:'font-size:12.5px'},[pv('text_mm6dzz4j'),fmtPhone(pv('contact_phone')),pv('contact_email')].filter(Boolean).join(' · '))]:h('span',{class:'muted'},'None linked'))));
+  c.append(fl);
+}
+function fmtPhone(t){ const d=String(t||'').replace(/\D/g,''); return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:(d.length===11&&d[0]==='1'?`(${d.slice(1,4)}) ${d.slice(4,7)}-${d.slice(7)}`:(t||'')); }
+
+async function renderFiles(){
+  const c=$('#filesCard'); if(!c) return; c.innerHTML='';
+  c.append(cardHead('📎 Files', h('button',{class:'iconbtn',title:'Refresh',onclick:renderFiles},'↻'), S.viewOnly?null:h('button',{class:'btn small primary',onclick:uploadFile},'⬆ Upload')));
+  const body=h('div',{class:'pad'},h('span',{class:'muted'},'Loading…')); c.append(body);
+  try{
+    const d=await api(`query($i:[ID!],$c:[String!]){ items(ids:$i){ assets(column_ids:$c){ id name file_extension created_at } } }`,{i:[String(S.itemId)],c:[CFG.SUB_FILES]});
+    const files=((d.items||[])[0]||{}).assets||[]; body.innerHTML='';
+    if(!files.length){ body.append(h('span',{class:'muted'},'No files yet.')); return; }
+    files.sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+    for(const f of files) body.append(h('div',{class:'file'},h('a',{class:'link',title:'Preview / download',onclick:()=>openFile(f.id)},fileIcon(f.file_extension)+' '+f.name),h('span',{class:'muted',style:'font-size:11.5px;margin-left:auto'},f.created_at?fmtDate(String(f.created_at).slice(0,10)):'')));
+  }catch(e){ body.innerHTML=''; body.append(h('span',{class:'muted'},'Could not load files: '+e.message)); }
+}
+function fileIcon(ext){ ext=String(ext||'').toLowerCase().replace('.',''); return /pdf/.test(ext)?'📕':/xls|csv/.test(ext)?'📗':/doc/.test(ext)?'📘':/png|jpe?g|gif|webp/.test(ext)?'🖼️':'📄'; }
+function openFile(assetId){ try{ monday.execute('openFilesDialog',{boardId:Number(S.boardId),itemId:Number(S.itemId),columnId:CFG.SUB_FILES,assetId:Number(assetId)}); }catch(e){ banner('Could not open file: '+e.message); } }
+async function uploadFile(){
+  try{ await monday.execute('triggerFilesUpload',{boardId:Number(S.boardId),itemId:Number(S.itemId),columnId:CFG.SUB_FILES}); }
+  catch(e){ banner('Upload failed: '+friendlyWriteError(e)); }
+  setTimeout(renderFiles,1500);
+}
+
+async function renderUpdates(cardId,itemId){
+  cardId=cardId||'updCard'; itemId=itemId||S.itemId;
+  const c=$('#'+cardId); if(!c) return; c.innerHTML='';
+  c.append(cardHead('💬 Updates', h('a',{class:'link',style:'font-size:12.5px;font-weight:400',onclick:()=>{ try{ monday.execute('openItemCard',{itemId:Number(itemId),kind:'updates'}); }catch(e){} }},'Open in monday ›')));
+  if(!S.viewOnly){
+    const ta=h('textarea',{rows:2,placeholder:'Write an update…'});
+    const post=h('button',{class:'btn small primary',onclick:async()=>{ const t=ta.value.trim(); if(!t) return; post.disabled=true;
+      try{ await postUpdate(t,null,itemId); ta.value=''; await loadUpdatesInto(list,itemId); }catch(e){ banner('Update not posted: '+friendlyWriteError(e)); } post.disabled=false; }},'Post');
+    ta.addEventListener('keydown',e=>{ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)) post.click(); });
+    c.append(h('div',{class:'pad',style:'padding-bottom:4px'},ta,h('div',{style:'text-align:right;margin-top:4px'},h('span',{class:'muted',style:'font-size:11px;margin-right:8px'},'Ctrl+Enter to post'),post)));
+  }
+  const list=h('div',{class:'upd-list'}); c.append(list);
+  await loadUpdatesInto(list,itemId);
+}
+function bodyHtml(t){ return esc(t).replace(/\n/g,'<br>'); }
+async function postUpdate(text,parentId,itemId){
+  itemId=itemId||S.itemId;
+  if(parentId) return api(`mutation($i:ID!,$b:String!,$p:ID!){ create_update(item_id:$i, body:$b, parent_id:$p){ id } }`,{i:String(itemId),b:bodyHtml(text),p:String(parentId)});
+  return api(`mutation($i:ID!,$b:String!){ create_update(item_id:$i, body:$b){ id } }`,{i:String(itemId),b:bodyHtml(text)});
+}
+function relTime(iso){ const d=new Date(iso), m=(Date.now()-d)/60000; if(m<1) return 'just now'; if(m<60) return Math.floor(m)+'m'; if(m<1440) return Math.floor(m/60)+'h'; if(m<10080) return Math.floor(m/1440)+'d'; return d.toLocaleDateString(undefined,{month:'short',day:'numeric'}); }
+async function loadUpdatesInto(list,itemId){
+  itemId=itemId||S.itemId;
+  list.innerHTML=''; list.append(h('div',{class:'muted pad'},'Loading…'));
+  try{
+    const d=await api(`query($i:[ID!]){ items(ids:$i){ updates(limit:30){ id text_body created_at creator{ id name } replies{ id text_body created_at creator{ id name } } } } }`,{i:[String(itemId)]});
+    const ups=((d.items||[])[0]||{}).updates||[]; list.innerHTML='';
+    if(!ups.length){ list.append(h('div',{class:'muted pad'},'No updates yet.')); return; }
+    const one=(u,isReply)=>h('div',{class:'upd'+(isReply?' reply':'')},
+      h('div',{class:'upd-head'}, u.creator?personChip(String(u.creator.id),u.creator.name):h('span',null,'Automation'), h('span',{class:'muted',style:'font-size:11.5px',title:new Date(u.created_at).toLocaleString()},relTime(u.created_at))),
+      h('div',{class:'upd-body'},u.text_body||''));
+    for(const u of ups){
+      const box=one(u,false);
+      (u.replies||[]).forEach(r=>box.append(one(r,true)));
+      if(!S.viewOnly){
+        const rb=h('a',{class:'link',style:'font-size:12px'},'Reply');
+        rb.onclick=()=>{ const ta=h('textarea',{rows:2,placeholder:'Write a reply…'}); const send=h('button',{class:'btn small primary'},'Reply');
+          send.onclick=async()=>{ const t=ta.value.trim(); if(!t) return; send.disabled=true; try{ await postUpdate(t,u.id,itemId); await loadUpdatesInto(list,itemId); }catch(e){ banner('Reply not posted: '+friendlyWriteError(e)); send.disabled=false; } };
+          ta.addEventListener('keydown',e=>{ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)) send.click(); });
+          rb.replaceWith(h('div',{class:'reply-box'},ta,h('div',{style:'text-align:right;margin-top:4px'},send))); setTimeout(()=>ta.focus(),0); };
+        box.append(h('div',{style:'margin-top:4px'},rb));
+      }
+      list.append(box);
+    }
+  }catch(e){ list.innerHTML=''; list.append(h('div',{class:'muted pad'},'Could not load updates: '+e.message)); }
 }
 
 /* ================= WIRE UP ================= */
 document.addEventListener('DOMContentLoaded',()=>{
-  $('#sideToggle').addEventListener('click',()=>{ S.view = S.view==='checklist'?'client':'checklist'; closePop(); renderView(); });
   window.addEventListener('beforeunload',()=>{ try{ saveChecklist.flush(); }catch(e){} });
   if(!window.__TD_NO_BOOT__) boot();
 });
