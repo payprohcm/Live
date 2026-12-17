@@ -1692,7 +1692,7 @@ function caseRow(it,bc,cvMap){
     updated:it.updated_at, owners:M.owner?((cvMap[M.owner.id]||{}).text||''):''};
 }
 /* Client Profile › Projects tab: projects linked through the Clients "Projects" connect column */
-const CP_PROJ={ rel:'board_relation_mm6jj9ee', cols:[['color_mm6gkz5v','Type'],['project_status','Status'],['color_mm7gqh4t','Phase'],['color_mm7gydy7','Module'],['project_owner','Owner'],['date_mm6g9yy6','Start'],['date_mm6gsh4v','End'],['date_mm6gx3gn','Next Go Live'],['dropdown_mm7jphzk','Tasks Loaded']] };
+const CP_PROJ={ rel:'board_relation_mm6jj9ee', cols:[['color_mm6gkz5v','Type'],['project_status','Status'],['color_mm7gqh4t','Phase'],['color_mm7gydy7','Module'],['project_owner','Owner'],['date_mm6g9yy6','Start'],['date_mm6gsh4v','End'],['date_mm6gx3gn','Go Live']] };
 async function loadClientProjects(){
   const c=S.client;
   const r=await api(`query($i:[ID!]){ items(ids:$i){ column_values(ids:["${CP_PROJ.rel}"]){ ... on BoardRelationValue { linked_item_ids } } } }`,{i:[String(c.id)]});
@@ -1827,7 +1827,7 @@ async function renderCases(v){
 const PROJECT_BOARD = 18427798550;
 const PROJ = {
   info:[['name','Name'],['project_owner','Owner'],['color_mm6gkz5v','Project Type'],['project_status','Status'],['date_mm6g9yy6','Start Date'],['date_mm6gsh4v','End Date'],
-        ['formula_mm6gsbt4','Days Open'],['date_mm6gx3gn','Next Go Live Date'],['date_mm6ggk1s','Next Payroll Date'],['date_mm6gyj0','Last Activity: Rep'],['date_mm6gqd3y','Last Activity: Client'],['formula_mm6hf6yg','Needs Attention']],
+        ['formula_mm6gsbt4','Days Open'],['date_mm6gx3gn','Go Live'],['date_mm6ggk1s','Next Payroll Date'],['date_mm6gyj0','Last Activity: Rep'],['date_mm6gqd3y','Last Activity: Client'],['formula_mm6hf6yg','Needs Attention']],
   timing:[['lookup_mma3axp5','Pay Frequency'],['date_mm6ggk1s','Next Payroll Date'],['date_mm7emm1z','Period Begin Date'],['date_mm7ejavs','Period End Date']],
   links:[['board_relation_mm6g1zp5','Client',{link:{board:18424452825,sub:'text_mm6eqhny',ph:'Search clients by code or legal name…'}}],['board_relation_mm6t9xtk','Link to Opportunity',{link:{board:18424452838,ph:'Search opportunities by name…'}}]],
   revenue:[['lookup_mm7fwpbh','New Annual Revenue',{thru:{rel:'board_relation_mm6g1zp5',board:18424452825,col:'numeric_mm6dwe7n',type:'numbers'}}],['numeric_mm7fg2ss','Implementation Fee'],['long_text_mm7fgtpf','Implementation Fee Notes',{left:true}]],
