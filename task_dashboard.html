@@ -283,6 +283,11 @@ table.rel.compact td{padding:2px 4px}
 .seg button:hover{background:var(--hover)}
 .seg button.on{background:var(--primary);color:#fff}
 .seg .cnt{font-size:12px;opacity:.7}
+/* single checkbox; N/A is a hover action and shows as a tag */
+.na-btn{font-size:11.5px;font-weight:600;letter-spacing:.3px}
+.na-tag{border:1px solid var(--line2);background:var(--hover);color:var(--muted);border-radius:10px;padding:0 7px;font-size:11.5px;font-weight:600;line-height:18px;margin-left:6px;flex:none}
+.na-tag:hover:not(:disabled){border-color:var(--danger);color:var(--danger)}
+.item.na .name{text-decoration:line-through;color:var(--muted)}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
@@ -709,7 +714,7 @@ function renderChecklist(){
     return;
   }
   const menuItems = [
-    ['✅ Check all', ()=>bulk('check')], ['⬜ Uncheck all', ()=>bulk('uncheck')], ['⛔ Clear all N/A marks', ()=>bulk('clearna')],
+    ['✅ Check all', ()=>bulk('check')], ['⬜ Uncheck all', ()=>bulk('uncheck')],
     '-', ['↻ Replace / add from template…', ()=>openReplaceModal()],
     ['🗑️ Clear checklist…', ()=>confirmModal('Clear checklist?','This removes every section and task on this subitem. The template is not affected.','Clear',()=>{ S.checklist=[]; onChecklistChange(); renderChecklist(); })],
   ];
@@ -765,7 +770,6 @@ class ChecklistEditor{
       this.dropTarget(head,'sechead',s); el.append(head);
     }
     const items=h('div',{class:'items'});
-    if(sub && s.items.length) items.append(h('div',{class:'boxlbl'},this.ro?null:h('span',{class:'grip',style:'visibility:hidden'},'⋮⋮'),h('span',{class:'lbl'},'Done'),h('span',{class:'lbl'},'N/A')));
     for(const i of s.items) items.append(this.renderItem(s,i));
     this.dropTarget(items,'items',s);
     el.append(items);
@@ -781,10 +785,12 @@ class ChecklistEditor{
     if(!this.ro) row.append(this.grip('item',i.id,s.id));
     if(sub){
       row.append(h('button',{class:'box ok'+(i.checked?' on':''),title:'Done',disabled:this.ro,onclick:()=>this.toggle(i,'checked')},i.checked?'✓':''));
-      row.append(h('button',{class:'box na'+(i.na?' on':''),title:'Not applicable',disabled:this.ro,onclick:()=>this.toggle(i,'na')},i.na?'⛔':''));
     } else row.append(h('span',{class:'muted'},'•'));
     row.append(h('span',{class:'name',title:this.ro?null:'Click to edit',onclick:e=>!this.ro&&this.rename(e.currentTarget,i)}, i.name));
-    if(!this.ro) row.append(h('span',{class:'acts'},h('button',{class:'iconbtn',title:'Delete task',onclick:()=>{ s.items=s.items.filter(x=>x!==i); this.changed(); }},'✕')));
+    if(sub && i.na) row.append(h('button',{class:'na-tag',title:this.ro?'Not applicable':'Not applicable · click to undo',disabled:this.ro,onclick:()=>this.toggle(i,'na')},'N/A'));
+    if(!this.ro) row.append(h('span',{class:'acts'},
+      sub&&!i.na?h('button',{class:'iconbtn na-btn',title:'Mark not applicable (skipped, not counted in progress)',onclick:()=>this.toggle(i,'na')},'N/A'):null,
+      h('button',{class:'iconbtn',title:'Delete task',onclick:()=>{ s.items=s.items.filter(x=>x!==i); this.changed(); }},'✕')));
     this.dropTarget(row,'item',s,i);
     return row;
   }

@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PayPro Checklist</title>
+<style>
+:root{
+  --bg:#f6f7fb; --card:#fff; --text:#323338; --muted:#676879; --line:#e6e9ef; --line2:#d0d4e4;
+  --primary:#0073ea; --primary-h:#0060b9; --ok:#00c875; --na:#9699a6; --danger:#e2445c; --warn:#fdab3d;
+  --chip:#e5f4ff; --hover:#f0f3ff; --shadow:0 1px 3px rgba(0,0,0,.08);
+}
+body.dark{
+  --bg:#181b34; --card:#30324e; --text:#d5d8df; --muted:#9699a6; --line:#4b4e69; --line2:#5c5f7a;
+  --chip:#1f3d5c; --hover:#3a3d5a; --shadow:0 1px 3px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Figtree,Roboto,"Segoe UI",Arial,sans-serif;font-size:15px;color:var(--text);background:var(--bg)}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line2);border-radius:4px;padding:5px 8px;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--primary);outline-offset:-1px;border-color:transparent}
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+.btn{border:1px solid var(--line2);background:var(--card);border-radius:4px;padding:5px 12px;white-space:nowrap}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.primary:hover{background:var(--primary-h)}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.btn.small{padding:2px 8px;font-size:13px}
+.iconbtn{border:none;background:none;padding:2px 6px;border-radius:4px;color:var(--muted)}
+.iconbtn:hover{background:var(--hover);color:var(--text)}
+
+#app{display:flex;flex-direction:column;height:100%}
+#banner{padding:8px 14px;background:#ffe5e9;color:#a3001b;border-bottom:1px solid #f5b5c0;font-size:14px}
+#banner.info{background:#e5f4ff;color:#00468c;border-color:#b6dcff}
+#loading{padding:40px;text-align:center;color:var(--muted)}
+
+/* header strip */
+#taskHeader{background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end}
+#taskHeader .title{flex:1 1 100%;display:flex;align-items:center;gap:10px;font-size:19px;font-weight:600}
+.keybadge{font-size:13px;font-weight:500;background:var(--chip);color:var(--primary);padding:2px 8px;border-radius:10px}
+.hfield{display:flex;flex-direction:column;gap:3px;min-width:120px}
+.hfield label{font-size:13px;color:var(--muted)}
+.hfield.notes{flex:1 1 260px}
+.hfield.notes textarea{min-height:32px;height:32px;resize:vertical}
+.savestate{font-size:13px;color:var(--muted);margin-left:auto}
+#hdrBtns .btn{font-size:14px;padding:4px 12px}
+html,body{overflow-x:hidden}
+
+/* main + side toggle */
+#main{flex:1;position:relative;overflow:hidden;display:flex}
+.view{flex:1;overflow:auto;padding:14px 16px 40px 16px}
+#sideToggle{position:fixed;right:0;top:50vh;transform:translateY(-50%);z-index:5;writing-mode:vertical-rl;
+  background:var(--primary);color:#fff;border:none;border-radius:8px 0 0 8px;padding:14px 7px;font-weight:600;letter-spacing:.5px;box-shadow:var(--shadow)}
+#sideToggle:hover{background:var(--primary-h)}
+
+/* checklist */
+.cl-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.progress{flex:1 1 240px;display:flex;align-items:center;gap:10px}
+.bar{flex:1;height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar>div{height:100%;background:var(--ok);transition:width .2s}
+.pct{font-weight:600;min-width:42px}
+.menuwrap{position:relative}
+.menu{position:absolute;right:0;top:100%;margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.15);z-index:20;min-width:220px;padding:4px}
+.menu button{display:block;width:100%;text-align:left;border:none;background:none;padding:7px 10px;border-radius:4px}
+.menu button:hover{background:var(--hover)}
+.menu hr{border:none;border-top:1px solid var(--line);margin:4px 0}
+
+.section{background:var(--card);border:1px solid var(--line);border-radius:8px;margin-bottom:10px;box-shadow:var(--shadow)}
+.section.loose{background:transparent;border:none;box-shadow:none}
+.sec-head{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.section.collapsed .sec-head{border-bottom:none}
+.section.collapsed .items{display:none}
+.sec-name{font-weight:600;flex:1;cursor:text}
+.sec-count{font-size:13px;color:var(--muted)}
+.items{padding:2px 0 4px;min-height:8px}
+.section.loose .items{background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow)}
+.item{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:4px}
+.item:hover{background:var(--hover)}
+.item .name{flex:1;cursor:text;line-height:1.35;word-break:break-word}
+.item.done .name{color:var(--muted)}
+.item.na .name{color:var(--na);text-decoration:line-through}
+.item .acts,.sec-head .acts{visibility:hidden;display:flex;gap:2px}
+.item:hover .acts,.sec-head:hover .acts{visibility:visible}
+.grip{cursor:grab;color:var(--muted);user-select:none;padding:0 2px;font-size:14px}
+.box{width:20px;height:20px;border:2px solid var(--line2);border-radius:4px;background:var(--card);display:inline-flex;align-items:center;justify-content:center;font-size:13px;padding:0;flex:none}
+.box.ok.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.box.na.on{background:var(--na);border-color:var(--na);color:#fff}
+.box:hover{border-color:var(--primary)}
+.boxlbl{display:flex;gap:4px;font-size:12px;color:var(--muted);padding:0 10px 2px;justify-content:flex-start}
+.dragging{opacity:.4}
+.drop-before{box-shadow:inset 0 2px 0 var(--primary)}
+.drop-after{box-shadow:inset 0 -2px 0 var(--primary)}
+.drop-into{outline:2px dashed var(--primary);outline-offset:-2px}
+.addrow{display:flex;gap:6px;padding:4px 10px 6px 36px}
+.addrow input{padding:4px 8px}
+.empty{background:var(--card);border:1px dashed var(--line2);border-radius:8px;padding:30px;text-align:center}
+.empty .btns{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+input.inline{padding:2px 6px}
+
+/* client profile */
+.cp-head{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.cp-head h2{margin:0;font-size:19px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow)}
+.card.wide{grid-column:1/-1}
+.card h3{margin:0;padding:10px 14px;font-size:16px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;padding:12px 14px}
+.fields.one{grid-template-columns:1fr}
+.fields.three{grid-template-columns:1fr 1fr 1fr}
+.f label{display:block;font-size:13.5px;color:var(--muted);margin-bottom:3px}
+.val{min-height:32px;border:1px solid var(--line);border-radius:4px;padding:5px 8px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;cursor:pointer;text-align:center;word-break:break-word}
+.val:hover{border-color:var(--line2);background:var(--hover)}
+.val.ro{cursor:default;background:transparent}
+.val.ro:hover{border-color:var(--line)}
+.val.saving{opacity:.5}
+.val.left{justify-content:flex-start;text-align:left;white-space:pre-wrap}
+.chip{background:var(--chip);border-radius:3px;padding:1px 7px;font-size:13.5px}
+.status{width:100%;border-radius:3px;color:#fff;padding:5px;font-size:14px}
+.check{color:var(--ok);font-size:17px;font-weight:700}
+.person{display:inline-flex;align-items:center;gap:5px;background:var(--chip);border-radius:12px;padding:1px 8px 1px 2px;font-size:13.5px}
+.person img,.person .ini{width:20px;height:20px;border-radius:50%;background:#579bfc;color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center}
+.pop{position:fixed;z-index:50;background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:6px;max-height:300px;overflow:auto;min-width:200px}
+.pop .opt{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:4px;cursor:pointer}
+.pop .opt:hover{background:var(--hover)}
+.pop .opt .sw{width:14px;height:14px;border-radius:3px;flex:none}
+.pop input[type=checkbox]{width:auto}
+.pop .search{margin-bottom:4px}
+table.rel{width:100%;border-collapse:collapse;font-size:14px}
+table.rel th{font-weight:500;color:var(--muted);text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.rel td{padding:6px 10px;border-bottom:1px solid var(--line)}
+table.rel a,.link{color:var(--primary);cursor:pointer;text-decoration:none}
+table.rel a:hover,.link:hover{text-decoration:underline}
+.tablewrap{overflow-x:auto}
+.relchips{padding:12px 14px;display:flex;flex-wrap:wrap;gap:6px}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;display:flex;align-items:flex-start;justify-content:center;padding:30px 16px;overflow:auto}
+.modal{background:var(--card);border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);width:100%;max-width:560px;padding:18px 20px}
+.modal.big{max-width:920px}
+.modal h2{margin:0 0 12px;font-size:19px}
+.modal .row{margin-bottom:10px}
+.modal .row label{display:block;font-size:13.5px;color:var(--muted);margin-bottom:3px}
+.modal .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.tpl-list{width:100%;border-collapse:collapse}
+.tpl-list td,.tpl-list th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+.tpl-list th{color:var(--muted);font-weight:500;font-size:13.5px}
+.tpl-list .key{font-weight:600;width:60px}
+.warn{color:#a35d00;font-size:13.5px}
+.ed-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:760px){.ed-cols{grid-template-columns:1fr}.fields,.fields.three{grid-template-columns:1fr}}
+.ed-list{max-height:55vh;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:6px;background:var(--bg)}
+.radio{display:flex;gap:14px;flex-wrap:wrap}
+.radio label{display:flex;gap:6px;align-items:center;color:var(--text)!important;font-size:15px!important}
+.radio input{width:auto}
+
+/* dashboard (Option A) */
+.dash{display:grid;grid-template-columns:minmax(0,3fr) minmax(300px,2fr);gap:12px;align-items:start}
+.dash-left{display:flex;flex-direction:column;max-height:calc(100vh - 150px);min-height:420px}
+.dash-scroll{overflow:auto;padding:10px 12px 14px;flex:1}
+.dash-right{display:flex;flex-direction:column;gap:12px;min-width:0}
+.dash .card h3 .link{margin-left:auto}
+.dash .section{box-shadow:none}
+.pad{padding:10px 14px}
+.boxlbl{display:flex;align-items:center;gap:6px;padding:6px 10px 0}
+.boxlbl .lbl{width:20px;text-align:center;font-size:11.5px;font-weight:600;color:var(--muted);flex:none;white-space:nowrap;display:flex;justify-content:center}
+.file{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:14px;border-bottom:1px solid var(--line)}
+.file:last-child{border-bottom:none}
+.upd-list{max-height:420px;overflow:auto;padding:0 14px 10px}
+.upd{border-top:1px solid var(--line);padding:8px 0}
+.upd.reply{border-top:none;margin-left:16px;padding:6px 0 0 10px;border-left:2px solid var(--line)}
+.upd-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px}
+.upd-body{white-space:pre-wrap;font-size:14px;line-height:1.4;word-break:break-word}
+.reply-box{margin-top:6px}
+@media(max-width:1000px){ .dash{grid-template-columns:1fr} .dash-left{max-height:none} }
+
+.relsub{font-weight:600;font-size:15px;padding:12px 14px 4px}
+
+/* project info */
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;align-items:start}
+.pgrid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.pcol{display:flex;flex-direction:column;gap:12px;min-width:0}
+table.rel tr.current td{background:var(--chip)}
+.mirror-note{font-size:12px;color:var(--muted)}
+@media(max-width:1100px){ .pgrid,.pgrid2{grid-template-columns:1fr} }
+
+/* client profile v2 */
+.cp-row1{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,.8fr) minmax(0,1.15fr) minmax(0,1.25fr);gap:12px;align-items:stretch}
+.cp-block{margin-top:12px}
+.cp-services{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
+.section-title{display:inline-block;margin:20px 0 10px;font-size:17px;font-weight:700;padding:0 2px 4px;border-bottom:3px solid var(--primary)}
+.val.notepad{min-height:150px;max-height:280px;overflow:auto;align-items:flex-start;justify-content:flex-start;text-align:left;white-space:pre-wrap;line-height:1.45;cursor:text}
+table.rel.compact{font-size:13.5px}
+table.rel.compact th,table.rel.compact td{padding:4px 8px;white-space:nowrap}
+table.rel.compact th{font-size:13px}
+@media(max-width:1200px){ .cp-services{grid-template-columns:repeat(2,minmax(0,1fr))} .fields.three{grid-template-columns:1fr 1fr} }
+@media(max-width:1000px){ .cp-row1,.cp-services{grid-template-columns:1fr} }
+
+.notes-card{display:flex;flex-direction:column}.notes-card .fields{flex:1;display:flex}.notes-card .f{flex:1;display:flex;flex-direction:column}
+.notes-card .val.notepad{flex:1;min-height:260px;max-height:none}
+.notes-card textarea{flex:1;min-height:260px}
+@media(max-width:1300px){ .cp-row1{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr)} .cp-row1 .notes-card{grid-column:1/-1} .notes-card .val.notepad,.notes-card textarea{min-height:200px;max-height:300px} }
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 14px}
+.tab{border:none;background:none;padding:8px 14px;font-size:15px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;border-radius:6px 6px 0 0}
+.tab:hover{background:var(--hover);color:var(--text)}
+.tab.on{color:var(--text);font-weight:600;border-bottom-color:var(--primary)}
+
+.cp-row1>.card,.cp-services>.card{height:100%}
+.cp-row1 .pcol>.card:last-child,.cp-services .pcol>.card:last-child{flex:1}
+.cp-row1 .fields,.cp-services .fields{gap:8px 12px}
+/* template tags */
+.tag{display:inline-flex;align-items:center;gap:3px;background:color-mix(in srgb,var(--tc) 16%,transparent);color:var(--text);border:1px solid color-mix(in srgb,var(--tc) 55%,transparent);border-radius:10px;padding:0 8px;font-size:13px;line-height:18px;margin:1px 4px 1px 0;white-space:nowrap}
+.tag-x{border:0;background:none;color:var(--muted);cursor:pointer;padding:0 0 0 2px;font-size:15px;line-height:1}
+.tag-x:hover{color:var(--text)}
+.tag-link{cursor:pointer}
+.tag-box{display:flex;flex-wrap:wrap;align-items:center;gap:2px;border:1px solid var(--line);border-radius:4px;padding:4px 6px;min-height:34px;cursor:text;background:var(--bg,transparent)}
+.tag-box .tag-in{border:0!important;outline:0;flex:1;min-width:120px;padding:2px!important;background:transparent;box-shadow:none!important}
+.tpl-filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.tag-filter{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;color:var(--text);border-radius:14px;padding:3px 10px;font-size:13.5px;cursor:pointer}
+.tag-filter:hover{background:var(--hover)}
+.tag-filter.on{background:var(--chip);border-color:var(--primary);font-weight:600}
+.tag-filter .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.tag-filter .cnt{color:var(--muted);font-size:12.5px;font-weight:400}
+.tpl-search{max-width:220px;padding:4px 8px!important;font-size:14px}
+.tpl-desc{font-size:13px;margin-top:2px}
+.tags-cell{max-width:260px}
+/* single checkbox; N/A is a hover action and shows as a tag */
+.na-btn{font-size:11.5px;font-weight:600;letter-spacing:.3px}
+.na-tag{border:1px solid var(--line2);background:var(--hover);color:var(--muted);border-radius:10px;padding:0 7px;font-size:11.5px;font-weight:600;line-height:18px;margin-left:6px;flex:none}
+.na-tag:hover:not(:disabled){border-color:var(--danger);color:var(--danger)}
+.item.na .name{text-decoration:line-through;color:var(--muted)}
+
+#main{padding:12px 16px}
+#taskHeader .title{align-items:center}
+#taskHeader .title .btn.small{margin-left:6px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
+</head>
+<body>
+<div id="loading">Loading…</div>
+<div id="app" class="hidden">
+  <div id="banner" class="hidden"></div>
+  <div id="taskHeader"></div>
+  <div id="main"><div id="checklistView" class="view"></div></div>
+</div>
+<script>
+/* PayPro Checklist – monday item view: checklist with in-app templates, works on any board */
+(function(){
+'use strict';
+
+/* ================= CONFIG ================= */
+const CFG = {
+  ADMIN_IDS: ['77662697'],                 // can set up boards + manage templates (plus monday account admins)
+  TEMPLATES_KEY: 'paypro_checklist_templates_v1',
+  BOARD_KEY_PREFIX: 'paypro_checklist_board_',
+};
+
+/* ================= HELPERS ================= */
+const $ = (s,r=document)=>r.querySelector(s);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const clone = o => JSON.parse(JSON.stringify(o));
+function h(tag, attrs, ...kids){
+  const el=document.createElement(tag);
+  if(attrs) for(const k in attrs){
+    const v=attrs[k]; if(v==null||v===false) continue;
+    if(k==='class') el.className=v; else if(k==='html') el.innerHTML=v;
+    else if(k.startsWith('on')) el.addEventListener(k.slice(2),v);
+    else el.setAttribute(k, v===true?'':v);
+  }
+  for(const k of kids.flat()){ if(k==null||k===false) continue; el.appendChild(typeof k==='object'?k:document.createTextNode(k)); }
+  return el;
+}
+function debounce(fn,ms){ let t; const d=(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)}; d.flush=()=>{clearTimeout(t);fn()}; return d; }
+function parseJSON(s,fb){ try{ return s?JSON.parse(s):fb }catch(e){ return fb } }
+function fmtDate(d){ if(!d) return ''; const [y,m,dd]=d.split('-').map(Number); if(!y) return d;
+  return new Date(y,m-1,dd).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}); }
+function fmtStamp(iso){ if(!iso) return ''; const d=new Date(iso); return d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}); }
+function initials(n){ return String(n||'?').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase(); }
+
+/* ================= CHECKLIST MODEL (pure) ================= */
+// Internal: [{id,name,collapsed,items:[{id,name,checked,na,by,at}]}]; name '' = loose (no header)
+function parseChecklist(text){
+  const arr = parseJSON(text, null);
+  if(!Array.isArray(arr)) return null;
+  const secs=[];
+  for(const n of arr){
+    if(n && Array.isArray(n.items)){
+      secs.push({id:n.id||uid(), name:n.name||'Section', collapsed:!!n.collapsed, items:n.items.map(normItem)});
+    } else if(n){
+      const last=secs[secs.length-1];
+      if(last && last.name==='') last.items.push(normItem(n));
+      else secs.push({id:uid(), name:'', items:[normItem(n)]});
+    }
+  }
+  return secs;
+}
+function normItem(n){ return {id:n.id||uid(), name:n.name||'', checked:!!n.checked && !n.na, na:!!n.na, by:n.by||'', at:n.at||''}; }
+function serializeChecklist(secs){
+  const out=[];
+  const it = i => { const o={id:i.id,name:i.name,checked:!!i.checked,statusId:''}; if(i.na) o.na=true; if(i.by) o.by=i.by; if(i.at) o.at=i.at; return o; };
+  for(const s of secs){
+    if(s.name==='') s.items.forEach(i=>out.push(it(i)));
+    else { const o={id:s.id,name:s.name,items:s.items.map(it)}; if(s.collapsed) o.collapsed=true; out.push(o); }
+  }
+  return JSON.stringify(out);
+}
+function progressOf(secs){
+  let total=0,done=0,na=0,all=0;
+  for(const s of secs) for(const i of s.items){ all++; if(i.na){na++;continue;} total++; if(i.checked) done++; }
+  const pct = total ? Math.round(done/total*100) : (all ? 100 : 0);
+  return {pct,done,total,na,all};
+}
+function templateToChecklist(t){
+  return (t.sections||[]).map(s=>({id:uid(),name:s.name||'',collapsed:false,items:(s.items||[]).map(i=>({id:uid(),name:i.name,checked:false,na:false,by:'',at:''}))}));
+}
+function checklistToTemplateSections(secs){
+  return secs.map(s=>({id:uid(),name:s.name,items:s.items.map(i=>({id:uid(),name:i.name}))}));
+}
+// "Paste a list": lines starting with # become sections
+function parsePasted(text){
+  const secs=[]; let cur=null;
+  for(let line of String(text).split(/\r?\n/)){
+    line=line.replace(/\t+/g,' ').trim(); if(!line) continue;
+    if(line.startsWith('#')){ cur={id:uid(),name:line.replace(/^#+\s*/,'')||'Section',items:[]}; secs.push(cur); }
+    else { line=line.replace(/^([-*•]|\d+[.)])\s+/,''); if(!cur){ cur={id:uid(),name:'',items:[]}; secs.push(cur); } cur.items.push({id:uid(),name:line}); }
+  }
+  return secs;
+}
+async function api(query, variables){
+  if(!monday) throw new Error('monday SDK not loaded');
+  let res;
+  try{ res = await monday.api(query, {variables}); }
+  catch(e){ throw new Error(apiErr(e)); }
+  if(res && res.errors && res.errors.length) throw new Error(apiErr(res));
+  if(res && res.error_message) throw new Error(res.error_message);
+  return res.data;
+}
+function apiErr(e){
+  if(!e) return 'Unknown error';
+  if(e.errors) return e.errors.map(x=>x.message).join('; ');
+  if(e.data && e.data.errors) return e.data.errors.map(x=>x.message).join('; ');
+  return e.error_message || e.message || String(e);
+}
+function banner(msg, info){
+  const b=$('#banner'); if(!msg){ b.classList.add('hidden'); return; }
+  b.className = info?'info':''; b.textContent = msg; b.classList.remove('hidden');
+  if(info) setTimeout(()=>b.classList.add('hidden'),4000);
+}
+function notice(msg,type){ try{ monday && monday.execute('notice',{message:msg,type:type||'success',timeout:3000}); }catch(e){} }
+function friendlyWriteError(e){
+  const m = e.message||String(e);
+  if(/permission|not allowed|unauthori|forbidden|403/i.test(m)) return "You don't have permission to edit this on monday. Ask Britta to check your board access.";
+  return m;
+}
+
+async function writeColumns(boardId,itemId,obj){
+  const q=`mutation($b:ID!,$i:ID!,$v:JSON!){ change_multiple_column_values(board_id:$b,item_id:$i,column_values:$v,create_labels_if_missing:false){ id } }`;
+  return api(q,{b:String(boardId),i:String(itemId),v:JSON.stringify(obj)});
+}
+function bulk(kind){
+  const now=new Date().toISOString(), by=S.me?S.me.name:'';
+  for(const s of S.checklist) for(const i of s.items){
+    if(kind==='check' && !i.na && !i.checked){ i.checked=true; i.by=by; i.at=now; }
+    if(kind==='uncheck'){ i.checked=false; i.by=''; i.at=''; }
+    if(kind==='clearna' && i.na){ i.na=false; i.by=''; i.at=''; }
+  }
+  onChecklistChange(); clEditor.render();
+}
+function menuButton(label, items){
+  const wrap=h('div',{class:'menuwrap'}); const btn=h('button',{class:'btn'},label); let menu=null;
+  const close=()=>{ if(menu){menu.remove();menu=null;document.removeEventListener('mousedown',outside,true);} };
+  const outside=e=>{ if(!wrap.contains(e.target)) close(); };
+  btn.onclick=()=>{ if(menu) return close(); menu=h('div',{class:'menu'}, items.map(x=>x==='-'?h('hr'):h('button',{onclick:()=>{close();x[1]();}},x[0]))); wrap.append(menu); document.addEventListener('mousedown',outside,true); };
+  wrap.append(btn); return wrap;
+}
+
+/* ================= CHECKLIST EDITOR (subitem + template modes) ================= */
+class ChecklistEditor{
+  constructor(host, getSecs, mode, onChange){ this.host=host; this.get=getSecs; this.mode=mode; this.onChange=onChange; this.drag=null; this.ro = mode==='subitem' && S.viewOnly; }
+  changed(rerender){ this.onChange&&this.onChange(); if(rerender!==false) this.render(); }
+  render(){
+    const secs=this.get(); this.host.innerHTML='';
+    secs.forEach((s,si)=>this.host.append(this.renderSection(s,si)));
+    if(!secs.length) this.host.append(h('div',{class:'muted',style:'padding:10px'},'Empty. Add a section or task.'));
+  }
+  renderSection(s){
+    const sub=this.mode==='subitem';
+    const el=h('div',{class:'section'+(s.name===''?' loose':'')+(s.collapsed?' collapsed':''),'data-sid':s.id});
+    if(s.name!==''){
+      const done=s.items.filter(i=>i.checked).length, tot=s.items.filter(i=>!i.na).length;
+      const head=h('div',{class:'sec-head'},
+        this.ro?null:this.grip('section',s.id),
+        h('button',{class:'iconbtn',title:s.collapsed?'Expand':'Collapse',onclick:()=>{ s.collapsed=!s.collapsed; this.changed(); }}, s.collapsed?'▸':'▾'),
+        h('span',{class:'sec-name',title:'Click to rename',onclick:e=>this.rename(e.currentTarget,s)}, s.name),
+        sub?h('span',{class:'sec-count'},`${done}/${tot}`):h('span',{class:'sec-count'},`${s.items.length}`),
+        this.ro?null:h('span',{class:'acts'},
+          h('button',{class:'iconbtn',title:'Add task',onclick:()=>this.addTask(s)},'+'),
+          h('button',{class:'iconbtn',title:'Delete section',onclick:()=>this.deleteSection(s)},'🗑')));
+      this.dropTarget(head,'sechead',s); el.append(head);
+    }
+    const items=h('div',{class:'items'});
+    for(const i of s.items) items.append(this.renderItem(s,i));
+    this.dropTarget(items,'items',s);
+    el.append(items);
+    if(!this.ro && !s.collapsed && s.name!=='') items.append(this.addRow(s));
+    if(!this.ro && s.name==='' ) items.append(this.addRow(s));
+    this.dropTarget(el,'section',s);
+    return el;
+  }
+  renderItem(s,i){
+    const sub=this.mode==='subitem';
+    const row=h('div',{class:'item'+(i.checked?' done':'')+(i.na?' na':''),'data-iid':i.id,
+      title: sub && (i.checked||i.na) && i.by ? `${i.na?'N/A':'Done'} by ${i.by}${i.at?' · '+fmtStamp(i.at):''}` : null});
+    if(!this.ro) row.append(this.grip('item',i.id,s.id));
+    if(sub){
+      row.append(h('button',{class:'box ok'+(i.checked?' on':''),title:'Done',disabled:this.ro,onclick:()=>this.toggle(i,'checked')},i.checked?'✓':''));
+    } else row.append(h('span',{class:'muted'},'•'));
+    row.append(h('span',{class:'name',title:this.ro?null:'Click to edit',onclick:e=>!this.ro&&this.rename(e.currentTarget,i)}, i.name));
+    if(sub && i.na) row.append(h('button',{class:'na-tag',title:this.ro?'Not applicable':'Not applicable · click to undo',disabled:this.ro,onclick:()=>this.toggle(i,'na')},'N/A'));
+    if(!this.ro) row.append(h('span',{class:'acts'},
+      sub&&!i.na?h('button',{class:'iconbtn na-btn',title:'Mark not applicable (skipped, not counted in progress)',onclick:()=>this.toggle(i,'na')},'N/A'):null,
+      h('button',{class:'iconbtn',title:'Delete task',onclick:()=>{ s.items=s.items.filter(x=>x!==i); this.changed(); }},'✕')));
+    this.dropTarget(row,'item',s,i);
+    return row;
+  }
+  toggle(i,field){
+    const now=new Date().toISOString(), by=S.me?S.me.name:'';
+    if(field==='checked'){ i.checked=!i.checked; if(i.checked) i.na=false; }
+    else { i.na=!i.na; if(i.na) i.checked=false; }
+    if(i.checked||i.na){ i.by=by; i.at=now; } else { i.by=''; i.at=''; }
+    this.changed();
+  }
+  addRow(s){
+    const inp=h('input',{placeholder:'+ Add task (Enter to add, paste several lines to add many)'});
+    inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ const v=inp.value.trim(); if(v){ s.items.push(this.newItem(v)); inp.value=''; this.changed(); this.focusAdd(s.id); } } if(e.key==='Escape') inp.blur(); });
+    inp.addEventListener('paste',e=>{ const t=(e.clipboardData||window.clipboardData).getData('text'); if(t && /\n/.test(t.trim())){ e.preventDefault(); t.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).forEach(x=>s.items.push(this.newItem(x.replace(/^([-*•]|\d+[.)])\s+/,'')))); this.changed(); this.focusAdd(s.id);} });
+    return h('div',{class:'addrow'},inp);
+  }
+  focusAdd(sid){ setTimeout(()=>{ const i=this.host.querySelector(`[data-sid="${sid}"] .addrow input`); i&&i.focus(); },0); }
+  newItem(name){ return this.mode==='subitem'?{id:uid(),name,checked:false,na:false,by:'',at:''}:{id:uid(),name}; }
+  addTask(s){ s.collapsed=false; this.render(); this.focusAdd(s.id); }
+  addTaskToEnd(){ const secs=this.get(); let s=secs[secs.length-1]; if(!s){ s={id:uid(),name:'',items:[]}; secs.push(s); } this.addTask(s); }
+  addSection(){
+    promptModal('New section','Section name','',name=>{ if(!name) return; const s={id:uid(),name,collapsed:false,items:[]}; this.get().push(s); this.changed(); this.focusAdd(s.id); });
+  }
+  deleteSection(s){
+    const go=()=>{ const secs=this.get(); secs.splice(secs.indexOf(s),1); this.changed(); };
+    if(!s.items.length) return go();
+    confirmModal('Delete section?',`“${s.name}” and its ${s.items.length} task(s) will be removed${this.mode==='subitem'?' from this item':''}.`,'Delete',go);
+  }
+  rename(span,obj){
+    if(this.ro) return;
+    const inp=h('input',{class:'inline',value:obj.name}); span.replaceWith(inp); inp.focus(); inp.select();
+    let done=false; const finish=save=>{ if(done) return; done=true; const v=inp.value.trim(); if(save && v && v!==obj.name){ obj.name=v; this.changed(); } else this.render(); };
+    inp.addEventListener('keydown',e=>{ if(e.key==='Enter') finish(true); if(e.key==='Escape') finish(false); });
+    inp.addEventListener('blur',()=>finish(true));
+  }
+  /* ---- drag & drop ---- */
+  grip(kind,id,sid){
+    const g=h('span',{class:'grip',title:'Drag to move',draggable:'true'},'⋮⋮');
+    g.addEventListener('dragstart',e=>{ this.drag={kind,id,sid}; e.dataTransfer.effectAllowed='move'; try{e.dataTransfer.setData('text/plain',id);}catch(_){}
+      const row=g.closest(kind==='item'?'.item':'.section'); row&&row.classList.add('dragging'); });
+    g.addEventListener('dragend',()=>{ this.drag=null; this.clearMarks(); this.host.querySelectorAll('.dragging').forEach(x=>x.classList.remove('dragging')); });
+    return g;
+  }
+  clearMarks(){ this.host.querySelectorAll('.drop-before,.drop-after,.drop-into').forEach(x=>x.classList.remove('drop-before','drop-after','drop-into')); }
+  dropTarget(el,where,s,i){
+    el.addEventListener('dragover',e=>{
+      const d=this.drag; if(!d) return;
+      if(d.kind==='item' && (where==='item'||where==='items'||where==='sechead')){
+        e.preventDefault(); e.stopPropagation(); this.clearMarks();
+        if(where==='item'){ const r=el.getBoundingClientRect(); el.classList.add(e.clientY<r.top+r.height/2?'drop-before':'drop-after'); }
+        else el.classList.add('drop-into');
+      } else if(d.kind==='section' && where==='section'){
+        e.preventDefault(); e.stopPropagation(); this.clearMarks();
+        const r=el.getBoundingClientRect(); el.classList.add(e.clientY<r.top+r.height/2?'drop-before':'drop-after');
+      }
+    });
+    el.addEventListener('drop',e=>{
+      const d=this.drag; if(!d) return; e.preventDefault(); e.stopPropagation();
+      const secs=this.get();
+      if(d.kind==='item' && (where==='item'||where==='items'||where==='sechead')){
+        const from=secs.find(x=>x.id===d.sid); if(!from) return; const idx=from.items.findIndex(x=>x.id===d.id); if(idx<0) return;
+        const [moved]=from.items.splice(idx,1);
+        if(where==='item'){ if(i.id===moved.id){ from.items.splice(idx,0,moved); } else { const r=el.getBoundingClientRect(); let at=s.items.indexOf(i); if(e.clientY>=r.top+r.height/2) at++; s.items.splice(at,0,moved); } }
+        else { s.items.push(moved); s.collapsed=false; }
+        if(from.name==='' && !from.items.length && from!==s && secs.length>1) secs.splice(secs.indexOf(from),1);
+      } else if(d.kind==='section' && where==='section' && d.id!==s.id){
+        const fi=secs.findIndex(x=>x.id===d.id); const [moved]=secs.splice(fi,1);
+        const r=el.getBoundingClientRect(); let at=secs.indexOf(s); if(e.clientY>=r.top+r.height/2) at++; secs.splice(at,0,moved);
+      }
+      this.drag=null; this.clearMarks(); this.changed();
+    });
+  }
+}
+
+/* ================= MODALS ================= */
+function modal(content, big){
+  const ov=h('div',{class:'overlay'}); const m=h('div',{class:'modal'+(big?' big':'')}); m.append(...[].concat(content)); ov.append(m);
+  ov.addEventListener('mousedown',e=>{ if(e.target===ov) close(); });
+  const onKey=e=>{ if(e.key==='Escape') close(); }; document.addEventListener('keydown',onKey);
+  function close(){ ov.remove(); document.removeEventListener('keydown',onKey); }
+  document.body.append(ov); return {close, el:m};
+}
+function confirmModal(title,text,okLabel,onOk){
+  const md=modal([h('h2',null,title),h('div',null,text),h('div',{class:'foot'},
+    h('button',{class:'btn',onclick:()=>md.close()},'Cancel'),
+    h('button',{class:'btn primary',onclick:()=>{md.close();onOk();}},okLabel||'OK'))]);
+}
+function promptModal(title,label,val,onOk){
+  const inp=h('input',{value:val||''});
+  const ok=()=>{ md.close(); onOk(inp.value.trim()); };
+  inp.addEventListener('keydown',e=>{ if(e.key==='Enter') ok(); });
+  const md=modal([h('h2',null,title),h('div',{class:'row'},h('label',null,label),inp),h('div',{class:'foot'},h('button',{class:'btn',onclick:()=>md.close()},'Cancel'),h('button',{class:'btn primary',onclick:ok},'OK'))]);
+  setTimeout(()=>inp.focus(),0);
+}
+async function persist(after){
+  try{ await saveTemplates(); after&&after(); }catch(e){ banner('Templates not saved: '+friendlyWriteError(e)); }
+}
+function exportTemplates(){
+  const blob=new Blob([JSON.stringify({app:'PayProChecklist',exported:new Date().toISOString(),templates:S.templates},null,2)],{type:'application/json'});
+  const a=h('a',{href:URL.createObjectURL(blob),download:`PayProChecklist-templates-${new Date().toISOString().slice(0,10)}.json`});
+  document.body.append(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+}
+/* ================= MATCHING ================= */
+// A template's Match value matches the item's Match column. Numbers compare as numbers (6.10 = 6.1); text compares case-insensitively.
+// Dropdown columns with several labels match if any label matches.
+function matchVals(text){ return String(text==null?'':text).split(',').map(x=>x.trim()).filter(Boolean); }
+function sameMatch(a,b){
+  a=String(a==null?'':a).trim(); b=String(b==null?'':b).trim(); if(!a||!b) return false;
+  if(!isNaN(Number(a)) && !isNaN(Number(b))) return Number(a)===Number(b);
+  return a.toLowerCase()===b.toLowerCase();
+}
+window.__CL_TEST__ = {parseChecklist,serializeChecklist,progressOf,templateToChecklist,parsePasted,sameMatch,matchVals};
+
+/* ================= STATE ================= */
+const monday = window.mondaySdk ? window.mondaySdk() : null;
+const S = { ctx:null, me:null, isAdmin:false, viewOnly:false, itemId:null, boardId:null, item:null, cfg:null, boardCols:[], cv:{},
+  checklist:[], templates:[], autoLoaded:null };
+
+/* ================= STORAGE (account-wide app storage) ================= */
+async function getStore(key){
+  try{ const r=await monday.storage.getItem(key); return parseJSON(r&&r.data?r.data.value:null,null); }catch(e){ console.warn('storage get failed',key,e); return null; }
+}
+async function setStore(key,val){
+  const r=await monday.storage.setItem(key, JSON.stringify(val));
+  if(r && r.data && r.data.success===false) throw new Error(r.data.error||'Could not save');
+}
+const boardKey = id => CFG.BOARD_KEY_PREFIX + id;
+
+/* ================= TEMPLATES ================= */
+function normTemplate(t){
+  if(!Array.isArray(t.tags)) t.tags = t.tags ? String(t.tags).split(',').map(x=>x.trim()).filter(Boolean) : [];
+  if(t.matchValue==null) t.matchValue = t.taskKey!=null ? String(t.taskKey) : '';   // Task Dashboard backups use taskKey
+  delete t.taskKey;
+  if(!t.id) t.id=uid(); if(!Array.isArray(t.sections)) t.sections=[]; if(t.active==null) t.active=true;
+  return t;
+}
+async function loadTemplates(){ const v=await getStore(CFG.TEMPLATES_KEY); S.templates = Array.isArray(v) ? v.map(normTemplate) : []; }
+async function saveTemplates(silent){ await setStore(CFG.TEMPLATES_KEY, S.templates); if(!silent) notice('Templates saved'); }
+const allTags = () => [...new Set(S.templates.flatMap(t=>t.tags||[]))].sort((a,b)=>a.localeCompare(b));
+const TAG_COLORS=['#579bfc','#00c875','#fdab3d','#a25ddc','#e2445c','#037f4c','#ff7575','#66ccff','#bb3354','#9aadbd'];
+function tagColor(tag){ let n=0; for(const c of String(tag).toLowerCase()) n=(n*31+c.charCodeAt(0))>>>0; return TAG_COLORS[n%TAG_COLORS.length]; }
+function tagChip(tag,onRemove){ return h('span',{class:'tag',style:`--tc:${tagColor(tag)}`},tag,onRemove?h('button',{class:'tag-x',title:'Remove tag',onclick:onRemove},'×'):null); }
+// templates this board can use: all, or only ones carrying the board's tag
+function boardTemplates(){ const tg=S.cfg&&S.cfg.tag; return S.templates.filter(t=>t.active!==false && (!tg || (t.tags||[]).includes(tg))); }
+function findTemplate(){
+  const vals=matchVals(matchText()); if(!vals.length) return null;
+  return boardTemplates().find(t=>vals.some(v=>sameMatch(t.matchValue,v))) || null;
+}
+
+/* ================= BOOT ================= */
+async function boot(){
+  if(!monday){ $('#loading').textContent='This page needs to be opened inside monday.com as an item view.'; return; }
+  try{
+    const ctxRes = await monday.get('context'); S.ctx = ctxRes.data||{};
+    applyTheme(S.ctx.theme);
+    monday.listen('context', r=>{ const c=r.data||{}; applyTheme(c.theme); if(c.itemId && String(c.itemId)!==String(S.itemId)){ S.ctx=c; loadItem(); } });
+    const u = S.ctx.user||{};
+    try{ const meD = await api(`query{ me{ id name } }`); S.me = meD.me; }
+    catch(e){ console.warn('me query failed',e); S.me = {id:String(u.id||''), name:''}; banner('Limited mode: the app is missing the me:read scope, so check marks won\'t record who checked them. Reinstall the app to approve new scopes.'); }
+    S.isAdmin = !!u.isAdmin || CFG.ADMIN_IDS.includes(String(S.me.id));
+    S.viewOnly = !!u.isViewOnly || !!u.isGuest;
+    await loadTemplates();
+    await loadItem();
+  }catch(e){ console.error(e); $('#loading').textContent='Could not load: '+(e.message||e); }
+}
+function applyTheme(t){ document.body.classList.toggle('dark', t==='dark'||t==='black'); }
+
+async function loadItem(){
+  S.itemId = S.ctx.itemId;
+  if(!S.itemId){ $('#loading').textContent='Open this view from an item.'; return; }
+  const d = await api(`query($i:[ID!]){ items(ids:$i){ id name board{ id name columns{ id title type } } } }`,{i:[String(S.itemId)]});
+  const it = d.items && d.items[0];
+  if(!it){ $('#loading').textContent='Item not found.'; return; }
+  S.item = it; S.boardId = it.board.id; S.boardCols = it.board.columns||[];
+  S.cfg = await getStore(boardKey(S.boardId));
+  if(S.cfg && !S.boardCols.some(c=>c.id===S.cfg.checklistCol)) S.cfg.broken = true;
+  $('#loading').classList.add('hidden'); $('#app').classList.remove('hidden');
+  if(!S.cfg || S.cfg.broken){ renderSetupNeeded(); return; }
+  await loadValues(true);
+}
+async function loadValues(autoLoad){
+  const ids=[S.cfg.checklistCol,S.cfg.matchCol,S.cfg.progressCol].filter(Boolean);
+  const d = await api(`query($i:[ID!],$c:[String!]){ items(ids:$i){ column_values(ids:$c){ id type text value } } }`,{i:[String(S.itemId)],c:ids});
+  S.cv={}; for(const cv of ((d.items||[])[0]||{}).column_values||[]) S.cv[cv.id]=cv;
+  const raw=((S.cv[S.cfg.checklistCol]||{}).text||'').trim();
+  S.checklist = parseChecklist(raw) || [];
+  S.autoLoaded = null;
+  if(!raw && autoLoad && S.cfg.autoLoad!==false){
+    const t=findTemplate();
+    if(t){ S.checklist=templateToChecklist(t); S.autoLoaded=t.name; if(!S.viewOnly) await saveChecklistNow(); }
+  }
+  renderHeader(); renderChecklist();
+}
+const matchText = () => { if(!S.cfg||!S.cfg.matchCol) return ''; const v=(S.cv[S.cfg.matchCol]||{}).text; return v==null?'':String(v).trim(); };
+const colTitle = id => (S.boardCols.find(c=>c.id===id)||{}).title || id;
+
+/* ================= HEADER ================= */
+function renderHeader(){
+  const hd=$('#taskHeader'); hd.innerHTML='';
+  const mt=matchText();
+  hd.append(h('div',{class:'title'},
+    h('span',null,'✅ ',S.item.name),
+    mt?h('span',{class:'keybadge',title:colTitle(S.cfg.matchCol)},`${colTitle(S.cfg.matchCol)}: ${mt}`):null,
+    h('span',{class:'savestate',id:'saveState'}),
+    S.isAdmin?h('button',{class:'btn small',title:'Board setup',onclick:openBoardSetup},'⚙️ Setup'):null));
+}
+
+/* ================= CHECKLIST ================= */
+let clEditor=null;
+const saveChecklist = debounce(()=>saveChecklistNow(),500);
+function colWrite(id,text){ const c=S.boardCols.find(x=>x.id===id)||{}; return c.type==='long_text'?{text}:text; }
+async function saveChecklistNow(){
+  const st=$('#saveState'); if(st) st.textContent='Saving…';
+  const p=progressOf(S.checklist);
+  const vals={[S.cfg.checklistCol]:colWrite(S.cfg.checklistCol, S.checklist.length?serializeChecklist(S.checklist):'')};
+  if(S.cfg.progressCol) vals[S.cfg.progressCol]=String(p.pct);
+  try{ await writeColumns(S.boardId,S.itemId,vals); if(st) st.textContent='Saved ✓'; banner(null); }
+  catch(e){ if(st) st.textContent='Not saved'; banner('Checklist not saved: '+friendlyWriteError(e)); }
+}
+function onChecklistChange(){ updateProgressBar(); saveChecklist(); }
+function updateProgressBar(){
+  const p=progressOf(S.checklist);
+  const bar=$('#clBar'), pct=$('#clPct'), cnt=$('#clCount');
+  if(bar) bar.style.width=p.pct+'%'; if(pct) pct.textContent=p.pct+'%';
+  if(cnt) cnt.textContent=`${p.done} of ${p.total} done`+(p.na?` · ${p.na} N/A`:'');
+}
+function renderChecklist(){
+  const v=$('#checklistView'); v.innerHTML='';
+  if(S.autoLoaded){ v.append(h('div',{class:'muted',style:'font-size:13.5px;margin-bottom:8px'},`Loaded from template “${S.autoLoaded}”.`)); S.autoLoaded=null; }
+  if(!S.checklist.length){
+    const mt=matchText();
+    const why = !S.cfg.matchCol ? 'Pick a template to get started.'
+      : (S.cfg.autoLoad===false ? 'Auto-load is off for this board. Pick a template to get started.'
+      : (mt ? `No active template matches ${colTitle(S.cfg.matchCol)} “${mt}”.` : `${colTitle(S.cfg.matchCol)} is empty, so nothing loaded automatically.`));
+    v.append(h('div',{class:'empty'},
+      h('div',{style:'font-weight:600;font-size:17px'},'No checklist yet'),
+      h('div',{class:'muted',style:'margin-top:6px'},why),
+      h('div',{class:'btns'},
+        boardTemplates().length?h('button',{class:'btn primary',onclick:()=>openReplaceModal()},'Load a template'):null,
+        S.cfg.matchCol&&mt&&!S.viewOnly?h('button',{class:'btn',title:'Check again after changing the match column',onclick:()=>loadValues(true)},'↻ Try again'):null,
+        S.viewOnly?null:h('button',{class:'btn',onclick:()=>{ S.checklist=[{id:uid(),name:'',items:[]}]; renderChecklist(); setTimeout(()=>{const i=$('#checklistView .addrow input'); i&&i.focus();},0);} },'Start a blank checklist'),
+        S.isAdmin?h('button',{class:'btn',onclick:openTemplateManager},'Manage templates'):null)));
+    return;
+  }
+  const menuItems = [
+    ['✅ Check all', ()=>bulk('check')], ['⬜ Uncheck all', ()=>bulk('uncheck')],
+    '-', ['↻ Replace / add from template…', ()=>openReplaceModal()],
+    ['🗑️ Clear checklist…', ()=>confirmModal('Clear checklist?','This removes every section and task on this item. The template is not affected.','Clear',()=>{ S.checklist=[]; onChecklistChange(); renderChecklist(); })],
+  ];
+  if(S.isAdmin) menuItems.push('-',['💾 Save as template…', ()=>openTemplateEditor(null, checklistToTemplateSections(S.checklist), matchText(), S.item.name)],['🧩 Manage templates', openTemplateManager],['⚙️ Board setup', openBoardSetup]);
+  v.append(h('div',{class:'cl-toolbar'},
+    h('div',{class:'progress'}, h('div',{class:'bar'},h('div',{id:'clBar'})), h('span',{class:'pct',id:'clPct'}), h('span',{class:'muted',id:'clCount',style:'font-size:13.5px'})),
+    S.viewOnly?null:h('button',{class:'btn',onclick:()=>clEditor.addSection()},'+ Section'),
+    S.viewOnly?null:h('button',{class:'btn',onclick:()=>clEditor.addTaskToEnd()},'+ Task'),
+    S.viewOnly?null:menuButton('⋯', menuItems)));
+  const host=h('div'); v.append(host);
+  clEditor = new ChecklistEditor(host, ()=>S.checklist, 'subitem', onChecklistChange);
+  clEditor.render(); updateProgressBar();
+}
+
+/* ================= BOARD SETUP ================= */
+function renderSetupNeeded(){
+  $('#taskHeader').innerHTML=''; $('#taskHeader').append(h('div',{class:'title'},h('span',null,'✅ ',S.item.name)));
+  const v=$('#checklistView'); v.innerHTML='';
+  v.append(h('div',{class:'empty'},
+    h('div',{style:'font-weight:600;font-size:17px'}, S.cfg&&S.cfg.broken?'This board\'s checklist column is missing':'Checklist isn\'t set up on this board yet'),
+    h('div',{class:'muted',style:'margin-top:6px'}, S.isAdmin?'Pick which columns the checklist uses. You only do this once per board.':'Ask Britta or a monday admin to open this view and finish the setup.'),
+    S.isAdmin?h('div',{class:'btns'},h('button',{class:'btn primary',onclick:openBoardSetup},'⚙️ Set up this board')):null));
+}
+function openBoardSetup(){
+  if(!S.isAdmin) return;
+  const c=Object.assign({checklistCol:'',matchCol:'',progressCol:'',autoLoad:true,tag:''}, S.cfg&&!S.cfg.broken?S.cfg:{});
+  const opts=(types,sel,none)=>[none?h('option',{value:''},none):null,
+    ...S.boardCols.filter(x=>types.includes(x.type)).map(x=>h('option',{value:x.id,selected:x.id===sel},`${x.title}  (${x.type.replace('_',' ')})`))];
+  const clSel=h('select',null,h('option',{value:''},'Choose a column…'),...opts(['text','long_text'],c.checklistCol));
+  const mSel=h('select',null,opts(['numbers','status','dropdown','text'],c.matchCol,'None (pick templates by hand)'));
+  const pSel=h('select',null,opts(['numbers'],c.progressCol,'None'));
+  const tagSel=h('select',null,h('option',{value:''},'All templates'),...allTags().map(t=>h('option',{value:t,selected:t===c.tag},t)));
+  const auto=h('input',{type:'checkbox',checked:c.autoLoad!==false,style:'width:auto'});
+  const hint=h('div',{class:'muted',style:'font-size:13.5px;margin-top:4px'});
+  const paint=()=>{ hint.textContent = clSel.value && (S.boardCols.find(x=>x.id===clSel.value)||{}).type==='text' ? 'Text columns are what Checklist for Monday uses, so existing checklists keep working.' : ''; };
+  clSel.addEventListener('change',paint); paint();
+  const md=modal([h('h2',null,'⚙️ Board setup'),
+    h('div',{class:'muted',style:'margin-bottom:12px;font-size:14px'},`Settings for “${S.item.board.name}”. Every item on this board uses them.`),
+    h('div',{class:'row'},h('label',null,'Checklist column (stores the checklist)'),clSel,hint),
+    h('div',{class:'row'},h('label',null,'Match column (picks the template)'),mSel),
+    h('div',{class:'row'},h('label',{style:'display:flex;gap:6px;align-items:center;color:var(--text)'},auto,'Auto-load the matching template the first time an item is opened')),
+    h('div',{class:'row'},h('label',null,'Progress column (optional, % done)'),pSel),
+    h('div',{class:'row'},h('label',null,'Templates offered on this board'),tagSel,
+      h('div',{class:'muted',style:'font-size:13.5px;margin-top:4px'},'Pick a tag to only use templates with that tag here, e.g. Terminations.')),
+    h('div',{class:'foot'},h('button',{class:'btn',onclick:()=>md.close()},'Cancel'),h('button',{class:'btn primary',onclick:async()=>{
+      if(!clSel.value){ clSel.focus(); return; }
+      const cfg={checklistCol:clSel.value,matchCol:mSel.value,progressCol:pSel.value,autoLoad:auto.checked,tag:tagSel.value,by:S.me&&S.me.name||'',at:new Date().toISOString()};
+      try{ await setStore(boardKey(S.boardId),cfg); }catch(e){ banner('Setup not saved: '+friendlyWriteError(e)); return; }
+      S.cfg=cfg; md.close(); notice('Board setup saved'); await loadValues(true);
+    }},'Save'))]);
+}
+
+/* ================= LOAD FROM TEMPLATE ================= */
+function templateOptions(){
+  const vals=matchVals(matchText());
+  const sorted=[...boardTemplates()].sort((a,b)=>a.name.localeCompare(b.name));
+  const opt=t=>h('option',{value:t.id,selected:vals.some(v=>sameMatch(t.matchValue,v))},`${t.matchValue?'['+t.matchValue+'] ':''}${t.name}`);
+  const groups={}; sorted.forEach(t=>{ const g=(t.tags||[])[0]||'No tag'; (groups[g]=groups[g]||[]).push(t); });
+  const names=Object.keys(groups).sort((a,b)=>a==='No tag'?1:b==='No tag'?-1:a.localeCompare(b));
+  return names.length>1 ? names.map(g=>h('optgroup',{label:g},groups[g].map(opt))) : sorted.map(opt);
+}
+function openReplaceModal(){
+  if(!boardTemplates().length){ banner('There are no templates for this board yet.'); return; }
+  const sel=h('select',null,templateOptions());
+  const hasItems=S.checklist.some(s=>s.items.length);
+  const modeR=h('input',{type:'radio',name:'rm',value:'replace',checked:true}), modeA=h('input',{type:'radio',name:'rm',value:'append'});
+  const md=modal([h('h2',null,'Load from template'),
+    h('div',{class:'row'},h('label',null,'Template'),sel),
+    hasItems?h('div',{class:'row radio'},h('label',null,modeR,'Replace current items'),h('label',null,modeA,'Add to the end')):null,
+    hasItems?h('div',{class:'warn'},'Replace removes the current checks on this item.'):null,
+    h('div',{class:'foot'},h('button',{class:'btn',onclick:()=>md.close()},'Cancel'),h('button',{class:'btn primary',onclick:()=>{
+      const t=S.templates.find(x=>x.id===sel.value); if(!t) return; const add=templateToChecklist(t);
+      if(hasItems && modeA.checked) S.checklist.push(...add); else S.checklist=add;
+      md.close(); onChecklistChange(); renderChecklist();
+    }},'Load'))]);
+}
+
+/* ================= TEMPLATE MANAGER (admin) ================= */
+function openTemplateManager(){
+  if(!S.isAdmin) return;
+  let md;
+  const body=h('div');
+  let fTag = S.cfg&&S.cfg.tag ? S.cfg.tag : '__all', fText='';
+  const draw=()=>{
+    body.innerHTML='';
+    const tags=allTags(), untagged=S.templates.filter(t=>!(t.tags||[]).length).length;
+    if(fTag!=='__all' && fTag!=='__none' && !tags.includes(fTag)) fTag='__all';
+    const pill=(val,label,count)=>h('button',{class:'tag-filter'+(fTag===val?' on':''),onclick:()=>{fTag=val;draw();}},val.startsWith('__')?null:h('span',{class:'dot',style:`background:${tagColor(val)}`}),label,h('span',{class:'cnt'},count));
+    const search=h('input',{class:'tpl-search',placeholder:'Search templates…',value:fText});
+    search.addEventListener('input',()=>{ fText=search.value; const pos=search.selectionStart; draw(); const s2=body.querySelector('.tpl-search'); s2.focus(); s2.setSelectionRange(pos,pos); });
+    body.append(h('div',{class:'tpl-filters'},
+      pill('__all','All',S.templates.length),
+      ...tags.map(tg=>pill(tg,tg,S.templates.filter(t=>(t.tags||[]).includes(tg)).length)),
+      untagged?pill('__none','No tag',untagged):null,
+      h('span',{style:'flex:1'}), search));
+    const q=fText.trim().toLowerCase();
+    const shown=S.templates.filter(t=>(fTag==='__all'||(fTag==='__none'?!(t.tags||[]).length:(t.tags||[]).includes(fTag)))
+      && (!q || (t.name||'').toLowerCase().includes(q) || (t.tags||[]).some(x=>x.toLowerCase().includes(q)) || String(t.matchValue||'').toLowerCase()===q));
+    const rows=shown.sort((a,b)=>a.name.localeCompare(b.name)).map(t=>{
+      const lines=(t.sections||[]).reduce((n,s)=>n+s.items.length,0), secs=(t.sections||[]).filter(s=>s.name).length;
+      return h('tr',null,
+        h('td',null,h('a',{class:'link',onclick:()=>openTemplateEditor(t,null,null,null,draw)},t.name), t.active===false?h('span',{class:'muted'},' (inactive)'):null, t.description?h('div',{class:'muted tpl-desc'},t.description):null),
+        h('td',{style:'max-width:200px'},t.matchValue||h('span',{class:'muted'},'—')),
+        h('td',{class:'tags-cell'},(t.tags||[]).map(tg=>h('a',{class:'tag-link',title:'Show only '+tg,onclick:()=>{fTag=tg;draw();}},tagChip(tg)))),
+        h('td',{class:'muted'},`${lines} task${lines===1?'':'s'}${secs?' · '+secs+' sections':''}`),
+        h('td',{style:'text-align:right;white-space:nowrap'},
+          h('button',{class:'btn small',onclick:()=>openTemplateEditor(t,null,null,null,draw)},'Edit'),' ',
+          h('button',{class:'btn small',onclick:()=>{ const c=clone(t); c.id=uid(); c.name=t.name+' (copy)'; c.active=false; S.templates.push(c); persist(draw); }},'Duplicate'),' ',
+          h('button',{class:'btn small danger',onclick:()=>confirmModal('Delete template?',`“${t.name}” will be deleted. Checklists already on items are not affected.`,'Delete',()=>{ S.templates=S.templates.filter(x=>x!==t); persist(draw); })},'Delete')));
+    });
+    body.append(h('table',{class:'tpl-list'},h('thead',null,h('tr',null,h('th',null,'Template'),h('th',null,'Match value'),h('th',null,'Tags'),h('th',null,'Size'),h('th'))),
+      h('tbody',null,rows.length?rows:h('tr',null,h('td',{colspan:5,class:'muted',style:'text-align:center;padding:18px'},S.templates.length?'No templates match.':'No templates yet. Click + New template, or import a backup.')))));
+  };
+  const fileIn=h('input',{type:'file',accept:'.json,application/json',class:'hidden'});
+  fileIn.addEventListener('change',()=>{ const f=fileIn.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{
+    const data=parseJSON(r.result,null); const list=Array.isArray(data)?data:(data&&Array.isArray(data.templates)?data.templates:null);
+    if(!list){ banner('That file is not a checklist template backup.'); return; }
+    const incoming=list.map(normTemplate);
+    const md2=modal([h('h2',null,'Import templates'),h('div',null,`“${f.name}” has ${incoming.length} templates. You have ${S.templates.length} now.`),
+      h('div',{class:'foot'},h('button',{class:'btn',onclick:()=>md2.close()},'Cancel'),
+        h('button',{class:'btn',onclick:()=>{ md2.close(); const ids=new Set(S.templates.map(t=>t.id)); incoming.forEach(t=>{ if(ids.has(t.id)) t.id=uid(); }); S.templates.push(...incoming); persist(draw); }},'Add to mine'),
+        h('button',{class:'btn primary',onclick:()=>{ md2.close(); confirmModal('Replace all templates?',`This deletes your ${S.templates.length} current templates and loads the ${incoming.length} from the file.`,'Replace',()=>{ S.templates=incoming; persist(draw); }); }},'Replace all'))]);
+    fileIn.value=''; }; r.readAsText(f); });
+  md=modal([h('h2',null,'Manage templates'),
+    h('div',{class:'muted',style:'margin-bottom:10px;font-size:14px'},'Templates are shared by every board that uses this app. Each board\'s ⚙️ Setup says which column to match and which tag to offer. Editing a template only affects items that load it afterward.'),
+    body,
+    h('div',{class:'foot'},
+      h('button',{class:'btn',onclick:exportTemplates},'⬇ Export backup'),
+      h('button',{class:'btn',onclick:()=>fileIn.click()},'⬆ Import backup'), fileIn,
+      h('span',{style:'flex:1'}),
+      h('button',{class:'btn primary',onclick:()=>openTemplateEditor(null,[],'','',draw)},'+ New template'),
+      h('button',{class:'btn',onclick:()=>md.close()},'Close'))], true);
+  draw();
+}
+function openTemplateEditor(t, sections, match, name, after){
+  const isNew=!t;
+  const draft = t ? clone(t) : {id:uid(),name:name||'',matchValue:match==null?'':String(match),description:'',tags:(S.cfg&&S.cfg.tag)?[S.cfg.tag]:[],active:true,sections:sections||[]};
+  if(!Array.isArray(draft.tags)) draft.tags=[]; if(draft.active==null) draft.active=true;
+  const nameIn=h('input',{value:draft.name}), keyIn=h('input',{value:draft.matchValue||'',placeholder:'e.g. 6.1 or Stop Payment',style:'max-width:220px'});
+  const descIn=h('textarea',{rows:2},draft.description||''), actIn=h('input',{type:'checkbox',checked:draft.active!==false,style:'width:auto'});
+  const dlId='tagSug'+uid(), tagBox=h('div',{class:'tag-box'});
+  const tagIn=h('input',{class:'tag-in',placeholder:'Add a tag…',list:dlId});
+  const addTag=v=>{ v=String(v||'').replace(/,/g,' ').trim(); if(!v) return; const ex=allTags().find(x=>x.toLowerCase()===v.toLowerCase()); v=ex||v; if(!draft.tags.some(x=>x.toLowerCase()===v.toLowerCase())) draft.tags.push(v); tagIn.value=''; drawTags(); tagIn.focus(); };
+  const drawTags=()=>{ tagBox.innerHTML=''; draft.tags.forEach(tg=>tagBox.append(tagChip(tg,()=>{ draft.tags=draft.tags.filter(x=>x!==tg); drawTags(); }))); tagBox.append(tagIn,
+    h('datalist',{id:dlId},allTags().filter(x=>!draft.tags.includes(x)).map(x=>h('option',{value:x})))); };
+  tagIn.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===','){ e.preventDefault(); addTag(tagIn.value); } else if(e.key==='Backspace'&&!tagIn.value&&draft.tags.length){ draft.tags.pop(); drawTags(); tagIn.focus(); } });
+  tagIn.addEventListener('change',()=>{ if(allTags().includes(tagIn.value)) addTag(tagIn.value); });
+  tagBox.addEventListener('click',e=>{ if(e.target===tagBox) tagIn.focus(); });
+  drawTags();
+  const listHost=h('div',{class:'ed-list'});
+  const ed=new ChecklistEditor(listHost,()=>draft.sections,'template',()=>{});
+  const paste=h('textarea',{rows:9,placeholder:'# Section one\nFirst task\nSecond task\n# Section two\nAnother task'});
+  const md=modal([h('h2',null,isNew?'New template':'Edit template'),
+    h('div',{class:'ed-cols'},
+      h('div',null,
+        h('div',{class:'row'},h('label',null,'Template name'),nameIn),
+        h('div',{class:'row'},h('label',null,'Tags (type and press Enter)'),tagBox),
+        h('div',{class:'row',style:'display:flex;gap:14px;align-items:flex-end'},h('div',null,h('label',null,'Match value (auto-loads when the board\'s match column equals this)'),keyIn),h('label',{style:'display:flex;gap:6px;align-items:center;color:var(--text);margin-bottom:6px'},actIn,'Active')),
+        h('div',{class:'row'},h('label',null,'Description (optional)'),descIn),
+        h('div',{class:'row'},h('label',null,'Paste a list: lines starting with # become sections'),paste,
+          h('div',{style:'display:flex;gap:6px;margin-top:6px'},
+            h('button',{class:'btn small',onclick:()=>{ const add=parsePasted(paste.value); if(!add.length) return; draft.sections.push(...add); paste.value=''; ed.render(); }},'Add to template'),
+            h('button',{class:'btn small',onclick:()=>{ const add=parsePasted(paste.value); if(!add.length) return; confirmModal('Replace all tasks?','The pasted list will replace everything in this template.','Replace',()=>{ draft.sections=add; paste.value=''; ed.render(); }); }},'Replace template')))),
+      h('div',null,
+        h('div',{style:'display:flex;gap:6px;margin-bottom:6px'},h('button',{class:'btn small',onclick:()=>ed.addSection()},'+ Section'),h('button',{class:'btn small',onclick:()=>ed.addTaskToEnd()},'+ Task')),
+        listHost)),
+    h('div',{class:'foot'},h('button',{class:'btn',onclick:()=>md.close()},'Cancel'),h('button',{class:'btn primary',onclick:async()=>{
+      draft.name=nameIn.value.trim(); draft.matchValue=keyIn.value.trim(); draft.description=descIn.value.trim(); draft.active=actIn.checked;
+      if(tagIn.value.trim()) addTag(tagIn.value);
+      draft.sections=draft.sections.filter(s=>s.items.length||s.name);
+      if(!draft.name){ nameIn.focus(); return; }
+      // clash = another active template with the same match value that shares a tag (or both untagged)
+      const overlap=(a,b)=>(!a.tags.length&&!b.tags.length)||a.tags.some(x=>b.tags.includes(x));
+      const clash = draft.active && draft.matchValue && S.templates.find(x=>x.id!==draft.id && x.active!==false && sameMatch(x.matchValue,draft.matchValue) && overlap(x,draft));
+      const commit=async()=>{ const idx=S.templates.findIndex(x=>x.id===draft.id); if(idx>=0) S.templates[idx]=draft; else S.templates.push(draft); md.close(); await persist(after); };
+      if(clash) confirmModal('Match value already used',`“${clash.name}” is also active for “${draft.matchValue}” with the same tag. Save anyway and mark “${clash.name}” inactive?`,'Save',async()=>{ clash.active=false; await commit(); });
+      else await commit();
+    }},'Save template'))], true);
+  ed.render();
+}
+
+/* ================= WIRE UP ================= */
+document.addEventListener('DOMContentLoaded',()=>{
+  window.addEventListener('beforeunload',()=>{ try{ saveChecklist.flush(); }catch(e){} });
+  if(!window.__CL_NO_BOOT__) boot();
+});
+})();
+
+</script>
+</body>
+</html>
