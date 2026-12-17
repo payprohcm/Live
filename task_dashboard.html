@@ -377,9 +377,77 @@ table.rel.cases tr.cnone td{padding:8px 4px}
 #filesCard.dropzone{position:relative}
 #filesCard.dragover{outline:2px dashed var(--primary);outline-offset:-4px;background:var(--chip)}
 #filesCard.dragover::after{content:'Drop files to upload';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--primary);background:color-mix(in srgb,var(--chip) 85%,transparent);border-radius:8px;pointer-events:none}
+#filesCard .droparea{margin:4px 14px 14px;padding:14px 10px;border:2px dashed var(--border,#c5c7d0);border-radius:8px;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted,#676879);font-size:14.5px;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+#filesCard .droparea:hover,#filesCard .droparea:focus-visible,#filesCard.dragover .droparea{border-color:var(--primary);color:var(--primary);background:var(--chip);outline:none}
+#filesCard .droparea .di{font-size:16px}
+#filesCard .droparea u{color:var(--primary)}
+#filesCard .droparea .dt-touch{display:none}
+@media (hover:none) and (pointer:coarse){#filesCard .droparea .dt-desk{display:none}#filesCard .droparea .dt-touch{display:inline}}
 #filesCard .upl{padding:6px 14px 10px;font-size:14.5px;color:var(--primary)}
 .chip.assoc{display:inline-flex;align-items:center;gap:2px}
 .pop .search{width:280px}
+/* ===== Responsive: phones & narrow panels (kept last so it wins over the wider breakpoints) ===== */
+@media(max-width:760px){
+  #taskHeader{padding:10px 12px;gap:8px 10px}
+  #taskHeader .title{flex-wrap:wrap;font-size:18px;gap:6px 8px}
+  #hdrBtns{width:100%;display:flex;flex-wrap:wrap;gap:6px;margin-left:0!important}
+  .hfield{min-width:0;flex:1 1 calc(50% - 10px)}
+  .cp-row1,.cp-services,.pgrid,.pgrid2,.dash{grid-template-columns:minmax(0,1fr)!important}
+  .cp-row1 .notes-card{grid-column:auto}
+  .cp-row1>.card,.cp-services>.card{height:auto}
+  .fields,.fields.three{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;padding:10px 12px}
+  .cp-head{flex-wrap:wrap;gap:6px 10px}
+  .cp-head h2{font-size:18px;flex:1 1 100%}
+  .tabs{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab-long{display:none}
+  .tab{white-space:nowrap;padding:8px 10px;flex:none}
+  .cases-head{flex-wrap:wrap}
+  .cstats{flex-wrap:wrap;width:100%}
+  .cstat{flex:1 1 calc(50% - 10px);min-width:0}
+  .cases-head>div:last-child{margin-left:0!important;flex-wrap:wrap}
+  .cases-filters{flex-wrap:wrap}
+  .bsel,.bsel.ysel{flex:1 1 140px;width:auto}
+  .csearch{margin-left:0;width:100%}
+  .cdetails{grid-template-columns:minmax(0,1fr)}
+  .pop{max-width:calc(100vw - 16px)}
+  .pop .search{width:100%}
+  .modal{max-width:calc(100vw - 20px)!important;padding:14px}
+  .nc-top{flex-direction:column}
+}
+@media(max-width:760px){
+  .item .acts,.sec-head .acts{display:none}
+  .item:hover .acts,.item:focus-within .acts,.sec-head:hover .acts{display:flex}
+  .item{padding:5px 6px;gap:4px}
+  .items .add-row,.items input{max-width:100%}
+  .seg button{white-space:nowrap}
+  .card h3{flex-wrap:wrap;gap:6px}
+  table.rel{font-size:14.5px}
+}
+@media(max-width:760px){
+  /* one page scroll on phones: header scrolls away with the content */
+  html,body{height:auto}
+  #app{height:auto;min-height:100%}
+  #main{overflow:visible;display:block}
+  .view{overflow:visible}
+  .dash-scroll{overflow:visible}
+}
+@media(max-width:420px){
+  .fields,.fields.three{grid-template-columns:minmax(0,1fr)!important}
+}
+/* Contacts + Accountants single aligned table */
+table.reltable{table-layout:fixed;min-width:1150px}
+table.reltable td,table.reltable th{overflow:hidden;text-overflow:ellipsis}
+table.reltable td .val.compact{max-width:100%}
+table.reltable tr.relsec td{font-weight:600;font-size:15.5px;padding:12px 8px 4px;border-bottom:1px solid var(--line2);background:var(--card)}
+table.reltable tr.relsec:first-child td{padding-top:4px}
+table.reltable tr.relsec .cnt{font-size:13px;font-weight:400;color:var(--muted);background:var(--hover);border-radius:9px;padding:0 7px;margin-left:8px}
+table.reltable tr.relnone td{padding:6px 8px;font-size:15px}
+.upd-head>span.muted{margin-left:auto}
+.upd-head .upd-del{margin-left:0;visibility:hidden;font-size:14px;padding:0 4px;opacity:.7}
+.upd-head .upd-del:hover{opacity:1;background:var(--hover)}
+.upd:hover>.upd-head .upd-del,.upd.reply:hover .upd-head .upd-del{visibility:visible}
+@media(hover:none){ .upd-head .upd-del{visibility:visible} }
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
@@ -414,6 +482,8 @@ const CFG = {
   },
   PARENT_CLIENT_COL: 'board_relation_mm6g1zp5',
   SUB_FILES: 'file_mma3h3dm',
+  PROJECTS_BOARD: 18427798550,
+  PROJ_FILES: 'file_mma2fnf1',          // Files on the parent Project item: uploads go here
   SNAPSHOT: [['color_mm6dbe3s','Legal Status'],['dropdown_mm6egfgm','Pay Frequency'],['multiple_person_mm6dazw3','Account Manager'],['date_mm6dq6nd','Payroll Start Date']],
   CLIENTS_BOARD: 18424452825,
   CONTACTS: { rel:'account_contact', board:18424452841, group:'group_mm7brdyx', back:'contact_account', cols:[
@@ -635,7 +705,7 @@ async function boot(){
   try{
     const ctxRes = await monday.get('context'); S.ctx = ctxRes.data||{};
     applyTheme(S.ctx.theme);
-    try{ monday.listen('events', ev=>{ const d=ev&&ev.data||{}; if(String(d.itemId)===String(S.itemId) && d.columnId===CFG.SUB_FILES && S.view==='checklist') renderFiles(); }); }catch(e){}
+    try{ monday.listen('events', ev=>{ const d=ev&&ev.data||{}; const T=fileTarget(); if(String(d.itemId)===String(T.itemId) && d.columnId===T.columnId && S.view==='checklist') renderFiles(); }); }catch(e){}
     monday.listen('context', r=>{ const c=r.data||{}; applyTheme(c.theme); if(c.itemId && String(c.itemId)!==String(S.itemId)){ S.ctx=c; loadItem(); } });
     const u = S.ctx.user||{};
     try{ const meD = await api(`query{ me{ id name } }`); S.me = meD.me; }
@@ -996,7 +1066,7 @@ function modal(content, big){
   document.body.append(ov); return {close, el:m};
 }
 function confirmModal(title,text,okLabel,onOk){
-  const md=modal([h('h2',null,title),h('div',null,text),h('div',{class:'foot'},
+  const md=modal([h('h2',null,title),h('div',{style:'white-space:pre-wrap'},text),h('div',{class:'foot'},
     h('button',{class:'btn',onclick:()=>md.close()},'Cancel'),
     h('button',{class:'btn primary',onclick:()=>{md.close();onOk();}},okLabel||'OK'))]);
 }
@@ -1412,7 +1482,7 @@ async function renderClient(){
   const col=(...k)=>h('div',{class:'pcol'},...k);
   const tab=S.clientTab||'company';
   v.append(h('div',{class:'tabs'},
-    [['company','🏢 Company Information'],['services','📦 Services'],['cases','💼 Cases']].map(([k,l])=>h('button',{class:'tab'+(tab===k?' on':''),onclick:()=>{ S.clientTab=k; closePop(); renderClient(); }},l))));
+    [['company','🏢 Company',' Information'],['services','📦 Services'],['cases','💼 Cases']].map(([k,l,x])=>h('button',{class:'tab'+(tab===k?' on':''),onclick:()=>{ S.clientTab=k; closePop(); renderClient(); }},l,x?h('span',{class:'tab-long'},x):null))));
   if(tab==='cases'){ await renderCases(v); return; }
   if(tab==='services'){
     v.append(h('div',{class:'cp-services'},
@@ -1430,9 +1500,10 @@ async function renderClient(){
   // contacts
   const cell=(m,c_)=>{ let t=m[c_[0]]||''; if(/phone/i.test(c_[1])){ t=fmtPhone(t); if(t&&c_[2]&&m[c_[2]]) t+=' x'+m[c_[2]]; } return t; };
   let dragRow=null;
-  const relInner=(title,rows,cols,kind)=>[h('div',{class:'relsub'},title),
-    rows.length?h('div',{class:'tablewrap'},h('table',{class:'rel compact'},h('thead',null,h('tr',null,S.viewOnly?null:h('th',{class:'grip-th'}),h('th',null,'Name'),cols.flatMap(c_=>c_[2]?[h('th',null,c_[1]),h('th',null,'Ext.')]:[h('th',null,c_[1])]))),
-      h('tbody',null,rows.map(r=>{
+  // one table for Contacts + Accountants so every column lines up (3rd column = Type for contacts, Firm for accountants)
+  const NCOL=11+(S.viewOnly?0:1);
+  const relRows=(title,rows,cols,kind)=>[h('tr',{class:'relsec'},h('td',{colspan:String(NCOL)},title,h('span',{class:'cnt'},String(rows.length)))),
+    ...(rows.length?rows.map(r=>{
         const cvMap={}; r.column_values.forEach(x=>cvMap[x.id]=x); const bid=r.board&&r.board.id, bc=(S.relCols||{})[bid]||{};
         const fv=(id,o)=>fieldValue({boardId:bid,itemId:r.id,col:bc[id]||{id,type:(cvMap[id]||{}).type},cvMap,id,opts:Object.assign({compact:true},o||{})});
         const tr=h('tr',{'data-id':r.id});
@@ -1453,12 +1524,18 @@ async function renderClient(){
         tr.append(...
           cols.flatMap(c_=>c_[2] ? [h('td',null,fv(c_[0])),h('td',{class:'ext-td'},fv(c_[2],{ext:true}))] : [h('td',null,fv(c_[0]))]));
         return tr;
-      })))):h('div',{class:'muted',style:'padding:2px 14px 8px;font-size:15px'},'None linked')];
+      }):[h('tr',{class:'relnone'},h('td',{colspan:String(NCOL),class:'muted'},'None linked'))])];
+  const relHead=['Name','Title','Type / Firm','Status','Contact Preference','Primary Email','Secondary Email','Primary Phone','Ext.','Secondary Phone','Ext.'];
+  const relWidths=[12,10,11,8,10,12,11,9,4,10,3];
+  const relTable=h('div',{class:'tablewrap'},h('table',{class:'rel compact reltable'},
+    h('colgroup',null,S.viewOnly?null:h('col',{style:'width:24px'}),relWidths.map(w=>h('col',{style:`width:${w}%`}))),
+    h('thead',null,h('tr',null,S.viewOnly?null:h('th',{class:'grip-th'}),relHead.map((t,ix)=>h('th',{class:/Ext/.test(t)?'ext-td':''},t)))),
+    h('tbody',null,...relRows('Contacts',c.contacts,CFG.CONTACTS.cols,'contacts'),...relRows('Accountants',c.accts,CFG.ACCOUNTANTS.cols,'accts'))));
   v.append(h('div',{class:'cp-block'},h('div',{class:'card'},h('h3',null,h('span',null,'👤 Contacts'),
       S.viewOnly?null:h('span',{style:'margin-left:auto;display:flex;gap:6px'},
         h('button',{class:'btn small',onclick:()=>openNewContact('contact')},'+ Contact'),
         h('button',{class:'btn small',onclick:()=>openNewContact('accountant')},'+ Accountant'))),
-    relInner('Contacts',c.contacts,CFG.CONTACTS.cols,'contacts'), relInner('Accountants',c.accts,CFG.ACCOUNTANTS.cols,'accts'), h('div',{style:'height:6px'}))));
+    relTable, h('div',{style:'height:6px'}))));
 }
 
 
@@ -1761,21 +1838,31 @@ async function renderSnapshot(){
 }
 function fmtPhone(t){ const d=String(t||'').replace(/\D/g,''); return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:(d.length===11&&d[0]==='1'?`(${d.slice(1,4)}) ${d.slice(4,7)}-${d.slice(7)}`:(t||'')); }
 
+function fileTarget(){ const pid=S.sub&&S.sub.parent_item&&S.sub.parent_item.id;
+  return (pid && CFG.MODE!=='project' && String(pid)!==String(S.itemId)) ? {boardId:CFG.PROJECTS_BOARD,itemId:pid,columnId:CFG.PROJ_FILES,parent:true} : {boardId:S.boardId,itemId:S.itemId,columnId:CFG.SUB_FILES,parent:false}; }
 async function renderFiles(){
   const c=$('#filesCard'); if(!c) return; c.innerHTML='';
+  const T=fileTarget();
   c.append(cardHead('📎 Files', h('button',{class:'iconbtn',title:'Refresh',onclick:renderFiles},'↻'), S.viewOnly?null:h('button',{class:'btn small primary',onclick:uploadFile},'⬆ Upload')));
   const body=h('div',{class:'pad'},h('span',{class:'muted'},'Loading…')); c.append(body);
-  if(!S.viewOnly) makeDropZone(c);
+  if(!S.viewOnly){ makeDropZone(c); c.append(h('div',{class:'droparea',role:'button',tabindex:'0',title:'Click to upload, or drag files here',onclick:uploadFile,onkeydown:e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); uploadFile(); } }},h('span',{class:'di'},'⬆'),h('span',{class:'dt-desk'},'Drag & drop files here or ',h('u',null,'browse')),h('span',{class:'dt-touch'},'Tap to upload files'))); }
   try{
-    const d=await api(`query($i:[ID!],$c:[String!]){ items(ids:$i){ assets(column_ids:$c){ id name file_extension created_at } } }`,{i:[String(S.itemId)],c:[CFG.SUB_FILES]});
-    const files=((d.items||[])[0]||{}).assets||[]; body.innerHTML='';
-    if(!files.length){ body.append(h('span',{class:'muted'},S.viewOnly?'No files yet.':'No files yet. Drag files here or use ⬆ Upload.')); return; }
-    files.sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
-    for(const f of files) body.append(h('div',{class:'file'},h('a',{class:'link',title:'Preview / download',onclick:()=>openFile(f.id)},fileIcon(f.file_extension)+' '+f.name),h('span',{class:'muted',style:'font-size:13.5px;margin-left:auto'},f.created_at?fmtDate(String(f.created_at).slice(0,10)):'')));
+    const q=`query($i:[ID!],$c:[String!]){ items(ids:$i){ id assets(column_ids:$c){ id name file_extension created_at } } }`;
+    const main=await api(q,{i:[String(T.itemId)],c:[T.columnId]});
+    const files=(((main.items||[])[0]||{}).assets||[]).map(f=>({...f,_t:T}));
+    let older=[];   // files uploaded to the subitem before uploads moved to the project
+    if(T.parent){ try{ const d=await api(q,{i:[String(S.itemId)],c:[CFG.SUB_FILES]}); older=(((d.items||[])[0]||{}).assets||[]).map(f=>({...f,_t:{boardId:S.boardId,itemId:S.itemId,columnId:CFG.SUB_FILES}})); }catch(e){} }
+    body.innerHTML='';
+    if(T.parent) body.append(h('div',{class:'muted',style:'font-size:13.5px;margin-bottom:4px'},'Saved to the project: ',h('a',{class:'link',onclick:()=>openItem(T.itemId)},S.sub.parent_item.name||'Project')));
+    const row=f=>h('div',{class:'file'},h('a',{class:'link',title:'Preview / download',onclick:()=>openFile(f)},fileIcon(f.file_extension)+' '+f.name),h('span',{class:'muted',style:'font-size:13.5px;margin-left:auto'},f.created_at?fmtDate(String(f.created_at).slice(0,10)):''));
+    const sortD=a=>a.sort((x,y)=>String(y.created_at).localeCompare(String(x.created_at)));
+    if(!files.length) body.append(h('span',{class:'muted'},'No files yet.'));
+    for(const f of sortD(files)) body.append(row(f));
+    if(older.length){ body.append(h('div',{class:'muted',style:'font-size:13.5px;margin:8px 0 2px;font-weight:600'},'On this task')); for(const f of sortD(older)) body.append(row(f)); }
   }catch(e){ body.innerHTML=''; body.append(h('span',{class:'muted'},'Could not load files: '+e.message)); }
 }
 function fileIcon(ext){ ext=String(ext||'').toLowerCase().replace('.',''); return /pdf/.test(ext)?'📕':/xls|csv/.test(ext)?'📗':/doc/.test(ext)?'📘':/png|jpe?g|gif|webp/.test(ext)?'🖼️':'📄'; }
-function openFile(assetId){ try{ monday.execute('openFilesDialog',{boardId:Number(S.boardId),itemId:Number(S.itemId),columnId:CFG.SUB_FILES,assetId:Number(assetId)}); }catch(e){ banner('Could not open file: '+e.message); } }
+function openFile(f){ const t=f._t||fileTarget(); try{ monday.execute('openFilesDialog',{boardId:Number(t.boardId),itemId:Number(t.itemId),columnId:t.columnId,assetId:Number(f.id)}); }catch(e){ banner('Could not open file: '+e.message); } }
 /* Drag & drop upload (experimental): the SDK turns a query that carries a File into a multipart upload */
 function makeDropZone(card){
   if(card._dz) return; card._dz=true; card.classList.add('dropzone');
@@ -1788,11 +1875,11 @@ function makeDropZone(card){
 }
 async function uploadDropped(files){
   const c=$('#filesCard'); const st=h('div',{class:'upl'},`Uploading ${files.length} file${files.length>1?'s':''}…`); c&&c.append(st);
-  let ok=0; const fails=[];
+  let ok=0; const fails=[]; const T=fileTarget();
   for(const f of files){
     st.textContent=`Uploading ${f.name} (${ok+fails.length+1} of ${files.length})…`;
     try{
-      const res=await monday.api(`mutation($file: File!){ add_file_to_column(item_id: ${Number(S.itemId)}, column_id: "${CFG.SUB_FILES}", file: $file){ id } }`,{variables:{file:f}});
+      const res=await monday.api(`mutation($file: File!){ add_file_to_column(item_id: ${Number(T.itemId)}, column_id: "${T.columnId}", file: $file){ id } }`,{variables:{file:f}});
       if(res&&res.errors&&res.errors.length) throw new Error(apiErr(res));
       if(!(res&&res.data&&res.data.add_file_to_column)) throw new Error('No file id returned');
       ok++;
@@ -1804,7 +1891,7 @@ async function uploadDropped(files){
   renderFiles();
 }
 async function uploadFile(){
-  try{ await monday.execute('triggerFilesUpload',{boardId:Number(S.boardId),itemId:Number(S.itemId),columnId:CFG.SUB_FILES}); }
+  try{ const T=fileTarget(); await monday.execute('triggerFilesUpload',{boardId:Number(T.boardId),itemId:Number(T.itemId),columnId:T.columnId}); }
   catch(e){ banner('Upload failed: '+friendlyWriteError(e)); }
   setTimeout(renderFiles,1500);
 }
@@ -1865,6 +1952,16 @@ function reactionBar(u){
   };
   paint(); return bar;
 }
+// you can delete your own updates; admins can try any (monday decides, and we show its answer if it says no)
+function canDeleteUpdate(u){ if(S.viewOnly) return false; const me=S.me&&String(S.me.id); return !!(u.creator&&String(u.creator.id)===me) || !!S.isAdmin; }
+function deleteUpdate(u,isReply,list,itemId){
+  const what=isReply?'reply':'update';
+  const preview=String(u.text_body||'').slice(0,120)+(String(u.text_body||'').length>120?'…':'');
+  confirmModal(`Delete this ${what}?`, `"${preview}"\n\nThis removes it from monday${isReply?'':' along with its replies'}. It can't be undone here.`, 'Delete', async()=>{
+    try{ await api(`mutation($id:ID!){ delete_update(id:$id){ id } }`,{id:String(u.id)}); notice(`${what[0].toUpperCase()+what.slice(1)} deleted`); await loadUpdatesInto(list,itemId); }
+    catch(e){ banner(`${what[0].toUpperCase()+what.slice(1)} not deleted: `+friendlyWriteError(e)); }
+  });
+}
 async function loadUpdatesInto(list,itemId){
   itemId=itemId||S.itemId;
   list.innerHTML=''; list.append(h('div',{class:'muted pad'},'Loading…'));
@@ -1874,7 +1971,8 @@ async function loadUpdatesInto(list,itemId){
     const ups=((d.items||[])[0]||{}).updates||[]; list.innerHTML='';
     if(!ups.length){ list.append(h('div',{class:'muted pad'},'No updates yet.')); return; }
     const one=(u,isReply)=>h('div',{class:'upd'+(isReply?' reply':'')},
-      h('div',{class:'upd-head'}, u.creator?personChip(String(u.creator.id),u.creator.name):h('span',null,'Automation'), h('span',{class:'muted',style:'font-size:13.5px',title:new Date(u.created_at).toLocaleString()},relTime(u.created_at))),
+      h('div',{class:'upd-head'}, u.creator?personChip(String(u.creator.id),u.creator.name):h('span',null,'Automation'), h('span',{class:'muted',style:'font-size:13.5px',title:new Date(u.created_at).toLocaleString()},relTime(u.created_at)),
+        canDeleteUpdate(u)?h('button',{class:'iconbtn upd-del',title:isReply?'Delete reply':'Delete update',onclick:()=>deleteUpdate(u,isReply,list,itemId)},'🗑'):null),
       h('div',{class:'upd-body'},u.text_body||''), reactionBar(u));
     for(const u of ups){
       const box=one(u,false);
