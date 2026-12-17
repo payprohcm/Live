@@ -315,6 +315,64 @@ table.rel tr:hover td.grip-td .grip{visibility:visible}
 table.rel tr.dragging{opacity:.45}
 table.rel tr.drop-before td{box-shadow:inset 0 2px 0 var(--primary)}
 table.rel tr.drop-after td{box-shadow:inset 0 -2px 0 var(--primary)}
+/* Cases tab */
+.cases-card{padding:14px 16px}
+.cases-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.cstats{display:flex;gap:10px}
+.cstat{border:1px solid var(--line);border-radius:8px;padding:6px 14px;min-width:96px;cursor:pointer;background:var(--card)}
+.cstat:hover{background:var(--hover)}
+.cstat .n{font-size:22px;font-weight:600;line-height:1.2}
+.cstat .l{font-size:13.5px;color:var(--muted)}
+.cstat.bad .n{color:var(--danger)}
+.cstat.zero .n{color:var(--muted)}
+.cases-filters{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.csearch{margin-left:auto;width:240px;padding:5px 10px;border:1px solid var(--line2);border-radius:6px;font-size:15px;background:var(--card);color:var(--text)}
+.bpills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.bpill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);background:var(--card);color:var(--text);border-radius:14px;padding:2px 10px;font-size:14.5px}
+.bpill:hover{background:var(--hover)}
+.bpill.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.bpill .dot{width:9px;height:9px;border-radius:50%;background:var(--tc)}
+.bpill .cnt{font-size:13px;opacity:.7}
+.bchip{display:inline-block;white-space:nowrap;border-radius:10px;padding:0 8px;font-size:14px;line-height:20px;background:color-mix(in srgb,var(--tc) 16%,transparent);border:1px solid color-mix(in srgb,var(--tc) 55%,transparent)}
+table.rel.cases{font-size:15px}
+table.rel.cases td{vertical-align:middle;white-space:nowrap}
+table.rel.cases td.cname{white-space:normal;min-width:170px;font-weight:500}
+table.rel.cases th.num,table.rel.cases td.num{text-align:right}
+table.rel.cases td.cstatus{min-width:104px}
+table.rel.cases td.cstatus .val{padding:0}
+table.rel.cases td.cstatus .status{width:100%;text-align:center}
+table.rel.cases tr.crow{cursor:pointer}
+table.rel.cases tr.crow:hover td{background:var(--hover)}
+table.rel.cases tr.crow.open td{background:var(--chip);border-bottom-color:transparent}
+table.rel.cases tr.closed td.cname a{color:var(--muted)}
+table.rel.cases td.caret{color:var(--muted);width:22px;padding-right:0}
+table.rel.cases td.overdue{color:var(--danger);font-weight:600}
+table.rel.cases tr.cexp td{background:var(--chip);padding:4px 10px 12px}
+.cdetails{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(180px,.6fr);gap:12px}
+.cdet{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;white-space:normal;display:flex;flex-direction:column}
+.cdet>.val.longtext{flex:1}
+.cdet label{display:block;font-size:13.5px;color:var(--muted);margin-bottom:4px}
+table.rel.cases th,table.rel.cases td{padding:6px 8px}
+.cdet .val{min-height:0}
+.cdet .val.longtext{min-height:44px}
+.nc-top{display:flex;gap:12px}
+.nc-top .row:first-child{width:260px}
+.nc-top select,.nc-top input,.nc-form select,.nc-form input:not([type=checkbox]),.nc-form textarea{width:100%;padding:6px 8px;border:1px solid var(--line2);border-radius:6px;font-size:15px;background:var(--card);color:var(--text);font-family:inherit}
+.nc-form{max-height:60vh;overflow:auto;margin-top:4px}
+.nc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px}
+.nc-form .f label{display:block;font-size:14px;color:var(--muted);margin-bottom:3px}
+.nc-longs{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:10px}
+.nc-date{cursor:pointer}
+.bsel{padding:4px 8px;border:1px solid var(--line2);border-radius:6px;font-size:15px;background:var(--card);color:var(--text);width:280px;flex:0 0 auto}
+.cases-filters .seg{flex-shrink:0}
+table.rel.cases tr.csec td{padding:14px 4px 6px;border-bottom:2px solid var(--line2);background:var(--card)}
+table.rel.cases tr:first-child.csec td{padding-top:4px}
+.csec-t{font-size:17px;font-weight:600;margin-right:8px}
+.csec .cnt{font-size:13.5px;color:var(--muted);background:var(--hover);border-radius:9px;padding:0 7px}
+tr.csec.open .csec-t{color:var(--primary)}
+tr.csec.closed .csec-t{color:#00a35c}
+tr.csec.bad .csec-t{color:var(--danger)}
+table.rel.cases tr.cnone td{padding:8px 4px}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
@@ -1310,7 +1368,8 @@ async function renderClient(){
   const col=(...k)=>h('div',{class:'pcol'},...k);
   const tab=S.clientTab||'company';
   v.append(h('div',{class:'tabs'},
-    [['company','🏢 Company Information'],['services','📦 Services']].map(([k,l])=>h('button',{class:'tab'+(tab===k?' on':''),onclick:()=>{ S.clientTab=k; closePop(); renderClient(); }},l))));
+    [['company','🏢 Company Information'],['services','📦 Services'],['cases','💼 Cases']].map(([k,l])=>h('button',{class:'tab'+(tab===k?' on':''),onclick:()=>{ S.clientTab=k; closePop(); renderClient(); }},l))));
+  if(tab==='cases'){ await renderCases(v); return; }
   if(tab==='services'){
     v.append(h('div',{class:'cp-services'},
       panel(byTitle('Payroll & HR')), panel(byTitle('Time & Labor')),
@@ -1356,6 +1415,172 @@ async function renderClient(){
         h('button',{class:'btn small',onclick:()=>openNewContact('contact')},'+ Contact'),
         h('button',{class:'btn small',onclick:()=>openNewContact('accountant')},'+ Accountant'))),
     relInner('Contacts',c.contacts,CFG.CONTACTS.cols,'contacts'), relInner('Accountants',c.accts,CFG.ACCOUNTANTS.cols,'accts'), h('div',{style:'height:6px'}))));
+}
+
+
+/* ================= CLIENT CASES TAB ================= */
+// Each case board: rel = the back-link column on Clients; boards without one are searched by their Company ID text column.
+const CASE_BOARDS = [
+  {board:18444101210, name:'Service Activity',      rel:'board_relation_mma1ybf'},
+  {board:18443946029, name:'Stop Payment Requests', rel:'board_relation_mma1nfpb'},
+  {board:18443946006, name:'ACH Reversals',         rel:'board_relation_mma1whh8'},
+  {board:18443946032, name:'Expedited Processing',  rel:'board_relation_mma1xt0q'},
+  {board:18443946033, name:'Professional Services', rel:'board_relation_mma1453k'},
+  {board:6576057442,  name:'Termination Requests',  rel:'board_relation_mm7d5zff'},
+  {board:6577119748,  name:'Tax Cases',             rel:'board_relation_mm7daymn'},
+  {board:6577119593,  name:'Tax Notices',           rel:'board_relation_mm7e9jb0'},
+  {board:6576057368,  name:'New State Tax Set Ups', text:'text72'}
+];
+const CASE_CLOSED = /^\s*(closed|done|cancell?ed)\s*$/i;   // Britta: closed = Done / Canceled (and Closed); everything else is open
+// shared fields, found on each board by column title (so new case boards work without code changes)
+const CASE_FIELDS = {
+  status:   {titles:['status'], types:['status']},
+  priority: {titles:['priority'], types:['status']},
+  type:     {titles:['case type','type','request type','expedite type','reason'], types:['status','dropdown']},
+  owner:    {titles:['owner'], types:['people']},
+  created:  {titles:['date created','date received','date of request'], types:['creation_log','date']},
+  due:      {titles:['due date'], types:['date']},
+  closed:   {titles:['date closed'], types:['date']},
+  updated:  {titles:['last updated'], types:['last_updated']},
+  notes:    {titles:['description/notes'], types:['long_text','text']},
+  resolution:{titles:['resolution'], types:['long_text']},
+  contacts: {titles:['contacts'], types:['board_relation','mirror']}
+};
+const caseTitle = t => String(t||'').replace(/[*()]/g,'').replace(/auto filled/i,'').trim().toLowerCase();
+function mapCaseCols(cols){
+  const m={};
+  for(const [k,def] of Object.entries(CASE_FIELDS)){
+    for(const t of def.titles){ const c=cols.find(c=>def.types.includes(c.type) && caseTitle(c.title)===t); if(c){ m[k]=c; break; } }
+    if(!m[k] && k==='created') m[k]=cols.find(c=>c.type==='creation_log');
+  }
+  return m;
+}
+const BOARD_COLORS=['#579bfc','#00c875','#fdab3d','#a25ddc','#e2445c','#037f4c','#ff7575','#66ccff','#bb3354','#9aadbd'];
+const boardColor = b => BOARD_COLORS[Math.max(0,CASE_BOARDS.findIndex(x=>String(x.board)===String(b)))%BOARD_COLORS.length];
+async function loadCases(){
+  const c=S.client;
+  // 1) linked ids from the Clients back-link columns
+  const relIds=CASE_BOARDS.filter(b=>b.rel).map(b=>b.rel);
+  const d=await api(`query($i:[ID!],$c:[String!]){ items(ids:$i){ column_values(ids:$c){ id ... on BoardRelationValue { linked_item_ids } } } }`,{i:[String(c.id)],c:relIds});
+  const ids=new Set(); for(const cv of (((d.items||[])[0]||{}).column_values||[])) (cv.linked_item_ids||[]).forEach(x=>ids.add(String(x)));
+  // 2) boards with no back-link: match the Company ID text column to the client code (item name)
+  for(const b of CASE_BOARDS.filter(b=>b.text)){
+    try{ const r=await api(`query($b:ID!,$c:String!,$v:[String]!){ items_page_by_column_values(board_id:$b, limit:100, columns:[{column_id:$c, column_values:$v}]){ items{ id } } }`,{b:String(b.board),c:b.text,v:[String(c.name)]});
+      ((r.items_page_by_column_values||{}).items||[]).forEach(x=>ids.add(String(x.id))); }catch(e){ console.warn('cases text search',b.name,e); }
+  }
+  // 3) column maps for each board (cached)
+  S.caseCols=S.caseCols||{};
+  const need=CASE_BOARDS.map(b=>String(b.board)).filter(b=>!S.caseCols[b]);
+  if(need.length){ const r=await api(`query($b:[ID!]){ boards(ids:$b){ id name columns{ id title type settings_str } } }`,{b:need});
+    for(const bd of r.boards||[]){ const cols=bd.columns.map(x=>({...x,...parseSettings(x)})); const byId={}; cols.forEach(x=>byId[x.id]=x); S.caseCols[bd.id]={name:bd.name,map:mapCaseCols(cols),byId}; } }
+  // 4) the case items themselves (100 per call)
+  const all=[...ids], out=[];
+  const colIds=[...new Set(Object.values(S.caseCols).flatMap(b=>Object.values(b.map).filter(Boolean).map(x=>x.id)))];
+  for(let i=0;i<all.length;i+=100){
+    const r=await api(`query($i:[ID!],$c:[String!]){ items(ids:$i){ id name created_at updated_at state board{ id name } column_values(ids:$c){ id type text value ... on MirrorValue { display_value } ... on BoardRelationValue { linked_items { id name } } } } }`,{i:all.slice(i,i+100),c:colIds});
+    for(const it of r.items||[]){ if(it.state && it.state!=='active') continue; const bc=S.caseCols[it.board.id]; if(!bc) continue;
+      const cvMap={}; for(const cv of it.column_values){ if(!cv.text&&cv.display_value) cv.text=cv.display_value; cvMap[cv.id]=cv; }
+      out.push(caseRow(it,bc,cvMap)); }
+  }
+  out.sort((a,b)=>String(b.createdISO).localeCompare(String(a.createdISO)));
+  S.cases=out; S.casesFor=c.id;
+}
+function caseRow(it,bc,cvMap){
+  const M=bc.map, t=k=>M[k]?((cvMap[M[k].id]||{}).text||''):'';
+  const dateOf=k=>{ if(!M[k]) return ''; const cv=cvMap[M[k].id]||{}; const v=cvParse(cv); if(v&&v.date) return v.date; if(v&&v.created_at) return v.created_at.slice(0,10); return (cv.text||'').slice(0,10); };
+  const created=dateOf('created')||String(it.created_at||'').slice(0,10);
+  const closedD=dateOf('closed'), status=t('status');
+  const isClosed=CASE_CLOSED.test(status);
+  const day=s=>{ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); };
+  const today=new Date(); today.setHours(0,0,0,0);
+  const end=isClosed&&closedD?day(closedD):today;
+  const days=created?Math.max(0,Math.round((end-day(created))/86400000)):'';
+  const due=dateOf('due');
+  return {id:it.id,name:it.name,board:String(it.board.id),boardName:bc.name,cvMap,M,status,isClosed,created,createdISO:created,closedD,due,days,
+    overdue:!isClosed && due && day(due)<today, type:t('type'), notes:M.notes?longText(cvMap[M.notes.id]):'', resolution:M.resolution?longText(cvMap[M.resolution.id]):'',
+    updated:it.updated_at};
+}
+async function renderCases(v){
+  const c=S.client;
+  if(S.casesFor!==c.id){ const ld=h('div',{class:'muted',style:'padding:20px'},'Loading cases…'); v.append(ld);
+    try{ await loadCases(); }catch(e){ ld.textContent='Could not load cases: '+e.message; return; }
+    if(S.view!=='client'||S.clientTab!=='cases') return; ld.remove(); }
+  const F=S.caseFilter=S.caseFilter||{state:'all',board:'',q:''};
+  const all=S.cases||[];
+  const yr=String(new Date().getFullYear());
+  const nOpen=all.filter(x=>!x.isClosed).length, nOver=all.filter(x=>x.overdue).length, nClosedYr=all.filter(x=>x.isClosed&&(x.closedD||x.created).startsWith(yr)).length;
+  const stat=(n,l,cls,onclick)=>h('div',{class:'cstat'+(cls?' '+cls:''),onclick},h('div',{class:'n'},String(n)),h('div',{class:'l'},l));
+  const wrap=h('div',{class:'card cases-card'});
+  const head=h('div',{class:'cases-head'},
+    h('div',{class:'cstats'},
+      stat(nOpen,'Open',nOpen?'':'zero',()=>{F.state='open';draw();}),
+      stat(nOver,'Overdue',nOver?'bad':'zero',()=>{F.state='overdue';draw();}),
+      stat(nClosedYr,'Closed in '+yr,'',()=>{F.state='closed';draw();}),
+      stat(all.length,'All cases','',()=>{F.state='all';draw();})),
+    h('div',{style:'margin-left:auto;display:flex;gap:8px;align-items:center'},
+      h('button',{class:'btn small',onclick:()=>{ S.casesFor=null; renderClient(); }},'↻ Refresh'),
+      h('button',{class:'btn small primary',title:'Coming soon',style:'cursor:default',onclick:e=>e.preventDefault()},'+ New Case'),
+      h('span',{class:'muted',style:'font-size:14px'},'(coming soon)')));
+  const seg=h('div',{class:'seg',style:'margin-left:0'}), bsel=h('select',{class:'bsel'}), body=h('div',{class:'tablewrap'});
+  bsel.addEventListener('change',()=>{F.board=bsel.value;draw();});
+  const search=h('input',{class:'csearch',placeholder:'Search cases…',value:F.q});
+  search.addEventListener('input',()=>{F.q=search.value;draw();});
+  wrap.append(head,h('div',{class:'cases-filters'},seg,bsel,search),body);
+  v.append(wrap);
+  function draw(){
+    const q=F.q.trim().toLowerCase();
+    const byState=x=>F.state==='all'||(F.state==='open'&&!x.isClosed)||(F.state==='closed'&&x.isClosed)||(F.state==='overdue'&&x.overdue);
+    const byQ=x=>!q||[x.name,x.boardName,x.status,x.type,x.notes,x.resolution].join(' ').toLowerCase().includes(q);
+    const base=all.filter(x=>byQ(x));
+    seg.innerHTML='';
+    [['all','All',base.length],['open','Open',base.filter(x=>!x.isClosed).length],['closed','Closed',base.filter(x=>x.isClosed).length]].concat(F.state==='overdue'?[['overdue','Overdue',base.filter(x=>x.overdue).length]]:[])
+      .forEach(([k,l,n])=>seg.append(h('button',{class:F.state===k?'on':'',onclick:()=>{F.state=k;draw();}},l,h('span',{class:'cnt'},String(n)))));
+    const st=base.filter(byState);
+    const counts={}; st.forEach(x=>counts[x.board]=(counts[x.board]||0)+1);
+    bsel.innerHTML='';
+    bsel.append(h('option',{value:''},`All boards (${st.length})`));
+    CASE_BOARDS.forEach(b=>bsel.append(h('option',{value:String(b.board),selected:String(F.board)===String(b.board)},`${(S.caseCols[b.board]||{}).name||b.name} (${counts[b.board]||0})`)));
+    bsel.value=String(F.board||'');
+    const rows=st.filter(x=>!F.board||x.board===String(F.board));
+    body.innerHTML='';
+    if(!rows.length){ body.append(h('div',{class:'muted',style:'padding:14px 4px'},all.length?'No cases match these filters.':'No cases linked to this client yet.')); return; }
+    const tb=h('tbody');
+    // only show columns that have something in them for the rows on screen (no empty columns)
+    const showType=rows.some(x=>x.type), showClosed=F.state!=='open'&&F.state!=='overdue'&&rows.some(x=>x.closedD), showBoard=!F.board;
+    const ncol=8+(showType?1:0)+(showClosed?1:0)+(showBoard?1:0);
+    body.append(h('table',{class:'rel cases'},h('thead',null,h('tr',null,h('th',{style:'width:22px'}),h('th',null,'Case'),showBoard?h('th',null,'Board'):null,showType?h('th',null,'Type'):null,h('th',null,'Status'),h('th',null,'Priority'),h('th',null,'Owner'),h('th',null,'Created'),h('th',null,'Due'),h('th',{class:'num'},'Days Open'),showClosed?h('th',null,'Closed'):null)),tb));
+    // sections: Open then Closed (or just the one being filtered)
+    const secs = F.state==='overdue' ? [['Overdue',rows,'bad']] : [['Open',rows.filter(x=>!x.isClosed),'open'],['Closed',rows.filter(x=>x.isClosed),'closed']];
+    const shown = secs.filter(([l])=>F.state==='all'||F.state==='overdue'||(F.state==='open'&&l==='Open')||(F.state==='closed'&&l==='Closed'));
+    for(const [label,list,cls] of shown){
+      tb.append(h('tr',{class:'csec '+cls},h('td',{colspan:String(ncol)},h('span',{class:'csec-t'},label),h('span',{class:'cnt'},String(list.length)))));
+      if(!list.length){ tb.append(h('tr',{class:'cnone'},h('td',{colspan:String(ncol),class:'muted'},`No ${label.toLowerCase()} cases`))); continue; }
+    for(const x of list){
+      const fv=(k)=>{ if(!x.M[k]) return h('span',{class:'muted'},'—'); const id=x.M[k].id; const col=S.caseCols[x.board].byId[id];
+        return fieldValue({boardId:x.board,itemId:x.id,col,cvMap:x.cvMap,id,opts:{compact:true}}); };
+      const open=S.caseOpen===x.id;
+      const tr=h('tr',{class:'crow'+(open?' open':'')+(x.isClosed?' closed':'')},
+        h('td',{class:'caret'},open?'▾':'▸'),
+        h('td',{class:'cname'},h('a',{onclick:e=>{e.stopPropagation();openItem(x.id);},title:'Open item'},x.name)),
+        showBoard?h('td',null,h('span',{class:'bchip',style:`--tc:${boardColor(x.board)}`},x.boardName)):null,
+        showType?h('td',null,x.type?h('span',{class:'chip'},x.type):h('span',{class:'muted'},'—')):null,
+        h('td',{class:'cstatus'},fv('status')), h('td',{class:'cstatus'},fv('priority')), h('td',null,fv('owner')),
+        h('td',null,fmtDate(x.created)), h('td',{class:x.overdue?'overdue':''},x.due?fmtDate(x.due):h('span',{class:'muted'},'—')),
+        h('td',{class:'num'},String(x.days)), showClosed?h('td',null,x.closedD?fmtDate(x.closedD):h('span',{class:'muted'},'—')):null);
+      tr.addEventListener('click',e=>{ if(e.target.closest('.val:not(.ro),a,.pop')) return; S.caseOpen=open?null:x.id; draw(); });
+      tb.append(tr);
+      if(open){
+        const box=(label,k)=>h('div',{class:'cdet'},h('label',null,label), x.M[k]?fieldValue({boardId:x.board,itemId:x.id,col:S.caseCols[x.board].byId[x.M[k].id],cvMap:x.cvMap,id:x.M[k].id,opts:{left:true}}):h('div',{class:'muted'},'Not on this board'));
+        tb.append(h('tr',{class:'cexp'},h('td'),h('td',{colspan:String(ncol-1)},
+          h('div',{class:'cdetails'},box('Description/Notes','notes'),box('Resolution','resolution'),
+            h('div',{class:'cdet narrow'},h('label',null,'Contacts'),x.M.contacts?fieldValue({boardId:x.board,itemId:x.id,col:{type:x.M.contacts.type},cvMap:x.cvMap,id:x.M.contacts.id,opts:{left:true,ro:true}}):h('div',{class:'muted'},'—'),
+              h('label',{style:'margin-top:8px'},'Last updated'),h('div',null,x.updated?relTime(x.updated):'—'),
+              h('a',{class:'link',style:'margin-top:8px;display:inline-block',onclick:()=>openItem(x.id)},'Open full case ↗'))))));
+      }
+    }
+    }
+  }
+  draw();
 }
 
 /* ================= PROJECT INFO (parent item) ================= */
