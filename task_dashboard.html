@@ -712,6 +712,7 @@ async function boot(){
     catch(e){ console.warn('me query failed',e); S.me = {id:String(u.id||''), name:''}; banner('Limited mode: the app is missing the me:read scope, so check marks won\'t record who checked them. Reinstall the app to approve new scopes.'); }
     S.isAdmin = !!u.isAdmin || CFG.ADMIN_IDS.includes(String(S.me.id));
     S.viewOnly = !!u.isViewOnly || !!u.isGuest;
+    CFG.MODE=detectMode();
     await Promise.all([loadUsers().catch(e=>console.warn(e)), CFG.MODE==='project'?null:loadTemplates()]);
     if(S.me && !S.me.name && S.usersById[String(S.me.id)]) S.me.name = S.usersById[String(S.me.id)].name;
     await loadItem();
@@ -719,7 +720,9 @@ async function boot(){
 }
 function applyTheme(t){ document.body.classList.toggle('dark', t==='dark'||t==='black'); }
 
+function detectMode(){ if(window.TD_MODE==='project') return 'project'; const b=String((S.ctx||{}).boardId||''); return b===String(CFG.PROJECTS_BOARD)?'project':'subitem'; }
 async function loadItem(){
+  CFG.MODE=detectMode();
   if(CFG.MODE==='project') return loadProjectItem();
   S.itemId = S.ctx.itemId; S.clientLoaded=false; S.client=null; S.clientId=null;
   if(!S.itemId){ $('#loading').textContent='Open this view from a subitem.'; return; }
@@ -1423,9 +1426,9 @@ function pickAssoc(anchor,c,paint){
 }
 /* Generic connect-column editor (Project Info links): pick one item on the linked board, or clear */
 function linkField(boardId,itemId,colId,cvMap,L,onSaved){
-  const box=h('div',{class:'val left'+(S.viewOnly?' ro':''),style:'gap:6px;flex-wrap:wrap'});
+  const box=h('div',{class:'val left'+(S.viewOnly?' ro':''),style:'gap:6px;flex-wrap:nowrap;overflow:hidden'});
   const paint=()=>{ box.innerHTML=''; const li=(cvMap[colId]||{}).linked_items||[];
-    li.forEach(x=>box.append(h('span',{class:'chip assoc'},h('a',{class:'link',onclick:e=>{e.stopPropagation();openItem(x.id);}},x.name),
+    li.forEach(x=>box.append(h('span',{class:'chip assoc',style:'min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'},h('a',{class:'link',onclick:e=>{e.stopPropagation();openItem(x.id);}},x.name),
       S.viewOnly?null:h('button',{class:'tag-x',title:'Remove link',onclick:e=>{e.stopPropagation();save([]);}},'×'))));
     if(!S.viewOnly){ const b=h('button',{class:'btn small',style:'margin-left:auto',onclick:e=>{e.stopPropagation();pick(b);}},li.length?'Change':'+ Link'); box.append(b); }
     else if(!li.length) box.append(h('span',{class:'muted'},'—'));
