@@ -523,7 +523,27 @@ table.rel.contacts td{border-bottom:1px solid var(--line2)}
 .qframe{width:100%;border:0;display:block;min-height:900px;background:transparent}
 #v_quote{padding-top:12px}
 @media(max-width:1100px){.ogrid,.igrid3,.igrid3.b{grid-template-columns:1fr 1fr}}
-@media(max-width:760px){.ogrid,.ogrid2,.igrid3,.igrid3.b,.igrid2,.docs{grid-template-columns:1fr}.fields.rows .f{grid-template-columns:1fr}}
+@media(max-width:1100px){.ogrid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+  .ogrid,.ogrid2,.igrid3,.igrid3.b,.igrid2,.docs{grid-template-columns:minmax(0,1fr)}
+  #top{padding:10px 10px 0}.view{padding:10px 10px 40px}
+  .opp-head{gap:8px}.opp-head h2{font-size:18px;flex:1 1 auto}
+  .opp-head .tabs{order:3;flex:1 1 100%;margin:0;flex-wrap:nowrap}.opp-head .tab{flex:1;padding:8px 6px;font-size:15px;text-align:center}
+  .opp-head .savestate{display:none}
+  .fields.rows .f{grid-template-columns:118px minmax(0,1fr);gap:6px}
+  .fields.rows .f label{font-size:14px}
+  .stage-row{flex-wrap:wrap}
+  .chev{flex:1 1 100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .chev::-webkit-scrollbar{display:none}
+  .chev button{flex:0 0 auto;min-width:118px;padding:9px 18px}
+  .btn.wl{flex:1;padding:8px}
+  .card h3{font-size:16px;padding:9px 12px}
+  .pad{padding:10px 12px}
+  table.rel.ptasks td.tname{min-width:150px}
+  .val{min-height:36px}
+  .qframe{min-height:600px}
+  #v_quote{padding:8px 0 40px}
+}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
@@ -716,6 +736,25 @@ table.rel.contacts td{border-bottom:1px solid var(--line2)}
 
   .disclaimer { padding: 18px 28px 26px; font-size: 10.5px; color: var(--text-muted); text-align: center; line-height: 1.6; }
 
+  /* phones / narrow item views */
+  @media screen and (max-width: 700px) {
+    body { padding: 8px; }
+    .sheet { border-radius: 8px; }
+    .toolbar { flex-wrap: wrap; padding: 10px 12px; gap: 8px; }
+    .toolbar button { flex: 1 1 calc(50% - 8px); padding: 10px 8px; font-size: 13px; }
+    .quote-header { flex-direction: column; gap: 12px; padding: 18px 14px 14px; }
+    .quote-title { text-align: left; }
+    .info-grid, .params-bar, .discount-row { grid-template-columns: 1fr; gap: 12px; padding-left: 14px; padding-right: 14px; }
+    .section, .summary-panel { padding: 16px 14px; }
+    .discount-row { padding: 0; }
+    .cat-items { grid-template-columns: 1fr; }
+    .svc-row { flex-wrap: wrap; padding: 7px 0; font-size: 15px; }
+    .svc-row select { max-width: 100%; margin-left: 27px !important; font-size: 14px !important; padding: 5px 6px !important; }
+    .field-row input, .field-row select { font-size: 16px; padding: 9px 10px; }
+    table.lines { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; }
+    .summary-table { width: 100%; }
+    .disclaimer { padding: 14px; }
+  }
   .print-only { display: none; }
   @media print {
     .print-only { display: inline !important; }
@@ -2297,6 +2336,7 @@ function renderOverview(){
     h('div',{class:'ogrid'}, info, h('div',{class:'pcol'},h('div',{class:'card',id:'healthCard'}),links), h('div',{class:'card',id:'readyCard'})),
     h('div',{class:'ogrid2'}, h('div',{class:'card',id:'tasksCard'}), h('div',{class:'card',id:'updCard'})));
   paintHealth(); paintReady(); paintTasks(); renderUpdates('updCard',S.itemId);
+  const cur=$('.chev .cur'); if(cur&&cur.scrollIntoView&&window.innerWidth<=760) setTimeout(()=>{ const ch=$('.chev'); ch.scrollLeft=cur.offsetLeft-ch.offsetLeft-20; },0);
 }
 
 /* ---- Deal Health: simple rules, no AI credits ---- */
@@ -2484,6 +2524,7 @@ async function initQuote(fr){
     .toolbar{align-items:center;flex-wrap:wrap}.toolbar .qstat{margin-right:auto;color:#fff;font-size:13px;display:flex;gap:8px;align-items:center}
     .toolbar .qpill{padding:2px 10px;border-radius:12px;font-weight:700;font-size:12px;color:#fff}
     .toolbar .qsync{opacity:.75}.toolbar button:disabled{opacity:.6;cursor:wait}
+    @media screen and (max-width:700px){.toolbar .qstat{flex:1 1 100%;margin:0 0 2px;flex-wrap:wrap}select#repName{font-size:16px!important;padding:9px 10px!important}}
     select#repName{width:100%;padding:7px 9px;border:1px solid var(--border);border-radius:6px;font-size:13.5px;font-family:inherit;background:#fff}`;
   d.head.append(st);
   // Rep Name = the opportunity Owner (pick a different owner here to change it on the board)

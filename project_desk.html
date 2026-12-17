@@ -862,10 +862,13 @@ async function syncTimer(){
 }
 
 // mirrors the subitem formula: DAYS(IF(End="",TODAY(),End), Start)
+// Days Open formulas can come back with decimals: show whole days
+const DAYS_COLS=['formula_mm6hjcjr','formula_mm6gsbt4'];
+function roundDays(v){ const n=Number(String(v).replace(/[^0-9.\-]/g,'')); return v!==''&&v!=null&&isFinite(n)?String(Math.round(n)):(v||''); }
 function daysOpen(){
   const d=id=>{ const v=parseJSON((S.subCV[id]||{}).value,null); return v&&v.date?v.date:''; };
   const st=d(CFG.SUB.start), en=d(CFG.SUB.end);
-  if(!st) return (S.subCV[CFG.SUB.daysOpen]||{}).display_value||'';
+  if(!st) return roundDays((S.subCV[CFG.SUB.daysOpen]||{}).display_value||(S.subCV[CFG.SUB.daysOpen]||{}).text||'');
   const p=x=>{ const [y,m,dd]=x.split('-').map(Number); return Date.UTC(y,m-1,dd); };
   const t=new Date(); const today=Date.UTC(t.getFullYear(),t.getMonth(),t.getDate());
   return String(Math.round(((en?p(en):today)-p(st))/86400000));
@@ -1852,7 +1855,7 @@ async function loadProject(){
     S.projCols||loadColumns(PROJECT_BOARD,ids),
     api(`query($i:[ID!],$c:[String!],$s:[String!]){ items(ids:$i){ id name column_values(ids:$c){ ${frag} } subitems{ id name column_values(ids:$s){ ${frag} } } } }`,{i:[String(pid)],c:ids,s:subIds})]);
   S.projCols=cols; const it=d.items&&d.items[0]; if(!it) throw new Error('Parent project not found.');
-  const norm=cvs=>{ const m={}; for(const cv of cvs){ if(!cv.text && cv.display_value) cv.text=cv.display_value; if(cv.text==='null'||cv.text==='undefined'||cv.text==='NaN') cv.text=''; m[cv.id]=cv; } return m; };
+  const norm=cvs=>{ const m={}; for(const cv of cvs){ if(!cv.text && cv.display_value) cv.text=cv.display_value; if(cv.text==='null'||cv.text==='undefined'||cv.text==='NaN') cv.text=''; if(DAYS_COLS.includes(cv.id)&&cv.text) cv.text=roundDays(cv.text); m[cv.id]=cv; } return m; };
   const cvMap=norm(it.column_values); cvMap.name={id:'name',type:'name',text:it.name};
   S.project={id:it.id,name:it.name,cvMap,subs:(it.subitems||[]).map(x=>({id:x.id,name:x.name,cv:norm(x.column_values)}))};
   // mirrors that write through to their source item (e.g. Sales Notes -> Opportunity, New Annual Revenue -> Client)
