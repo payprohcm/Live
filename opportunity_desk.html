@@ -2406,26 +2406,37 @@ function paintHealth(){
     checks.map(x=>h('div',{class:'ck'},h('span',{class:x.ok?'ok':x.warn?'wn':'bad'},x.ok?'✔':x.warn?'!':'✖'),x.label))));
 }
 
-/* ---- Ready to Close: live checklist ---- */
+/* ---- Ready to Close: same rules as the Make scenario "Check Ready to Close Button - Opportunity Intake Gate" ----
+   Service Add-On: always ready. New Client (and Win-Back here): every field below filled + at least one Sales Task + all Sales Tasks Done. */
+const READY_FIELDS=[[C.ein,'Federal EIN'],[C.empType,'Employer Type'],[C.address,'Legal Address'],[C.phone,'Business Phone'],[C.naics,'NAICS Code'],
+  [C.size,'Company Size'],[C.states,'Work States'],[C.conv,'Conversion Type'],[C.why,'Why Looking Now'],[C.payFreq,'Pay Frequency'],[C.goLive,'Target Go-Live Pay Date'],
+  [C.ppBegin,'Pay Period Begin Date'],[C.ppEnd,'Pay Period End Date'],[C.holiday,'Weekend/Holiday Setting'],[C.cName,'Contact Name'],[C.cTitle,'Contact Title'],
+  [C.cPhone,'Contact Phone'],[C.cEmail,'Contact Email'],[C.fee,'Implementation Fee']];
 function readyChecks(){
-  const has=id=>!!txt(id), files=id=>{ const v=cvParse(S.cvMap[id]); return !!(v&&v.files&&v.files.length) || !!txt(id); };
-  if(isAddOn()) return [
-    ['Service Add-On', has(C.addon)], ['Client Contact', ((S.cvMap[C.contact]||{}).linked_items||[]).length>0],
-    ['Target Go-Live Pay Date', has(C.goLive)], ['Pay period dates', has(C.ppBegin)&&has(C.ppEnd)],
-    ['Implementation Fee', has(C.fee)], ['Service Quote file', files(C.quoteFile)], ['Service Agreement file', files(C.agreeFile)]];
-  return [
-    ['Federal EIN', has(C.ein)], ['Legal Address', has(C.address)], ['Employer Type', has(C.empType)], ['Business Phone', has(C.phone)],
-    ['Primary contact name + email', has(C.cName)&&has(C.cEmail)], ['Work States + Company Size', has(C.states)&&has(C.size)],
-    ['Conversion Type', has(C.conv)], ['Pay Frequency + Target Go-Live', has(C.payFreq)&&has(C.goLive)], ['Pay period dates', has(C.ppBegin)&&has(C.ppEnd)],
-    ['Implementation Fee', has(C.fee)], ['Service Quote file', files(C.quoteFile)], ['Service Agreement file', files(C.agreeFile)]];
+  if(isAddOn()) return [];
+  const list=READY_FIELDS.map(([id,l])=>[l,!!txt(id)]);
+  const nDone=S.subs.filter(x=>String((x.cv[CFG.SUB.status]||{}).text||'').trim().toLowerCase()==='done').length;
+  list.push(['At least one Sales Task',S.subs.length>0]);
+  S.subs.filter(x=>String((x.cv[CFG.SUB.status]||{}).text||'').trim().toLowerCase()!=='done').forEach(x=>list.push(['Sales Task not done: '+x.name,false]));
+  if(S.subs.length && nDone===S.subs.length) list.push([`All Sales Tasks done (${nDone}/${S.subs.length})`,true]);
+  return list;
 }
 function paintReady(){
   const c=$('#readyCard'); if(!c) return; c.innerHTML='';
-  const list=readyChecks(); const miss=list.filter(x=>!x[1]).length;
+  if(!oppType()){ c.append(h('h3',null,h('span',{style:'flex:1'},'✅ Ready to Close')),h('div',{class:'pad muted'},'Set the Opportunity Type first.')); return; }
+  const list=readyChecks(); const missing=list.filter(x=>!x[1]); const ok=list.length-missing.length;
   c.append(h('h3',null,h('span',{style:'flex:1'},'✅ Ready to Close'),
-    h('span',{class:'status pillstat',style:`background:${miss?'var(--danger)':'var(--ok)'}`},miss?`Missing ${miss}`:'Ready')));
-  c.append(h('div',{class:'pad'},list.map(([l,ok])=>h('div',{class:'ck'},h('span',{class:ok?'ok':'bad'},ok?'✔':'✖'),l)),
-    h('div',{class:'muted',style:'font-size:13.5px;margin-top:6px'},'Updates live as fields are filled in (Intake tab).')));
+    h('span',{class:'status pillstat',style:`background:${missing.length?'var(--danger)':'var(--ok)'}`},missing.length?`Missing ${missing.length}`:'Ready')));
+  const body=h('div',{class:'pad'}); c.append(body);
+  if(isAddOn()){ body.append(h('div',{class:'ck'},h('span',{class:'ok'},'✔'),'Service Add-On: nothing required to close')); return; }
+  S.readyAll=S.readyAll||false;
+  const draw=()=>{ body.innerHTML='';
+    body.append(h('div',{class:'muted',style:'font-size:14px;margin-bottom:4px'},`${ok} of ${list.length} complete`));
+    (S.readyAll?list:missing).forEach(([l,good])=>body.append(h('div',{class:'ck'},h('span',{class:good?'ok':'bad'},good?'✔':'✖'),l)));
+    if(!missing.length && !S.readyAll) body.append(h('div',{class:'ck'},h('span',{class:'ok'},'✔'),'Everything is filled in and all Sales Tasks are done'));
+    body.append(h('a',{class:'link',style:'font-size:14px;display:inline-block;margin-top:6px',onclick:()=>{ S.readyAll=!S.readyAll; draw(); }},S.readyAll?'Show missing only':'Show all checks'));
+  };
+  draw();
 }
 
 /* ---- Sales Tasks (subitems) ---- */
