@@ -501,6 +501,7 @@ table.rel.cases td{border-bottom-color:var(--line2)}
 .ts-edit td:nth-child(7) select{min-width:150px}
 .modal.ts-modal{max-width:1080px}
 .ts-edit td.keycell{white-space:nowrap}.wf-badge{display:inline-block;width:18px;margin-left:3px;font-size:13px;cursor:help}
+.lt-set .lt-reset{padding:2px 8px!important;font-size:13px!important;white-space:nowrap}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
@@ -2020,7 +2021,8 @@ async function renderLoadTasks(){
       cb.addEventListener('change',()=>{ cb.checked?pick.ids.add(s.id):pick.ids.delete(s.id); draw(); });
       left.append(h('label',{class:'lt-set'+(done?' dis':'')+(on?' on':'')},cb,h('span',{class:'n'},s.name,s.description?h('span',{class:'muted d'},s.description):null),
         h('span',{class:'cnt'},s.tasks.length?`${s.tasks.length} task${s.tasks.length>1?'s':''}`:'no tasks yet'),
-        done?h('span',{class:'chip loaded'},'✓ Loaded'):(s.suggestType&&s.suggestType===ptype?h('span',{class:'chip sug'},'Suggested'):null))); });
+        done?h('span',{class:'chip loaded'},'✓ Loaded'):(s.suggestType&&s.suggestType===ptype?h('span',{class:'chip sug'},'Suggested'):null),
+        done&&!S.viewOnly?h('button',{class:'btn small lt-reset',title:'Reset this task set so it can be loaded again',onclick:e=>{ e.preventDefault(); e.stopPropagation(); resetTaskSet(s,loadedLabels); }},'↺ Reset'):null)); });
     const chosen=sets.filter(s=>pick.ids.has(s.id));
     const seen=new Set(); const rows=[];
     chosen.flatMap(s=>s.tasks.map(t=>({t,s}))).sort((a,b)=>keyNum(a.t.taskKey)-keyNum(b.t.taskKey)).forEach(r=>{ const k=String(r.t.taskKey)+'|'+r.t.name.toLowerCase(); if(seen.has(k)) return; seen.add(k); r.skip=onProject(r.t); rows.push(r); });
@@ -2036,6 +2038,22 @@ async function renderLoadTasks(){
   };
   card.innerHTML=''; card.append(h('h3',null,'✅ Load Tasks',h('span',{class:'muted',style:'font-weight:400;font-size:14.5px;margin-left:8px'},P.name)),h('div',{class:'lt-grid'},left,right),foot);
   draw();
+}
+async function resetTaskSet(set,loadedLabels){
+  const P=S.project;
+  const subs=P.subs.filter(t=>set.tasks.some(x=>(String(x.taskKey).trim()!==''&&keyEq((t.cv[CFG.SUB.taskKey]||{}).text,x.taskKey))||x.name.trim().toLowerCase()===t.name.trim().toLowerCase()));
+  const nDone=subs.filter(t=>String((t.cv[CFG.SUB.status]||{}).text||'').trim().toLowerCase()==='done').length;
+  const del=h('input',{type:'checkbox',style:'width:auto;margin-right:8px'});
+  const md=modal([h('h2',null,'↺ Reset “'+set.name+'”?'),
+    h('div',null,'This removes ',h('b',null,set.loadedLabel||set.name),' from *Tasks Loaded so the set can be loaded again.'),
+    subs.length?h('label',{style:'display:flex;align-items:flex-start;margin-top:12px;gap:2px'},del,h('span',null,`Also delete the ${subs.length} subitem${subs.length>1?'s':''} from this set on the project`+(nDone?` (${nDone} marked Done)`:'')+'. They go to monday’s trash and can be restored from there.')):h('div',{class:'muted',style:'margin-top:10px'},'None of its subitems are on the project right now.'),
+    subs.length?h('div',{class:'muted',style:'margin-top:8px;font-size:14px'},'Leave it unchecked if you already deleted them, or to keep them. Reloading skips any task that’s still on the project.'):null,
+    h('div',{class:'foot'},h('button',{class:'btn',onclick:()=>md.close()},'Cancel'),h('button',{class:'btn primary',onclick:async()=>{ md.close();
+      const fails=[]; let n=0;
+      if(del.checked) for(const t of subs){ try{ await api(`mutation($i:ID!){ delete_item(item_id:$i){ id } }`,{i:String(t.id)}); n++; }catch(e){ fails.push(t.name+': '+friendlyWriteError(e)); } }
+      if(set.loadedLabel&&loadedLabels.includes(set.loadedLabel)){ try{ await writeColumns(PROJECT_BOARD,P.id,{[TS.LOADED]:{labels:loadedLabels.filter(l=>l!==set.loadedLabel)}}); }catch(e){ fails.push('*Tasks Loaded: '+friendlyWriteError(e)); } }
+      if(fails.length) banner(`Reset had ${fails.length} problem${fails.length>1?'s':''}: ${fails[0]}`); else notice(`“${set.name}” reset`+(n?` · ${n} subitem${n>1?'s':''} deleted`:''));
+      S.tsPick=null; S.project=null; renderProject(); }},'Reset'))]);
 }
 function tsOnLoadText(t){ const parts=[]; if(t.startOnLoad) parts.push((t.afterKey?`If task ${t.afterKey} is Done: start today`:'Start today')+` · due +${Number(t.dueDays)||0} bd`); const ow=tsOwnerName(t.owner); if(ow) parts.push('Owner: '+ow+(t.afterKey&&t.startOnLoad?' (when it starts)':'')); return parts.join(' · ')||'—'; }
 function tsOwnerName(o){ if(!o) return ''; if(o==='project') return 'Project owner'; const u=S.usersById&&S.usersById[String(o)]; return u?u.name:'user '+o; }
