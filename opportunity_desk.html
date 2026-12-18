@@ -600,6 +600,9 @@ table.rel.ptasks td.tnotes .val.longtext:empty::before{content:'Add a note…'}
 .qside .fields.qfee .f{grid-template-columns:130px minmax(0,1fr)}
 .qside .fields.qfee .f.stack{display:flex;flex-direction:column;align-items:stretch;gap:4px}
 .qside .fields.qfee .f.stack label{text-align:left}
+.file .file-del{visibility:hidden;margin-left:6px;font-size:14px;padding:0 4px;opacity:.7}
+.file:hover .file-del{visibility:visible}.file .file-del:hover{opacity:1;background:var(--hover)}
+@media(hover:none){ .file .file-del{visibility:visible} }
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
@@ -2545,7 +2548,8 @@ function fileCard(title,colId,o){
       S.cvMap[colId]={...(S.cvMap[colId]||{}),id:colId,text:files.map(f=>f.name).join(', ')};
       list.innerHTML=''; if(!files.length) list.append(h('span',{class:'muted'},'No file yet.'));
       files.forEach(f=>list.append(h('div',{class:'file'},h('a',{class:'link',title:'Preview / download',onclick:()=>{ try{ monday.execute('openFilesDialog',{boardId:Number(S.boardId),itemId:Number(S.itemId),columnId:colId,assetId:Number(f.id)}); }catch(e){} }},fileIcon(f.file_extension)+' '+f.name),
-        h('span',{class:'muted',style:'font-size:13.5px;margin-left:auto'},f.created_at?fmtDate(String(f.created_at).slice(0,10)):''))));
+        h('span',{class:'muted',style:'font-size:13.5px;margin-left:auto'},f.created_at?fmtDate(String(f.created_at).slice(0,10)):''),
+        S.viewOnly?null:h('button',{class:'iconbtn file-del',title:'Remove this file',onclick:()=>removeFile(colId,f,files,load)},'🗑'))));
     }catch(e){ list.innerHTML=''; list.append(h('span',{class:'muted'},'Could not load files: '+e.message)); } };
   if(!S.viewOnly && !(o&&o.noDrop)){
     const browse=async()=>{ try{ await monday.execute('triggerFilesUpload',{boardId:Number(S.boardId),itemId:Number(S.itemId),columnId:colId}); }catch(e){ banner('Upload failed: '+friendlyWriteError(e)); } setTimeout(load,1500); };
@@ -2562,6 +2566,18 @@ function fileCard(title,colId,o){
       area.innerHTML=''; area.append(h('span',{class:'di'},'⬆'),h('span',null,'Drag & drop or ',h('u',null,'browse'))); load(); afterFileChange(colId); });
   }
   box._load=load; load(); return box;
+}
+function removeFile(colId,f,files,reload){
+  confirmModal('Remove file? 🗑',`Remove “${f.name}” from this column?\n\nIt stays in the item's activity log, so monday can still restore it.`,'Remove',async()=>{
+    const keep=files.filter(x=>String(x.id)!==String(f.id));
+    try{
+      if(keep.length) await api(`mutation($b:ID!,$i:ID!,$c:String!,$f:[FileInput!]!){ update_assets_on_item(board_id:$b,item_id:$i,column_id:$c,files:$f){ id } }`,
+        {b:String(S.boardId),i:String(S.itemId),c:colId,f:keep.map(x=>({fileType:'asset',assetId:String(x.id),name:x.name}))});
+      else await api(`mutation($b:ID!,$i:ID!,$c:String!,$v:JSON!){ change_column_value(board_id:$b,item_id:$i,column_id:$c,value:$v){ id } }`,
+        {b:String(S.boardId),i:String(S.itemId),c:colId,v:JSON.stringify({clear_all:true})});
+      notice('File removed'); reload();
+    }catch(e){ banner('File not removed: '+friendlyWriteError(e)); }
+  });
 }
 async function uploadToColumn(colId,file){
   const res=await monday.api(`mutation($file: File!){ add_file_to_column(item_id: ${Number(S.itemId)}, column_id: "${colId}", file: $file){ id } }`,{variables:{file}});
