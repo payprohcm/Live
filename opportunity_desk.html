@@ -587,6 +587,14 @@ table.rel.contacts td{border-bottom:1px solid var(--line2)}
 .chev button{background:#eef0f5}
 .stage-row{padding:18px 14px;margin-bottom:14px}
 
+.f label .lbl-ico{font-size:.85em;margin-left:5px;opacity:.75}
+.f label .req{color:#e2445c;font-weight:700;margin-left:3px}
+.rlabel .req{color:#e2445c;font-weight:700;margin-left:3px}
+table.rel.ptasks td.tnotes{min-width:220px;max-width:360px;white-space:normal}
+.val.compact.longtext:empty::after{content:none}
+table.rel.ptasks td.tnotes .val.longtext:empty::before{content:'Add a note…'}
+.won-miss{max-height:300px;overflow:auto;border:1px solid var(--line2);border-radius:8px;padding:6px 10px}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
 </head>
@@ -2305,10 +2313,15 @@ function colDef(id){ return id==='name'?{id:'name',type:'name'}:(S.cols[id]||{id
 function fv(id,opts){ const T=opts&&opts.thru&&S.thru[id];
   if(T){ const b=fieldValue({boardId:T.boardId,itemId:T.itemId,col:T.col,cvMap:T.cvMap,id:T.id,opts}); b.title=`Saves to the Suspect: ${T.name}${T.multi?' (first linked)':''}`; return b; }
   return fieldValue({boardId:S.boardId,itemId:S.itemId,col:opts&&opts.col||colDef(id),cvMap:S.cvMap,id,opts}); }
-function row(label,id,opts){ return h('div',{class:'f'},h('label',null,label),fv(id,opts)); }
+const DATE_TYPES=['date','creation_log','last_updated'];
+const REQ_EXTRA=['name']; // required by Britta but not part of the Make Ready-to-Close gate
+function isReq(id){ return !isAddOn() && (REQ_EXTRA.includes(id) || READY_FIELDS.some(([k])=>k===id)); }
+function lbl(label,id,opts){ const t=(opts&&opts.thru&&S.thru[id])?S.thru[id].col.type:colDef(id).type;
+  return h('label',null,label, DATE_TYPES.includes(t)?h('span',{class:'lbl-ico',title:'Date'},'📅'):null, isReq(id)?h('span',{class:'req',title:'Required to close'},'*'):null); }
+function row(label,id,opts){ return h('div',{class:'f'},lbl(label,id,opts),fv(id,opts)); }
 function card(title,body,extra){ const c=h('div',{class:'card'},h('h3',null,h('span',{style:'flex:1'},title),extra||null)); c.append(...[].concat(body)); return c; }
 function fields(cls,...rows){ return h('div',{class:'fields '+(cls||'')},...rows); }
-function lnk(label,id,L){ return h('div',{class:'f'},h('label',null,label),linkField(S.boardId,S.itemId,id,S.cvMap,L,()=>setTimeout(async()=>{ await refresh(); },1500))); }
+function lnk(label,id,L){ return h('div',{class:'f'},lbl(label,id),linkField(S.boardId,S.itemId,id,S.cvMap,L,()=>setTimeout(async()=>{ await refresh(); },1500))); }
 
 function render(){
   const top=$('#top'); top.innerHTML='';
@@ -2339,7 +2352,7 @@ function stageBar(){
     onclick:()=>{ if(l!==cur) setStage(l); }},l)));
   const won=/^won$/i.test(cur), lost=/^lost$/i.test(cur);
   return h('div',{class:'stage-row'},bar,
-    h('button',{class:'btn wl won'+(won?' on':''),disabled:S.viewOnly,onclick:()=>{ if(!won) confirmModal('Mark as Won? 🏆','This sets Stage to Won on the board, which runs your Won automations (client setup, etc.).','Mark Won',()=>setStage('Won')); }},'🏆 Won'),
+    h('button',{class:'btn wl won'+(won?' on':''),disabled:S.viewOnly,onclick:()=>{ if(!won) wonClick(); }},'🏆 Won'),
     h('button',{class:'btn wl lost'+(lost?' on':''),disabled:S.viewOnly,onclick:()=>openLost()},'✖ Lost'));
 }
 async function setStage(label,extra){
@@ -2371,10 +2384,10 @@ function renderOverview(){
     row('Created',C.created), row('Actual Close',C.closed),
     lost?row('Lost Reason',C.lostReason,{left:true}):null));
   const links=card('🔗 Links', fields('rows',
-    lnk('Sales Activities',C.lnkAct,{board:CFG.SALES_ACT,multi:true,ph:'Search sales activities…'}),
     lnk('Suspect',C.lnkSuspect,{board:CFG.SUSPECTS,ph:'Search suspects…'}),
     lnk('Project',C.lnkProject,{board:CFG.PROJECTS,ph:'Search projects…'}),
-    lnk('Client Profile',C.lnkClient,{board:CFG.CLIENTS,sub:'text_mm6eqhny',ph:'Search clients by code or legal name…'})));
+    lnk('Client Profile',C.lnkClient,{board:CFG.CLIENTS,sub:'text_mm6eqhny',ph:'Search clients by code or legal name…'}),
+    lnk('Sales Activities',C.lnkAct,{board:CFG.SALES_ACT,multi:true,ph:'Search sales activities…'})));
   v.append(stageBar(),
     h('div',{class:'ogrid'}, h('div',{class:'pcol'},info), h('div',{class:'pcol'},h('div',{class:'card',id:'healthCard'}),h('div',{class:'card',id:'readyCard'})), h('div',{class:'pcol'},links,h('div',{class:'card upd-fill',id:'updCard'}))),
     h('div',{class:'card',id:'tasksCard'}));
@@ -2434,6 +2447,19 @@ function readyChecks(){
   if(S.subs.length && nDone===S.subs.length) list.push([`All Sales Tasks done (${nDone}/${S.subs.length})`,true]);
   return list;
 }
+function wonClick(){
+  const note='This sets Stage to Won on the board, which runs your Won automations (client setup, etc.).';
+  const missing=oppType()?readyChecks().filter(x=>!x[1]):[];
+  if(!missing.length) return confirmModal('Mark as Won? 🏆',(oppType()?'✔ Ready to Close: everything checks out.\n\n':'')+note,'Mark Won',()=>setStage('Won'));
+  const md=modal([h('h2',null,'Not ready to close yet ⚠️'),
+    h('div',{class:'muted',style:'margin-bottom:8px'},`${missing.length} item${missing.length>1?'s are':' is'} still missing:`),
+    h('div',{class:'won-miss'},missing.map(([l])=>h('div',{class:'ck'},h('span',{class:'bad'},'✖'),l))),
+    h('div',{class:'muted',style:'margin-top:10px;font-size:14px'},note),
+    h('div',{class:'foot'},
+      h('button',{class:'btn',onclick:()=>md.close()},'Cancel'),
+      h('button',{class:'btn',onclick:()=>{ md.close(); setTab('intake'); }},'📝 Go to Intake'),
+      h('button',{class:'btn danger',onclick:()=>{ md.close(); setStage('Won'); }},'Mark Won anyway'))]);
+}
 function paintReady(){
   const c=$('#readyCard'); if(!c) return; c.innerHTML='';
   if(!oppType()){ c.append(h('h3',null,h('span',{style:'flex:1'},'✅ Ready to Close')),h('div',{class:'pad muted'},'Set the Opportunity Type first.')); return; }
@@ -2459,9 +2485,9 @@ function paintTasks(){
   const nDone=S.subs.filter(isDone).length;
   c.append(h('h3',null,h('span',{style:'flex:1'},'🗂️ Sales Tasks'),h('span',{class:'muted',style:'font-size:14px;font-weight:400'},`${nDone}/${S.subs.length} done`)));
   const sf=(s,id,o)=>fieldValue({boardId:CFG.SUB_BOARD,itemId:s.id,col:id==='name'?{id:'name',type:'name'}:(S.subCols[id]||{id,type:(s.cv[id]||{}).type}),cvMap:s.cv,id,opts:Object.assign({compact:true},o||{})});
-  const tbl=h('table',{class:'rel compact ptasks'},h('thead',null,h('tr',null,['Task','Owner','Status','Start','End'].map(x=>h('th',null,x)))),
+  const tbl=h('table',{class:'rel compact ptasks'},h('thead',null,h('tr',null,['Task','Owner','Status','Start','End','Comments/Notes'].map(x=>h('th',null,x)))),
     h('tbody',null,S.subs.map(s=>h('tr',{class:isDone(s)?'done':null},
-      h('td',{class:'tname'},sf(s,'name',{left:true})),h('td',null,sf(s,CFG.SUB.owner)),h('td',{class:'tstat'},sf(s,CFG.SUB.status)),h('td',null,sf(s,CFG.SUB.start)),h('td',null,sf(s,CFG.SUB.end))))));
+      h('td',{class:'tname'},sf(s,'name',{left:true})),h('td',null,sf(s,CFG.SUB.owner)),h('td',{class:'tstat'},sf(s,CFG.SUB.status)),h('td',null,sf(s,CFG.SUB.start)),h('td',null,sf(s,CFG.SUB.end)),h('td',{class:'tnotes'},sf(s,CFG.SUB.notes,{left:true}))))));
   c.append(h('div',{class:'tablewrap'},tbl));
   if(!S.subs.length) c.append(h('div',{class:'pad muted'},'No sales tasks yet.'));
   if(!S.viewOnly){
@@ -2506,7 +2532,7 @@ async function uploadToColumn(colId,file){
 }
 function afterFileChange(colId){ const cv=S.cvMap[colId]=S.cvMap[colId]||{id:colId,type:'file'}; cv.text=cv.text||'file'; }
 function docsCard(){ return card('📎 Documents', h('div',{class:'pad docs'}, fileCard('Service Quote',C.quoteFile), fileCard('Service Agreement',C.agreeFile))); }
-function feeCard(tall){ return card('💵 Implementation Fee', fields('rows'+(tall?' fill':''), row('Implementation Fee',C.fee,{money:true}), tall?h('div',{class:'f stack'},h('label',null,'Fee Notes'),fv(C.feeNotes,{left:true,notepad:true})):row('Fee Notes',C.feeNotes,{left:true}))); }
+function feeCard(tall){ return card('💵 Implementation Fee', fields('rows'+(tall?' fill':''), row('Implementation Fee',C.fee,{money:true}), tall?h('div',{class:'f stack'},lbl('Fee Notes',C.feeNotes),fv(C.feeNotes,{left:true,notepad:true})):row('Fee Notes',C.feeNotes,{left:true}))); }
 function notesCard(){ return card('🗒️ Sales Notes', fields('one notes', fv(C.salesNotes,{left:true,notepad:true}))); }
 
 function renderIntake(){
@@ -2518,7 +2544,7 @@ function renderIntake(){
   if(isAddOn()) return renderAddOnIntake(v);
   const contactTbl=h('table',{class:'rel compact contacts'},h('thead',null,h('tr',null,h('th',null,''),h('th',null,'Name'),h('th',null,'Title / Firm'),h('th',null,'Phone'),h('th',null,'Email'))),
     h('tbody',null,[['Primary',C.cName,C.cTitle,C.cPhone,C.cEmail],['Additional',C.aName,C.aTitle,C.aPhone,C.aEmail],['Accountant',C.acName,C.acFirm,C.acPhone,C.acEmail]].map(([l,...ids])=>
-      h('tr',null,h('td',{class:'rlabel'},l),ids.map(id=>h('td',null,fv(id,{compact:true})))))));
+      h('tr',null,h('td',{class:'rlabel'},l,isReq(ids[0])?h('span',{class:'req',title:'Name, title, phone and email required to close'},'*'):null),ids.map(id=>h('td',null,fv(id,{compact:true})))))));
   const suspectHasLink=((S.cvMap[C.lnkSuspect]||{}).linked_items||[]).length>0;
   v.append(
     h('div',{class:'igrid3'},
