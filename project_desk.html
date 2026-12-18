@@ -1894,7 +1894,7 @@ const PROJ = {
 };
 async function loadProject(){
   const pid=S.sub.parent_item&&S.sub.parent_item.id; if(!pid) throw new Error('This subitem has no parent project.');
-  const ids=[...new Set(['info','timing','links','revenue','notes','sales'].flatMap(k=>PROJ[k].map(x=>x[0])).concat(['color_mm6gkz5v','dropdown_mm7jphzk','project_owner']).filter(x=>x!=='name'))];
+  const ids=[...new Set(['info','timing','links','revenue','notes','sales'].flatMap(k=>PROJ[k].map(x=>x[0])).concat(['color_mm6gkz5v','project_owner']).filter(x=>x!=='name'))];
   const subIds=[...new Set(PROJ.taskCols.map(x=>x[0]).concat([CFG.SUB.taskKey,CFG.SUB.status,'color_mm98dw24']))];
   const frag=`id type text value ... on MirrorValue { display_value } ... on FormulaValue { display_value } ... on BoardRelationValue { linked_items { id name } }`;
   const [cols,d]=await Promise.all([
