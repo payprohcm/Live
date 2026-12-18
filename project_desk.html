@@ -811,6 +811,10 @@ function renderHeader(){
   if(CFG.MODE==='project'){
     // on the item itself: no title bar (monday already shows the item name); just the view buttons, floated top-right
     hd.classList.add('floating');
+    // the views scroll inside #main, so move the floating buttons up with the scroll (they belong to the top of the page, not the screen)
+    if(!hd._scrollWired){ hd._scrollWired=true;
+      const sync=()=>{ const v=document.querySelector('#main>.view:not(.hidden)'); const y=v?v.scrollTop:0; hd.style.transform=y?`translateY(${-y}px)`:''; hd.style.visibility=y>60?'hidden':''; };
+      document.querySelectorAll('#main>.view').forEach(v=>v.addEventListener('scroll',sync,{passive:true})); hd._sync=sync; }
     hd.append(h('span',{class:'savestate',id:'saveState'}),h('span',{id:'hdrBtns',style:'display:flex;gap:6px'}));
     return;
   }
@@ -903,6 +907,7 @@ function renderView(){
   $('#clientView').classList.toggle('hidden',S.view!=='client');
   $('#projectView').classList.toggle('hidden',S.view!=='project');
   if(S.view==='checklist') renderDashboard(); else if(S.view==='client') renderClient(); else renderProject();
+  const hd=$('#taskHeader'); if(hd&&hd._sync) hd._sync();
 }
 
 /* ================= CHECKLIST VIEW ================= */
