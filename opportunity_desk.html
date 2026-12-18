@@ -594,6 +594,12 @@ table.rel.ptasks td.tnotes{min-width:220px;max-width:360px;white-space:normal}
 .val.compact.longtext:empty::after{content:none}
 table.rel.ptasks td.tnotes .val.longtext:empty::before{content:'Add a note…'}
 .won-miss{max-height:300px;overflow:auto;border:1px solid var(--line2);border-radius:8px;padding:6px 10px}
+.fbox-t .req{color:#e2445c;font-weight:700;margin-left:3px}
+.qside .fields.qfee .val.notepad{min-height:110px;max-height:240px}
+.qside .card .fbox .flist{margin-bottom:10px}
+.qside .fields.qfee .f{grid-template-columns:130px minmax(0,1fr)}
+.qside .fields.qfee .f.stack{display:flex;flex-direction:column;align-items:stretch;gap:4px}
+.qside .fields.qfee .f.stack label{text-align:left}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
@@ -2437,7 +2443,7 @@ function paintHealth(){
 const READY_FIELDS=[[C.ein,'Federal EIN'],[C.empType,'Employer Type'],[C.address,'Legal Address'],[C.phone,'Business Phone'],[C.naics,'NAICS Code'],
   [C.size,'Company Size'],[C.states,'Work States'],[C.conv,'Conversion Type'],[C.why,'Why Looking Now'],[C.payFreq,'Pay Frequency'],[C.goLive,'Target Go-Live Pay Date'],
   [C.ppBegin,'Pay Period Begin Date'],[C.ppEnd,'Pay Period End Date'],[C.holiday,'Weekend/Holiday Setting'],[C.cName,'Contact Name'],[C.cTitle,'Contact Title'],
-  [C.cPhone,'Contact Phone'],[C.cEmail,'Contact Email'],[C.fee,'Implementation Fee']];
+  [C.cPhone,'Contact Phone'],[C.cEmail,'Contact Email'],[C.fee,'Implementation Fee'],[C.quoteFile,'Service Quote (file)'],[C.agreeFile,'Service Agreement (file)']];
 function readyChecks(){
   if(isAddOn()) return [];
   const list=READY_FIELDS.map(([id,l])=>[l,!!txt(id)]);
@@ -2447,18 +2453,50 @@ function readyChecks(){
   if(S.subs.length && nDone===S.subs.length) list.push([`All Sales Tasks done (${nDone}/${S.subs.length})`,true]);
   return list;
 }
+const isClosed=()=>/^(won|lost)$/i.test(txt(C.stage));
+async function setReadyCol(label){ if(S.viewOnly||txt(C.ready)===label) return;
+  await writeColumns(S.boardId,S.itemId,{[C.ready]:{label}}); S.cvMap[C.ready]={...(S.cvMap[C.ready]||{}),id:C.ready,text:label}; }
+// Ready to Close (color_mm9ckf91) is locked to Britta; Make scenario 7160011 is the gatekeeper.
+// Won from the app: ask Make to run the check first (same as the board button), wait for Ready, then set Won.
+// If Won lands before Ready, Make flips Stage back and asks to set Won again, so nothing runs twice.
+const RTC_HOOK='https://hook.us2.make.com/hk3rbi91jlfvn9ad9fi24194dz5wb9d9';
+async function pingReadyCheck(){
+  const body=JSON.stringify({event:{pulseId:Number(S.itemId),boardId:Number(S.boardId),columnId:'button_mm9c3z4',source:'opportunity_desk'}});
+  try{ await fetch(RTC_HOOK,{method:'POST',headers:{'Content-Type':'application/json'},body}); }
+  catch(e){ try{ await fetch(RTC_HOOK,{method:'POST',mode:'no-cors',body}); }catch(e2){ console.warn('ready ping',e2); } }
+}
+async function waitForReady(ms){ const t0=Date.now();
+  while(Date.now()-t0<ms){ await new Promise(r=>setTimeout(r,1500));
+    try{ const r=await api(`query($i:[ID!]){ items(ids:$i){ column_values(ids:["${C.ready}"]){ text } } }`,{i:[S.itemId]});
+      const t=(((r.items||[])[0]||{}).column_values||[])[0]; if(t&&t.text==='Ready'){ S.cvMap[C.ready]={...(S.cvMap[C.ready]||{}),id:C.ready,text:'Ready'}; return true; } }catch(e){} }
+  return false; }
+async function markWon(override,missing){
+  saving(true);
+  if(override){
+    try{ await setReadyCol('Ready');
+      try{ await postUpdate(`⚠️ Marked Won by ${(S.me&&S.me.name)||'an admin'} without passing Ready to Close (admin override).\nMissing:\n• ${missing.map(x=>x[0]).join('\n• ')}`,null,S.itemId); }catch(e){}
+    }catch(e){ saving(false); return banner('Override not saved (Ready to Close is locked to its owner): '+friendlyWriteError(e)); }
+  } else if(txt(C.ready)!=='Ready'){
+    const st=$('#saveState'); if(st) st.textContent='Checking Ready to Close…';
+    await pingReadyCheck();
+    if(!await waitForReady(15000)){ saving(false);
+      return banner('Ready to Close didn’t confirm yet. Give it a few seconds, hit ↻, then press Won again. (If it says Missing Info, check the item’s Updates.)'); }
+  }
+  await setStage('Won');
+}
 function wonClick(){
   const note='This sets Stage to Won on the board, which runs your Won automations (client setup, etc.).';
   const missing=oppType()?readyChecks().filter(x=>!x[1]):[];
-  if(!missing.length) return confirmModal('Mark as Won? 🏆',(oppType()?'✔ Ready to Close: everything checks out.\n\n':'')+note,'Mark Won',()=>setStage('Won'));
+  if(!oppType()) return banner('Set the Opportunity Type first, so Ready to Close can be checked.');
+  if(!missing.length) return confirmModal('Mark as Won? 🏆','✔ Ready to Close: everything checks out.\n\n'+note,'Mark Won',()=>markWon(false));
   const md=modal([h('h2',null,'Not ready to close yet ⚠️'),
     h('div',{class:'muted',style:'margin-bottom:8px'},`${missing.length} item${missing.length>1?'s are':' is'} still missing:`),
     h('div',{class:'won-miss'},missing.map(([l])=>h('div',{class:'ck'},h('span',{class:'bad'},'✖'),l))),
-    h('div',{class:'muted',style:'margin-top:10px;font-size:14px'},note),
+    h('div',{class:'muted',style:'margin-top:10px;font-size:14px'},S.isAdmin?'Admin override marks it Ready, posts a note on the item, and runs the Won automations.':'Won can be set once everything above is done.'),
     h('div',{class:'foot'},
       h('button',{class:'btn',onclick:()=>md.close()},'Cancel'),
-      h('button',{class:'btn',onclick:()=>{ md.close(); setTab('intake'); }},'📝 Go to Intake'),
-      h('button',{class:'btn danger',onclick:()=>{ md.close(); setStage('Won'); }},'Mark Won anyway'))]);
+      h('button',{class:'btn primary',onclick:()=>{ md.close(); setTab('intake'); }},'📝 Go to Intake'),
+      S.isAdmin?h('button',{class:'btn danger',onclick:()=>{ md.close(); markWon(true,missing); }},'Mark Won anyway (admin)'):null)]);
 }
 function paintReady(){
   const c=$('#readyCard'); if(!c) return; c.innerHTML='';
@@ -2500,15 +2538,16 @@ function paintTasks(){
 }
 
 /* ================= INTAKE ================= */
-function fileCard(title,colId){
-  const box=h('div',{class:'fbox'}); box.append(h('div',{class:'fbox-t'},title)); const list=h('div',{class:'flist'},h('span',{class:'muted'},'Loading…')); box.append(list);
+function fileCard(title,colId,o){
+  const box=h('div',{class:'fbox'}); box.append(h('div',{class:'fbox-t'},title,isReq(colId)?h('span',{class:'req',title:'Required to close'},'*'):null)); const list=h('div',{class:'flist'},h('span',{class:'muted'},'Loading…')); box.append(list);
   const load=async()=>{ try{ const d=await api(`query($i:[ID!],$c:[String!]){ items(ids:$i){ assets(column_ids:$c){ id name file_extension created_at } } }`,{i:[S.itemId],c:[colId]});
       const files=(((d.items||[])[0]||{}).assets||[]).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+      S.cvMap[colId]={...(S.cvMap[colId]||{}),id:colId,text:files.map(f=>f.name).join(', ')};
       list.innerHTML=''; if(!files.length) list.append(h('span',{class:'muted'},'No file yet.'));
       files.forEach(f=>list.append(h('div',{class:'file'},h('a',{class:'link',title:'Preview / download',onclick:()=>{ try{ monday.execute('openFilesDialog',{boardId:Number(S.boardId),itemId:Number(S.itemId),columnId:colId,assetId:Number(f.id)}); }catch(e){} }},fileIcon(f.file_extension)+' '+f.name),
         h('span',{class:'muted',style:'font-size:13.5px;margin-left:auto'},f.created_at?fmtDate(String(f.created_at).slice(0,10)):''))));
     }catch(e){ list.innerHTML=''; list.append(h('span',{class:'muted'},'Could not load files: '+e.message)); } };
-  if(!S.viewOnly){
+  if(!S.viewOnly && !(o&&o.noDrop)){
     const browse=async()=>{ try{ await monday.execute('triggerFilesUpload',{boardId:Number(S.boardId),itemId:Number(S.itemId),columnId:colId}); }catch(e){ banner('Upload failed: '+friendlyWriteError(e)); } setTimeout(load,1500); };
     const area=h('div',{class:'droparea',role:'button',tabindex:'0',title:'Click to upload, or drag files here',onclick:browse,onkeydown:e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); browse(); } }},h('span',{class:'di'},'⬆'),h('span',null,'Drag & drop or ',h('u',null,'browse')));
     box.append(area);
@@ -2638,14 +2677,15 @@ async function initQuote(fr){
 /* Right-hand panel: Service Quote files (drag & drop / browse / attach this quote) + Send to client */
 function quoteSide(){
   const Q=S.quote;
-  const files=fileCard('Service Quote files',C.quoteFile); Q.files=files;
-  const attach=h('button',{class:'btn qbtn',onclick:()=>attachQuote()},'📎 Attach this quote as PDF'); Q.attachBtn=attach;
+  const files=fileCard('Service Quote files',C.quoteFile,{noDrop:true}); Q.files=files;
+  const attach=h('button',{class:'btn qbtn',onclick:()=>attachQuote()},'📎 Attach Quote To Files'); Q.attachBtn=attach;
   const send=h('button',{class:'btn primary qbtn qsend',onclick:()=>sendQuote()},'✉ Send Quote to Client'); Q.sendBtn=send;
   const info=h('div',{class:'qsendinfo'}); Q.sendInfo=info;
   if(S.viewOnly){ attach.disabled=true; send.disabled=true; }
   const side=h('div',{class:'qside'},
     card('📎 Files', h('div',{class:'pad'},files,attach)),
-    card('✉ Send to Client', h('div',{class:'pad'},info,send)));
+    card('✉ Send to Client', h('div',{class:'pad'},info,send)),
+    card('💵 Implementation Fee', fields('rows qfee', row('Amount',C.fee,{money:true}), h('div',{class:'f stack'},lbl('Fee Notes',C.feeNotes),fv(C.feeNotes,{left:true,notepad:true})))));
   paintSendInfo(); return side;
 }
 function paintSendInfo(){
