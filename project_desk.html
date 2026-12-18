@@ -497,11 +497,16 @@ table.rel.cases td{border-bottom-color:var(--line2)}
 .ts-edit input,.ts-edit select{width:100%;padding:5px 7px;font-size:14px}.ts-edit input.k{width:60px}.ts-edit input.n{width:64px}
 @media(max-width:760px){ .lt-grid,.ts-meta{grid-template-columns:minmax(0,1fr)} .lt-open{margin-left:8px} }
 .lt-foot{display:flex;align-items:center;gap:12px}.lt-foot>.muted{flex:1;font-size:14px}
-.ts-edit td:nth-child(2){min-width:240px}.ts-edit td:nth-child(3) select{min-width:125px}.ts-edit td:nth-child(4),.ts-edit td:nth-child(5){width:60px}
-.ts-edit td:nth-child(7) select{min-width:150px}
+.ts-edit td:nth-child(2){min-width:220px}.ts-edit td:nth-child(3) select{min-width:125px}.ts-edit td:nth-child(4),.ts-edit td:nth-child(5){width:60px}
+
 .modal.ts-modal{max-width:1080px}
 .ts-edit td.keycell{white-space:nowrap}.wf-badge{display:inline-block;width:18px;margin-left:3px;font-size:13px;cursor:help}
 .lt-set .lt-reset{padding:2px 8px!important;font-size:13px!important;white-space:nowrap}
+.lt-tbl th.cb,.lt-tbl td.cb{width:80px;text-align:center}.lt-tbl td.cb input{width:17px;height:17px;margin:2px 0 0;cursor:pointer}.lt-tbl tr.skip td.cb{text-decoration:none}.lt-tbl .onproj{font-size:12.5px;color:var(--na)}
+.lt-tbl tr.off td:not(.cb){color:var(--na)}.lt-tbl tr.off .cat{opacity:.45}
+.ts-edit td:nth-child(8) select{min-width:100px;max-width:130px}.ts-edit td:nth-child(7) select{min-width:130px!important;max-width:150px}
+.lt-group{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:14px 2px 6px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.lt-sets h4+.lt-group{margin-top:2px}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
@@ -1956,29 +1961,46 @@ async function renderProject(){
 }
 
 /* ================= TASK SETS (load subitem lists onto a project; replaces the Task List To Load workflow) ================= */
-const TS = { KEY:'taskdash_tasksets_v1', CAT:'color_mm98dw24', LOADED:'dropdown_mm7jphzk', TYPE:'color_mm6gkz5v', OWNER:'project_owner' };
+const TS = { PRIORS:'boolean_mma5v0mt', KEY:'taskdash_tasksets_v1', CAT:'color_mm98dw24', LOADED:'dropdown_mm7jphzk', TYPE:'color_mm6gkz5v', OWNER:'project_owner' };
 const tsTask=(taskKey,name,o)=>Object.assign({id:uid(),taskKey:String(taskKey),name,category:'Payroll',startOnLoad:false,dueDays:3,afterKey:'',owner:''},o||{});
+const PRIOR_TASKS=[[8,'Enter prior balances'],[9,'Review prior balance entries'],[10,'Impound and balance taxes'],[11,'Provide termination letter to client']];
 function tsSeed(){
   const core=[[2,'Schedule and conduct welcome call',{startOnLoad:true,dueDays:3}],[3,'Verify document collection'],[4,'Set up company, tax, and payroll'],[5,'Enroll EFTPS and submit 8655 to IRS'],[6,'Enroll client bank for ACH'],[7,'Set up employees and 1099 contractors'],
     [12,'Review final setup before first payroll'],[13,'Process first live payroll'],[14,'Obtain TPA access'],[15,'Complete controller audit'],[16,'Set up client users and complete training'],[17,'Process second payroll'],[18,'Transfer account to client services'],[19,'Add contacts and tags in Mailchimp']];
   const after4={startOnLoad:true,dueDays:1,afterKey:'4',owner:'project'};
   const set=(name,tasks,o)=>Object.assign({id:uid(),name,active:true,description:'',suggestType:'',loadedLabel:'',tasks:tasks.map(t=>tsTask(...t))},o||{});
   return [
-    set('Implementation Fee',[[1,'Collect implementation fee',{startOnLoad:true,dueDays:3}]],{loadedLabel:'Implementation Fee',description:'Only when the client pays an implementation fee.'}),
-    set('New Client',core,{suggestType:'New Client',loadedLabel:'New Client (No Priors)',description:'Core onboarding tasks for every new client.'}),
-    set('Prior Wages',[[8,'Enter prior balances'],[9,'Review prior balance entries'],[10,'Impound and balance taxes'],[11,'Provide termination letter to client']],{loadedLabel:'New Client (With Priors)',description:'Add with New Client when the client has prior wages this year.'}),
+    set('New Client',[[1,'Collect implementation fee',{startOnLoad:true,dueDays:3}],...core.slice(0,6),...PRIOR_TASKS.map(x=>[x[0],x[1],{flag:'priors'}]),...core.slice(6)],
+      {suggestType:'New Client',loadedLabel:'New Client (No Priors)',description:'Untick Collect implementation fee or the prior wage tasks (8–11) in the preview when they don’t apply.',_merged1:true}),
     set('Workers Comp',[[6.1,'Set up company workers comp',Object.assign({category:'Workers Comp'},after4)]],{loadedLabel:'Workers Comp'}),
     set('Time Off Accruals',[[6.2,'Set up company time off accruals and absence policies',Object.assign({category:'Accruals'},after4)]],{loadedLabel:'Time Off Accruals'}),
     set('Retirement',[[6.3,'Set up company retirement plans',after4]],{loadedLabel:'Retirement'}),
     set('General Ledger',[],{loadedLabel:'General Ledger'}),
-    set('Time Tracking',[],{loadedLabel:'Time Tracking'}),
-    set('Benefits Admin',[],{loadedLabel:'Benefits Admin'})];
+    set('Time Management',[],{loadedLabel:'Time Tracking'}),
+    set('Benefits Admin',[],{loadedLabel:'Benefits Admin'})].map(x=>Object.assign(x,{group:x.name==='New Client'?'New Clients':'Add-On Modules'}));
+}
+function tsFlag1(){ // 2026-12-18: *Tasks Loaded retired; prior wage tasks tick Has Prior Wages instead
+  let ch=false; S.tsets.forEach(x=>(x.tasks||[]).forEach(t=>{ if(t.label!=null){ if(/With Priors/.test(t.label)) t.flag='priors'; delete t.label; ch=true; } })); return ch;
+}
+function tsGroup1(){ // 2026-12-18: task set categories; give existing sets a starting category once
+  if(S.tsets.some(x=>x.group!=null)) return false;
+  S.tsets.forEach(x=>x.group=x.name==='New Client'?'New Clients':'Add-On Modules'); return true;
+}
+const tsGroups=()=>[...new Set(S.tsets.map(x=>(x.group||'').trim()).filter(Boolean))];
+function tsMerge1(){ // 2026-12-18: Implementation Fee + Prior Wages moved under New Client (untick in preview)
+  const nc=S.tsets.find(x=>x.name==='New Client'); if(!nc||nc._merged1) return false;
+  const imp=S.tsets.find(x=>x.name==='Implementation Fee'), pw=S.tsets.find(x=>x.name==='Prior Wages');
+  (pw?pw.tasks:[]).forEach(t=>{ t.flag='priors'; });
+  const have=new Set(nc.tasks.map(t=>String(t.taskKey)));
+  nc.tasks=nc.tasks.concat([...(imp?imp.tasks:[]),...(pw?pw.tasks:[])].filter(t=>!have.has(String(t.taskKey)))).sort((a,b)=>keyNum(a.taskKey)-keyNum(b.taskKey));
+  if(!nc.description||/Core onboarding/.test(nc.description)) nc.description='Untick Collect implementation fee or the prior wage tasks (8–11) in the preview when they don’t apply.';
+  S.tsets=S.tsets.filter(x=>x!==imp&&x!==pw); nc._merged1=true; return true;
 }
 async function tsLoad(){
   if(S.tsets) return S.tsets;
   let v=null; try{ const r=await monday.storage.getItem(TS.KEY); v=r&&r.data?r.data.value:null; }catch(e){ console.warn('tasksets get',e); }
   const p=parseJSON(v,null);
-  if(Array.isArray(p)){ S.tsets=p; p.forEach(s=>(s.tasks||[]).forEach(t=>{ if(t.owner==null){ t.owner=t.assignOwner?'project':''; delete t.assignOwner; } })); } else { S.tsets=tsSeed(); try{ await tsSave(true); }catch(e){ console.warn('tasksets seed',e); } }
+  if(Array.isArray(p)){ S.tsets=p; if(tsMerge1()|tsGroup1()|tsFlag1()) await tsSave(true).catch(e=>console.warn(e)); p.forEach(s=>{ if(s.name==='Time Tracking'&&!s._renamedTM){ s.name='Time Management'; s._renamedTM=true; } }); p.forEach(s=>(s.tasks||[]).forEach(t=>{ if(t.owner==null){ t.owner=t.assignOwner?'project':''; delete t.assignOwner; } })); } else { S.tsets=tsSeed(); try{ await tsSave(true); }catch(e){ console.warn('tasksets seed',e); } }
   return S.tsets;
 }
 async function tsSave(silent){
@@ -2001,14 +2023,13 @@ async function renderLoadTasks(){
     S.isAdmin?h('button',{class:'btn',onclick:()=>openTaskSetManager(()=>renderLoadTasks())},'⚙️ Manage task sets'):null));
   const card=h('div',{class:'card'},h('h3',null,'✅ Load Tasks'),h('div',{class:'muted',style:'padding:20px'},'Loading task sets…')); wrap.append(card);
   try{ await tsLoad();
-    if(!S.tsCols){ const [a,b]=await Promise.all([loadColumns(CFG.SUB_BOARD,[TS.CAT]).catch(()=>({})),loadColumns(PROJECT_BOARD,[TS.LOADED]).catch(()=>({}))]); S.tsCols=Object.assign({},a,b); }
+    if(!S.tsCols){ const [a,b]=await Promise.all([loadColumns(CFG.SUB_BOARD,[TS.CAT]).catch(()=>({})),Promise.resolve({})]); S.tsCols=Object.assign({},a,b); }
   }catch(e){ card.lastChild.textContent='Could not load task sets: '+e.message; return; }
   const sets=S.tsets.filter(s=>s.active!==false);
-  const loadedTxt=String((P.cvMap[TS.LOADED]||{}).text||''), loadedLabels=loadedTxt.split(',').map(x=>x.trim()).filter(Boolean);
   const ptype=String((P.cvMap[TS.TYPE]||{}).text||'').trim();
   const existing=P.subs.map(t=>({key:String((t.cv[CFG.SUB.taskKey]||{}).text||'').trim(),name:t.name.trim().toLowerCase()}));
   const onProject=t=>existing.some(e=>(String(t.taskKey).trim()!==''&&keyEq(e.key,t.taskKey))||e.name===t.name.trim().toLowerCase());
-  const isLoaded=s=>(s.loadedLabel&&loadedLabels.includes(s.loadedLabel))||(s.tasks.length&&s.tasks.every(onProject));
+  const isLoaded=s=>s.tasks.length&&s.tasks.every(onProject);
   const pick=S.tsPick&&S.tsPick._for===P.id?S.tsPick:(S.tsPick={_for:P.id,ids:new Set(sets.filter(s=>!isLoaded(s)&&s.suggestType&&s.suggestType===ptype).map(s=>s.id))});
   const catColors=(S.tsCols[TS.CAT]||{}).colors||{};
   const left=h('div',{class:'lt-sets'}), right=h('div',{class:'lt-prev'}), foot=h('div',{class:'foot lt-foot'});
@@ -2016,48 +2037,51 @@ async function renderLoadTasks(){
     left.innerHTML=''; right.innerHTML=''; foot.innerHTML='';
     left.append(h('h4',null,'Task sets'));
     if(!sets.length) left.append(h('div',{class:'muted'},'No task sets yet. ',S.isAdmin?'Use ⚙️ Manage task sets to add one.':'Ask an admin to add one.'));
-    sets.forEach(s=>{ const done=isLoaded(s), on=pick.ids.has(s.id);
+    const order=[...new Set(sets.map(x=>(x.group||'').trim()||'Other'))]; const multi=order.length>1;
+    order.forEach(g=>{ if(multi) left.append(h('div',{class:'lt-group'},g)); sets.filter(x=>((x.group||'').trim()||'Other')===g).forEach(s=>{ const done=isLoaded(s), on=pick.ids.has(s.id);
       const cb=h('input',{type:'checkbox'}); cb.checked=on||done; cb.disabled=done||!s.tasks.length;
       cb.addEventListener('change',()=>{ cb.checked?pick.ids.add(s.id):pick.ids.delete(s.id); draw(); });
       left.append(h('label',{class:'lt-set'+(done?' dis':'')+(on?' on':'')},cb,h('span',{class:'n'},s.name,s.description?h('span',{class:'muted d'},s.description):null),
         h('span',{class:'cnt'},s.tasks.length?`${s.tasks.length} task${s.tasks.length>1?'s':''}`:'no tasks yet'),
         done?h('span',{class:'chip loaded'},'✓ Loaded'):(s.suggestType&&s.suggestType===ptype?h('span',{class:'chip sug'},'Suggested'):null),
-        done&&!S.viewOnly?h('button',{class:'btn small lt-reset',title:'Reset this task set so it can be loaded again',onclick:e=>{ e.preventDefault(); e.stopPropagation(); resetTaskSet(s,loadedLabels); }},'↺ Reset'):null)); });
+        s.tasks.some(onProject)&&!S.viewOnly?h('button',{class:'btn small lt-reset',title:'Delete this set’s subitems so it can be loaded again',onclick:e=>{ e.preventDefault(); e.stopPropagation(); resetTaskSet(s); }},'↺ Reset'):null)); }); });
     const chosen=sets.filter(s=>pick.ids.has(s.id));
     const seen=new Set(); const rows=[];
     chosen.flatMap(s=>s.tasks.map(t=>({t,s}))).sort((a,b)=>keyNum(a.t.taskKey)-keyNum(b.t.taskKey)).forEach(r=>{ const k=String(r.t.taskKey)+'|'+r.t.name.toLowerCase(); if(seen.has(k)) return; seen.add(k); r.skip=onProject(r.t); rows.push(r); });
-    const nNew=rows.filter(r=>!r.skip).length;
-    right.append(h('h4',null,rows.length?`Preview · ${nNew} new subitem${nNew===1?'':'s'}`+(rows.length-nNew?`, ${rows.length-nNew} already on project`:''):'Preview'));
+    pick.off=pick.off||new Set(); const rk=t=>t.id||(t.taskKey+'|'+t.name);
+    rows.forEach(r=>r.off=!r.skip&&pick.off.has(rk(r.t)));
+    const nNew=rows.filter(r=>!r.skip&&!r.off).length, nOff=rows.filter(r=>r.off).length;
+    right.append(h('h4',null,rows.length?`Preview · ${nNew} to load`+(nOff?`, ${nOff} unticked`:'')+(rows.filter(r=>r.skip).length?`, ${rows.filter(r=>r.skip).length} already on project`:''):'Preview'));
     if(!rows.length) right.append(h('div',{class:'muted lt-empty'},'Pick one or more task sets to see the subitems they will create.'));
-    else right.append(h('div',{class:'lt-tbl'},h('table',null,h('thead',null,h('tr',null,h('th',null,'Key'),h('th',null,'Subitem'),h('th',null,'Category'),h('th',null,'On load'))),
-      h('tbody',null,rows.map(({t,skip})=>h('tr',{class:skip?'skip':null},h('td',{class:'key'},t.taskKey||'—'),h('td',null,t.name),
+    else right.append(h('div',{class:'lt-tbl'},h('table',null,h('thead',null,h('tr',null,h('th',null,'Key'),h('th',null,'Subitem'),h('th',null,'Category'),h('th',{class:'cb',title:'Untick to leave a task out of this load'},'Include'))),
+      h('tbody',null,rows.map(({t,skip,off})=>h('tr',{class:skip?'skip':off?'off':null,title:skip?'Already on this project':(tsOnLoadText(t)!=='—'?'On load: '+tsOnLoadText(t):null)},h('td',{class:'key'},t.taskKey||'—'),h('td',null,t.name),
         h('td',null,t.category?h('span',{class:'cat',style:'background:'+(catColors[t.category]||'#c4c4c4')},t.category):''),
-        h('td',{class:skip?null:'muted'},skip?'already on project':tsOnLoadText(t))))))));
+        h('td',{class:'cb'},skip?h('span',{class:'onproj'},'On project'):(()=>{ const c=h('input',{type:'checkbox',title:'Include in this load'}); c.checked=!off; c.addEventListener('change',()=>{ c.checked?pick.off.delete(rk(t)):pick.off.add(rk(t)); draw(); }); return c; })())))))));
     foot.append(h('span',{class:'muted'},'Creates subitems in Task Key order with each task’s default owner (if any). Hand-offs stay with your Done automations.'),h('span',{style:'flex:1'}),
-      h('button',{class:'btn primary',disabled:!nNew||S.viewOnly,onclick:()=>doLoadTasks(rows.filter(r=>!r.skip),chosen,loadedLabels)},nNew?`Load ${nNew} task${nNew===1?'':'s'}`:'Nothing to load'));
+      h('button',{class:'btn primary',disabled:!nNew||S.viewOnly,onclick:()=>doLoadTasks(rows.filter(r=>!r.skip&&!r.off),chosen)},nNew?`Load ${nNew} task${nNew===1?'':'s'}`:'Nothing to load'));
   };
   card.innerHTML=''; card.append(h('h3',null,'✅ Load Tasks',h('span',{class:'muted',style:'font-weight:400;font-size:14.5px;margin-left:8px'},P.name)),h('div',{class:'lt-grid'},left,right),foot);
   draw();
 }
-async function resetTaskSet(set,loadedLabels){
+async function resetTaskSet(set){
   const P=S.project;
   const subs=P.subs.filter(t=>set.tasks.some(x=>(String(x.taskKey).trim()!==''&&keyEq((t.cv[CFG.SUB.taskKey]||{}).text,x.taskKey))||x.name.trim().toLowerCase()===t.name.trim().toLowerCase()));
   const nDone=subs.filter(t=>String((t.cv[CFG.SUB.status]||{}).text||'').trim().toLowerCase()==='done').length;
-  const del=h('input',{type:'checkbox',style:'width:auto;margin-right:8px'});
+  const del={checked:true};
+  if(!subs.length){ notice('None of this set’s subitems are on the project.'); return; }
   const md=modal([h('h2',null,'↺ Reset “'+set.name+'”?'),
-    h('div',null,'This removes ',h('b',null,set.loadedLabel||set.name),' from *Tasks Loaded so the set can be loaded again.'),
-    subs.length?h('label',{style:'display:flex;align-items:flex-start;margin-top:12px;gap:2px'},del,h('span',null,`Also delete the ${subs.length} subitem${subs.length>1?'s':''} from this set on the project`+(nDone?` (${nDone} marked Done)`:'')+'. They go to monday’s trash and can be restored from there.')):h('div',{class:'muted',style:'margin-top:10px'},'None of its subitems are on the project right now.'),
-    subs.length?h('div',{class:'muted',style:'margin-top:8px;font-size:14px'},'Leave it unchecked if you already deleted them, or to keep them. Reloading skips any task that’s still on the project.'):null,
+    h('div',null,`Deletes the ${subs.length} subitem${subs.length>1?'s':''} from this set on the project`+(nDone?` (${nDone} marked Done)`:'')+' so you can load it again fresh. They go to monday’s trash and can be restored from there.'),
+    h('ul',{class:'muted',style:'margin:8px 0 0 18px;padding:0;font-size:14px;max-height:180px;overflow:auto'},subs.map(t=>h('li',null,t.name))),
     h('div',{class:'foot'},h('button',{class:'btn',onclick:()=>md.close()},'Cancel'),h('button',{class:'btn primary',onclick:async()=>{ md.close();
       const fails=[]; let n=0;
       if(del.checked) for(const t of subs){ try{ await api(`mutation($i:ID!){ delete_item(item_id:$i){ id } }`,{i:String(t.id)}); n++; }catch(e){ fails.push(t.name+': '+friendlyWriteError(e)); } }
-      if(set.loadedLabel&&loadedLabels.includes(set.loadedLabel)){ try{ await writeColumns(PROJECT_BOARD,P.id,{[TS.LOADED]:{labels:loadedLabels.filter(l=>l!==set.loadedLabel)}}); }catch(e){ fails.push('*Tasks Loaded: '+friendlyWriteError(e)); } }
+      if(del.checked&&n&&set.tasks.some(x=>x.flag==='priors')&&subs.some(t=>set.tasks.some(x=>x.flag==='priors'&&keyEq((t.cv[CFG.SUB.taskKey]||{}).text,x.taskKey)))){ try{ await writeColumns(PROJECT_BOARD,P.id,{[TS.PRIORS]:null}); }catch(e){ fails.push('Has Prior Wages: '+friendlyWriteError(e)); } }
       if(fails.length) banner(`Reset had ${fails.length} problem${fails.length>1?'s':''}: ${fails[0]}`); else notice(`“${set.name}” reset`+(n?` · ${n} subitem${n>1?'s':''} deleted`:''));
-      S.tsPick=null; S.project=null; renderProject(); }},'Reset'))]);
+      S.tsPick=null; S.project=null; renderProject(); }},'Delete & reset'))]);
 }
 function tsOnLoadText(t){ const parts=[]; if(t.startOnLoad) parts.push((t.afterKey?`If task ${t.afterKey} is Done: start today`:'Start today')+` · due +${Number(t.dueDays)||0} bd`); const ow=tsOwnerName(t.owner); if(ow) parts.push('Owner: '+ow+(t.afterKey&&t.startOnLoad?' (when it starts)':'')); return parts.join(' · ')||'—'; }
 function tsOwnerName(o){ if(!o) return ''; if(o==='project') return 'Project owner'; const u=S.usersById&&S.usersById[String(o)]; return u?u.name:'user '+o; }
-async function doLoadTasks(rows,chosen,loadedLabels){
+async function doLoadTasks(rows,chosen){
   const P=S.project; const btn=document.querySelector('.lt-foot .btn.primary'); btn.disabled=true;
   const today=new Date(); const ownerIds=(parseJSON((P.cvMap[TS.OWNER]||{}).value,{})||{}).personsAndTeams||[];
   const doneKeys=P.subs.filter(t=>String((t.cv[CFG.SUB.status]||{}).text||'').trim().toLowerCase()==='done').map(t=>String((t.cv[CFG.SUB.taskKey]||{}).text||''));
@@ -2075,11 +2099,8 @@ async function doLoadTasks(rows,chosen,loadedLabels){
     try{ await api(`mutation($p:ID!,$n:String!,$v:JSON){ create_subitem(parent_item_id:$p,item_name:$n,column_values:$v){ id } }`,{p:String(P.id),n:t.name,v:JSON.stringify(cv)}); ok++; }
     catch(e){ fails.push(t.name+': '+friendlyWriteError(e)); }
   }
-  // record the sets on *Tasks Loaded (existing labels only)
-  const avail=(S.tsCols[TS.LOADED]||{}).labels||[];
-  const add=chosen.map(s=>s.loadedLabel).filter(l=>l&&avail.includes(l));
-  const all=[...new Set([...loadedLabels,...add])];
-  if(ok&&add.some(l=>!loadedLabels.includes(l))){ try{ await writeColumns(PROJECT_BOARD,P.id,{[TS.LOADED]:{labels:all}}); }catch(e){ fails.push('*Tasks Loaded: '+friendlyWriteError(e)); } }
+  // prior wage tasks loaded -> tick Has Prior Wages (Task Done workflow uses it for the 7 -> 12 hand-off)
+  if(ok&&rows.some(r=>r.t.flag==='priors')){ try{ await writeColumns(PROJECT_BOARD,P.id,{[TS.PRIORS]:{checked:'true'}}); }catch(e){ fails.push('Has Prior Wages: '+friendlyWriteError(e)); } }
   if(ok) notice(`${ok} task${ok>1?'s':''} loaded`);
   if(fails.length) banner(`${fails.length} problem${fails.length>1?'s':''} while loading: ${fails[0]}`);
   S.tsPick=null; S.projSub=null; S.project=null; renderProject();
@@ -2089,12 +2110,12 @@ async function doLoadTasks(rows,chosen,loadedLabels){
 function openTaskSetManager(after){
   if(!S.isAdmin) return; let md; const body=h('div');
   const draw=()=>{ body.innerHTML='';
-    body.append(h('table',{class:'tpl-list'},h('thead',null,h('tr',null,h('th',null,''),h('th',null,'Task set'),h('th',null,'Tasks'),h('th',null,'*Tasks Loaded label'),h('th'))),
+    body.append(h('table',{class:'tpl-list'},h('thead',null,h('tr',null,h('th',null,''),h('th',null,'Task set'),h('th',null,'Category'),h('th',null,'Tasks'),h('th'))),
       h('tbody',null,S.tsets.map((s,i)=>h('tr',null,
         h('td',{style:'white-space:nowrap'},h('button',{class:'btn small',disabled:i===0,title:'Move up',onclick:()=>{ S.tsets.splice(i-1,0,S.tsets.splice(i,1)[0]); tsPersist(draw); }},'↑'),h('button',{class:'btn small',disabled:i===S.tsets.length-1,title:'Move down',onclick:()=>{ S.tsets.splice(i+1,0,S.tsets.splice(i,1)[0]); tsPersist(draw); }},'↓')),
         h('td',null,h('a',{class:'link',onclick:()=>openTaskSetEditor(s,draw)},s.name),s.active===false?h('span',{class:'muted'},' (inactive)'):null,s.description?h('div',{class:'muted tpl-desc'},s.description):null),
+        h('td',null,s.group?h('span',{class:'tag',style:`--tc:${tagColor(s.group)}`},s.group):h('span',{class:'muted'},'—')),
         h('td',{class:'muted'},s.tasks.length?s.tasks.map(t=>t.taskKey).filter(Boolean).join(', ')||s.tasks.length:'none yet'),
-        h('td',{class:'muted'},s.loadedLabel||'—'),
         h('td',{style:'text-align:right;white-space:nowrap'},h('button',{class:'btn small',onclick:()=>openTaskSetEditor(s,draw)},'Edit'),' ',
           h('button',{class:'btn small',onclick:()=>{ const c=clone(s); c.id=uid(); c.name=s.name+' (copy)'; c.active=false; c.tasks.forEach(t=>t.id=uid()); S.tsets.push(c); tsPersist(draw); }},'Duplicate'),' ',
           h('button',{class:'btn small danger',onclick:()=>confirmModal('Delete task set?',`“${s.name}” will be deleted. Subitems already loaded are not affected.`,'Delete',()=>{ S.tsets=S.tsets.filter(x=>x!==s); tsPersist(draw); })},'Delete')))))));
@@ -2116,11 +2137,12 @@ function openTaskSetManager(after){
 async function tsPersist(after){ try{ await tsSave(); after&&after(); }catch(e){ banner('Task sets not saved: '+friendlyWriteError(e)); } }
 function openTaskSetEditor(s,after){
   const isNew=!s; const d=s?clone(s):{id:uid(),name:'',active:true,description:'',suggestType:'',loadedLabel:'',tasks:[]};
-  const cats=(S.tsCols&&S.tsCols[TS.CAT]||{}).labels||['Payroll'], loadedOpts=(S.tsCols&&S.tsCols[TS.LOADED]||{}).labels||[];
+  const cats=(S.tsCols&&S.tsCols[TS.CAT]||{}).labels||['Payroll'];
   const sel=(opts,val,blank)=>{ const all=val&&!opts.includes(val)?[...opts,val]:opts; const x=h('select',null,blank!=null?h('option',{value:''},blank):null,...all.map(o=>h('option',{value:o},o))); x.value=val||''; return x; };
+  const dlId='tsgrp'+uid(); const grp=h('input',{value:d.group||'',placeholder:'e.g. New Clients, Add-On Modules',list:dlId}); const dl=h('datalist',{id:dlId},...tsGroups().map(g=>h('option',{value:g})));
   const name=h('input',{value:d.name,placeholder:'e.g. New Client'}), desc=h('input',{value:d.description||'',placeholder:'When to use it (optional)'});
   const active=h('input',{type:'checkbox',style:'width:auto'}); active.checked=d.active!==false;
-  const sug=sel(['New Client','Service Add-On'],d.suggestType,'— never —'), lab=sel(loadedOpts,d.loadedLabel,'— none —');
+  const sug=sel(['New Client','Service Add-On'],d.suggestType,'— never —');
   d.tasks.forEach(t=>{ if(t._orig==null) t._orig=String(t.taskKey||''); });
   const tbody=h('tbody');
   const drawRows=()=>{ tbody.innerHTML='';
@@ -2136,24 +2158,25 @@ function openTaskSetEditor(s,after){
       const ao=h('select',null,h('option',{value:''},'— none —'),h('option',{value:'project'},'Project owner'),...S.users.map(u=>h('option',{value:String(u.id)},u.name)));
       if(t.owner&&![...ao.options].some(o=>o.value===String(t.owner))) ao.append(h('option',{value:String(t.owner)},tsOwnerName(t.owner)));
       ao.value=String(t.owner||''); ao.onchange=()=>t.owner=ao.value;
+      const tl=h('select',{title:'Tick a project checkbox when this task loads'},h('option',{value:''},'—'),h('option',{value:'priors'},'☑ Has Prior Wages')); tl.value=t.flag||''; tl.onchange=()=>t.flag=tl.value;
       const sync=()=>{ dd.disabled=ak.disabled=!st.checked; }; st.onchange=()=>{ t.startOnLoad=st.checked; sync(); }; sync();
-      tbody.append(h('tr',null,h('td',{class:'keycell'},key,badge),h('td',null,nm),h('td',null,cat),h('td',{class:'c'},st),h('td',null,dd),h('td',null,ak),h('td',null,ao),
+      tbody.append(h('tr',null,h('td',{class:'keycell'},key,badge),h('td',null,nm),h('td',null,cat),h('td',{class:'c'},st),h('td',null,dd),h('td',null,ak),h('td',null,ao),h('td',null,tl),
         h('td',{style:'white-space:nowrap'},h('button',{class:'btn small',disabled:i===0,onclick:()=>{ d.tasks.splice(i-1,0,d.tasks.splice(i,1)[0]); drawRows(); }},'↑'),h('button',{class:'btn small',disabled:i===d.tasks.length-1,onclick:()=>{ d.tasks.splice(i+1,0,d.tasks.splice(i,1)[0]); drawRows(); }},'↓'),
           h('button',{class:'btn small danger',title:'Remove',onclick:()=>{ if(t._orig&&wfFor(t._orig).length) removed.push(t); d.tasks.splice(i,1); drawRows(); }},'✕'))));
     });
-    if(!d.tasks.length) tbody.append(h('tr',null,h('td',{colspan:8,class:'muted',style:'text-align:center;padding:14px'},'No tasks yet. Add the first one below.')));
+    if(!d.tasks.length) tbody.append(h('tr',null,h('td',{colspan:9,class:'muted',style:'text-align:center;padding:14px'},'No tasks yet. Add the first one below.')));
   };
   const removed=[];
   drawRows();
   const md=modal([h('h2',null,isNew?'New task set':'Edit task set'),
-    h('div',{class:'ts-meta'},h('div',{class:'row'},h('label',null,'Task set name'),name),h('div',{class:'row'},h('label',null,'Description'),desc),
-      h('div',{class:'row'},h('label',null,'Suggest when Project Type is'),sug),h('div',{class:'row'},h('label',null,'*Tasks Loaded label'),lab),
+    h('div',{class:'ts-meta'},h('div',{class:'row'},h('label',null,'Task set name'),name),h('div',{class:'row'},h('label',null,'Description'),desc),h('div',{class:'row'},h('label',null,'Category (groups task sets in Load Tasks; type a new one or pick)'),grp,dl),h('div'),
+      h('div',{class:'row'},h('label',null,'Suggest when Project Type is'),sug),
       h('label',{class:'row',style:'display:flex;gap:8px;align-items:center'},active,'Active (shows in Load Tasks)')),
-    h('div',{class:'ts-tasks'},h('table',{class:'ts-edit'},h('thead',null,h('tr',null,h('th',null,'Key'),h('th',null,'Subitem name'),h('th',null,'Category'),h('th',{title:'Set Start = today and End = today + business days when loaded'},'Start on load'),h('th',null,'Due (bus. days)'),h('th',{title:'Only start on load if this Task Key is already Done'},'Only if key … Done'),h('th',{title:'Default owner set when the task loads (gated tasks get it when they start)'},'Default owner'),h('th'))),tbody)),
+    h('div',{class:'ts-tasks'},h('table',{class:'ts-edit'},h('thead',null,h('tr',null,h('th',null,'Key'),h('th',null,'Subitem name'),h('th',null,'Category'),h('th',{title:'Set Start = today and End = today + business days when loaded'},'Start on load'),h('th',null,'Due (bus. days)'),h('th',{title:'Only start on load if this Task Key is already Done'},'Only if key … Done'),h('th',{title:'Default owner set when the task loads (gated tasks get it when they start)'},'Default owner'),h('th',{title:'Ticks a project checkbox when this task loads'},'Marks project'),h('th'))),tbody)),
     h('button',{class:'btn',style:'margin-top:8px',onclick:()=>{ d.tasks.push(tsTask('', '',{dueDays:3})); drawRows(); const ins=tbody.querySelectorAll('tr:last-child input'); if(ins[1]) ins[1].focus(); }},'+ Add task'),
     h('div',{class:'foot'},h('button',{class:'btn',onclick:()=>md.close()},'Cancel'),h('button',{class:'btn primary',onclick:()=>{
       d.name=name.value.trim(); if(!d.name){ name.focus(); return; }
-      d.description=desc.value.trim(); d.active=active.checked; d.suggestType=sug.value; d.loadedLabel=lab.value;
+      d.description=desc.value.trim(); d.group=grp.value.trim(); d.active=active.checked; d.suggestType=sug.value;
       d.tasks=d.tasks.filter(t=>t.name.trim()).map(t=>Object.assign(t,{name:t.name.trim()}));
       // warn when a key that monday workflows use was changed or removed
       const hits=[...d.tasks.filter(t=>t._orig&&wfFor(t._orig).length&&keyNum(t._orig)!==keyNum(t.taskKey)).map(t=>`• Key ${t._orig} → ${t.taskKey||'(blank)'} “${t.name}”: ${wfFor(t._orig).join(', ')}`),
