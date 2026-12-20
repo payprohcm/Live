@@ -66,7 +66,68 @@
   @media (max-width: 720px) {
     body { padding: 8px; } .grid2, .grid3, .doc-btns { grid-template-columns: 1fr; } .span2 { grid-column: auto; } .ed-section { padding: 16px; }
   }
-  #filesList, #refreshFiles, .files-head { display: none !important; }
+  #refreshFiles, .files-head { display: none !important; }
+</style>
+<style id="pd-theme">
+/* ===== Project Desk look (editor only; the PDF/letter stays PayPro-branded) ===== */
+:root{ --pd-bg:#f6f7fb; --pd-card:#fff; --pd-text:#323338; --pd-muted:#676879; --pd-line:#e6e9ef; --pd-line2:#d0d4e4;
+  --pd-primary:#0073ea; --pd-primary-h:#0060b9; --pd-chip:#e5f4ff; --pd-hover:#f0f3ff; --pd-shadow:0 1px 3px rgba(0,0,0,.08); }
+@media screen {
+body{ background:var(--pd-bg); color:var(--pd-text); font-family:Figtree,Roboto,"Segoe UI",Arial,sans-serif; font-size:15px; padding:16px; }
+.doc{ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:#1F2937; }
+.sheet{ max-width:1100px; background:transparent; box-shadow:none; border-radius:0; overflow:visible; }
+/* header strip */
+.toolbar{ background:var(--pd-card); border:1px solid var(--pd-line); border-radius:8px; box-shadow:var(--pd-shadow); padding:10px 14px; margin-bottom:12px; }
+.toolbar .tb-title{ color:var(--pd-text); font-size:20px; font-weight:600; letter-spacing:0; }
+.back-link{ color:var(--pd-text); opacity:1; font-size:15px; font-weight:400; border:1px solid var(--pd-line2); border-radius:4px; padding:4px 10px; }
+.back-link:hover{ background:var(--pd-hover); }
+.toolbar button{ background:var(--pd-primary); color:#fff; border:1px solid var(--pd-primary); border-radius:4px; padding:5px 14px; font-weight:400; font-size:15px; }
+.toolbar button:hover{ background:var(--pd-primary-h); }
+.toolbar button.secondary{ background:var(--pd-card); color:var(--pd-text); border:1px solid var(--pd-line2); }
+.toolbar button.secondary:hover{ background:var(--pd-hover); }
+/* cards */
+.editor{ border:none; }
+.ed-section{ background:var(--pd-card); border:1px solid var(--pd-line); border-radius:8px; box-shadow:var(--pd-shadow); padding:0 14px 14px; margin-bottom:12px; }
+.ed-title{ font-size:17px; font-weight:600; color:var(--pd-text); margin:0 -14px 12px; padding:10px 14px; border-bottom:1px solid var(--pd-line); }
+.ed-hint{ font-size:14px; color:var(--pd-muted); }
+.ed-section .field label{ font-size:14px; color:var(--pd-muted); margin-bottom:3px; }
+.ed-section input, .ed-section textarea, .ed-section select{ border:1px solid var(--pd-line2) !important; border-radius:4px !important; font-size:15px !important; color:var(--pd-text); }
+.ed-section input:focus, .ed-section textarea:focus, .ed-section select:focus{ outline:2px solid var(--pd-primary) !important; outline-offset:-1px !important; border-color:transparent !important; }
+.ed-section input[type=checkbox]{ accent-color:var(--pd-primary) !important; }
+.sub-h, .cat-group h4{ color:var(--pd-muted); font-size:13px; font-weight:600; letter-spacing:.6px; }
+.cat-group h4{ border-bottom:1px solid var(--pd-line); }
+.cat-group h4 button, .link-btn{ color:var(--pd-primary); font-weight:500; font-size:13px; }
+.doc-pick{ border-bottom:1px solid var(--pd-line); padding:7px 6px; border-radius:4px; }
+.doc-pick:hover{ background:var(--pd-hover); }
+.doc-pick .nm, .prior-box .nm{ font-size:15px; font-weight:500; color:var(--pd-text); }
+.doc-pick .ds, .prior-box .ds{ font-size:13.5px; color:var(--pd-muted); }
+.prior-box{ background:var(--pd-chip); border:1px solid #b6dcff; border-radius:8px; }
+.list-item{ background:var(--pd-card); border:1px solid var(--pd-line); border-radius:8px; }
+.icon-btn{ border:none; background:none; color:var(--pd-muted); border-radius:4px; }
+.icon-btn:hover{ background:var(--pd-hover); color:var(--pd-text); }
+.add-btn{ background:var(--pd-card); border:1px solid var(--pd-line2); color:var(--pd-text); border-radius:4px; font-weight:400; font-size:15px; padding:5px 12px; }
+.add-btn:hover{ background:var(--pd-hover); }
+.add-btn.small{ font-size:14px; padding:2px 8px; }
+.sub-items{ border:1px solid var(--pd-line); }
+/* files (like the Project Desk Files card) */
+.files-panel{ background:var(--pd-card); border:1px solid var(--pd-line); border-radius:8px; }
+#filesList{ display:block !important; margin-bottom:10px; }
+.file-item{ display:flex !important; align-items:center; padding:3px 0; border-bottom:1px solid var(--pd-line); }
+.file-chip{ border:none !important; background:none !important; color:var(--pd-primary) !important; padding:3px 0 !important; font-size:15px !important; text-align:left; flex:1; }
+.file-chip:hover{ text-decoration:underline; }
+#uploadBtn{ background:var(--pd-primary); color:#fff; border:1px solid var(--pd-primary); border-style:solid; }
+#uploadBtn:hover{ background:var(--pd-primary-h); }
+/* preview area */
+.preview-label{ background:var(--pd-card); border:1px solid var(--pd-line); border-radius:8px 8px 0 0; color:var(--pd-text); font-size:17px; font-weight:600; padding:10px 14px; text-transform:none; letter-spacing:0; }
+.warn{ border-radius:8px; }
+#resetBtn{ background:var(--pd-card) !important; color:var(--pd-text) !important; border:1px solid var(--pd-line2) !important; }
+#resetBtn:hover{ background:var(--pd-hover) !important; }
+.doc-btn{ border:1px solid var(--pd-line2); border-radius:8px; padding:12px 14px; background:var(--pd-card); }
+.doc-btn:hover{ border-color:var(--pd-primary); background:var(--pd-hover); box-shadow:none; }
+.doc-btn .ic{ background:var(--pd-chip); border-radius:8px; width:40px; height:40px; }
+.doc-btn b{ color:var(--pd-primary); font-size:15px; font-weight:600; }
+.doc-btn span.fn{ font-size:13px; color:var(--pd-muted); }
+}
 </style>
 </head>
 <body>
@@ -344,15 +405,15 @@ function loadFiles() {
   const t = fileTarget(), list = $("filesList");
   $("filesSection").style.display = t ? "block" : "none";
   if (!t) return;
-  list.innerHTML = ""; return; // upload button only, no file list
   M.sdk.api(`query { items(ids: [${t.itemId}]) { column_values(ids: ["${t.columnId}"]) { ... on FileValue { files { ... on FileAssetValue { asset_id name } } } } } }`)
     .then(r => {
       const cv = (((apiOk(r).items || [])[0]) || {}).column_values || [];
       const files = ((cv[0] || {}).files || []).filter(f => f && f.asset_id);
       if (!files.length) { list.innerHTML = `<div class="empty-note">No files yet.</div>`; return; }
-      list.innerHTML = files.map(f => `<button class="file-chip" data-asset="${f.asset_id}">📄 ${esc(f.name)}</button>`).join("");
+      list.innerHTML = files.map(f => `<span class="file-item"><button class="file-chip" data-asset="${f.asset_id}" title="Open">📄 ${esc(f.name)}</button><button class="file-del" data-del="${f.asset_id}" title="Remove this file">🗑</button></span>`).join("");
       list.querySelectorAll("[data-asset]").forEach(b => b.addEventListener("click", () =>
         M.sdk.execute("openFilesDialog", Object.assign({}, t, { assetId: Number(b.dataset.asset) }))));
+      wireFileDelete(M.sdk, t, files, list, loadFiles, (typeof notice==="function"?notice:null));
     })
     .catch(() => { list.innerHTML = `<div class="empty-note">Couldn't load files.</div>`; });
 }
@@ -518,6 +579,45 @@ clearForm(); render();
     try { loadFiles(); } catch (_) {}
   });
 })();
+</script>
+
+<style>
+  .file-item { display:inline-flex; align-items:center; gap:2px; }
+  .file-item .file-del { border:none; background:transparent; cursor:pointer; font-size:13px; padding:4px 5px; border-radius:6px; opacity:.45; }
+  .file-item:hover .file-del { opacity:1; }
+  .file-item .file-del:hover { background:#FEE4E2; }
+  .file-confirm { display:inline-flex; align-items:center; gap:6px; font-size:12.5px; background:#FEF3F2; border:1px solid #FECDCA; border-radius:6px; padding:4px 8px; }
+  .file-confirm button { border:1px solid #D0D5DD; background:#fff; border-radius:5px; padding:2px 8px; font-size:12px; cursor:pointer; font-family:inherit; }
+  .file-confirm button.yes { background:#D92D20; border-color:#D92D20; color:#fff; }
+</style>
+<script>
+/* 🗑 Remove a file from the project's Files column (inline confirm, no popup) */
+window.wireFileDelete = function (sdk, t, files, list, reload, notify) {
+  list.querySelectorAll("[data-del]").forEach(btn => btn.addEventListener("click", ev => {
+    ev.stopPropagation();
+    const wrap = btn.closest(".file-item"), id = String(btn.dataset.del);
+    const f = files.find(x => String(x.asset_id) === id); if (!f || !wrap) return;
+    const keep = wrap.innerHTML;
+    wrap.innerHTML = `<span class="file-confirm">Remove “${String(f.name).replace(/[<>&"]/g, "")}”? <button class="yes">Remove</button><button class="no">Cancel</button></span>`;
+    wrap.querySelector(".no").onclick = e => { e.stopPropagation(); reload(); };
+    wrap.querySelector(".yes").onclick = e => {
+      e.stopPropagation();
+      wrap.querySelector(".file-confirm").textContent = "Removing…";
+      const rest = files.filter(x => String(x.asset_id) !== id);
+      const q = rest.length
+        ? `mutation { update_assets_on_item(board_id: ${t.boardId}, item_id: ${t.itemId}, column_id: "${t.columnId}", files: [${rest.map(x => `{fileType: asset, assetId: ${x.asset_id}}`).join(", ")}]) { id } }`
+        : `mutation { change_column_value(board_id: ${t.boardId}, item_id: ${t.itemId}, column_id: "${t.columnId}", value: ${JSON.stringify(JSON.stringify({ clear_all: true }))}) { id } }`;
+      sdk.api(q).then(r => {
+        if (r && r.errors && r.errors.length) throw new Error(r.errors.map(e => e.message).join("; "));
+        if (notify) notify("File removed from the project.", "success");
+        reload();
+      }).catch(err => {
+        if (notify) notify("Couldn't remove the file: " + ((err && err.message) || "monday refused it (edit access?)"), "error");
+        reload();
+      });
+    };
+  }));
+};
 </script>
 </body>
 </html>
