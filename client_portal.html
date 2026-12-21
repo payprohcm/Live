@@ -150,10 +150,12 @@ html,body{max-width:100%}
 .hidden{display:none!important}
 @media(max-width:1150px){.grid{grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:860px){.stats{grid-template-columns:repeat(2,1fr);gap:10px}.stat{padding:12px}.stat b{font-size:18px}.tab{padding:24px 10px;font-size:13.5px}.pill{display:none}.demo{left:8px;right:8px;bottom:8px;font-size:11px}.shell{min-height:0}.shell{grid-template-columns:1fr;margin:0;border-radius:0}.side{border-right:none;border-bottom:1px solid var(--line)}.grid,.next{grid-template-columns:1fr}.top{padding:0 12px;overflow-x:auto}.content{padding:20px 14px}}
+.drop.small{padding:12px 14px;margin-top:10px}
+.drop.small b{font-size:13px}
+.drop.small small{display:block;margin-top:2px}
 /* embedded in the website (iframe): no viewport-height sizing, or the iframe would keep growing */
 html.embedded body{min-height:0}
 html.embedded .shell{min-height:0;margin:12px auto}
-html.embedded .side-id .logo{display:none}   /* the website header already shows the logo */
 </style>
 </head>
 <body>
@@ -320,7 +322,7 @@ function card(t) {
   else {
     if (files.length) body += `<div class="files">${files.map((f, i) => fileRow(t, f, i)).join("")}</div>`;
     body += busy[t.id] ? `<div class="drop"><div class="di">⏳</div><b>Uploading ${esc(busy[t.id].name)}…</b><div class="bar"><div style="width:${Math.round(busy[t.id].p * 100)}%"></div></div></div>`
-      : files.length ? `<button class="more" data-drop="${t.id}">+ Add another file</button>`
+      : files.length ? `<div class="drop small" data-drop="${t.id}" role="button" tabindex="0"><b>⬆️ Drag &amp; drop more files here</b><small>or <u>browse your files</u></small></div>`
       : `<div class="drop" data-drop="${t.id}" role="button" tabindex="0"><div class="di">⬆️</div><b>Drag &amp; drop your file here</b><small>or <u>browse your files</u></small></div>`;
     if (errs[t.id]) body += `<div class="err">${esc(errs[t.id])}</div>`;
   }
