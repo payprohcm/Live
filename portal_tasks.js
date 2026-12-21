@@ -140,7 +140,7 @@
     // Download buttons: [{label, href}]
     const src = (base && ((base.variants && (base.variants[entry.v || 0] || {}).forms) || base.forms)) || [];
     t.states = !!(base && ((base.variants && (base.variants[entry.v || 0] || {}).states) || base.states));
-    t.forms = src.map(f => ({ label: f.label, href: f.url || "Forms/" + encodeURIComponent(f.file) }));
+    t.forms = src.map(f => ({ label: f.label, href: f.url || "Forms/" + encodeURIComponent(f.file), file: f.url ? "" : f.file }));
     if (t.states) (entry.st || []).forEach(c => { const sw = STATE_W4[c]; if (sw && sw.url) t.forms.push({ label: sw.name + " " + sw.form, href: sw.url }); });
     (entry.x || []).forEach(x => { if (x && x[0] && /^https:\/\//.test(x[1] || "")) t.forms.push({ label: x[0], href: x[1] }); });
     if (entry.n) t.name = entry.n;
@@ -150,7 +150,7 @@
     if (t.kind !== "form") t.form = "";
     // Button label: the task's formLabel if set, else the file name without its extension
     const fl = (!entry.f && base && base.formLabel) || String(t.form).replace(/\.[^.]+$/, "");
-    if (t.form) t.forms.unshift({ label: fl, href: "Forms/" + encodeURIComponent(t.form) });
+    if (t.form) t.forms.unshift({ label: fl, href: "Forms/" + encodeURIComponent(t.form), file: t.form });
     t.done = !!entry.ok;   // staff marked a "we'll reach out" task as done
     t.folder = (!t.custom && FOLDERS[BUCKET[t.id]]) || FOLDERS.setup;   // where uploads land (see uploadFolder)
     return t;
