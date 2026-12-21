@@ -21,7 +21,7 @@
         desc: "Your current year Unemployment Rate Notice that shows your unemployment account number and unemployment rate. For example: Current Year Quarterly Return, Rate Notice." },
       { id: "bank", kind: "upload", icon: "🏦", def: true, name: "Company Bank Account Information",
         desc: "A copy of a voided check or official bank letter that displays the routing and account number from the operating account(s) that payroll will be funded from." },
-      { id: "taxform", kind: "form", icon: "🔐", def: true, name: "Tax Agency Logins", form: "Tax Agency Logins.pdf",
+      { id: "taxform", kind: "form", icon: "🔐", def: true, name: "Tax Agency Logins", form: "Tax Agency Logins.pdf", formLabel: "Tax Logins Form",
         desc: "Download the form, fill in the login information for each of your state and local tax agency accounts, then upload it here. If the agency allows it, you can instead set up a login for Payroll Processors and include those details on the form." },
       { id: "ret", kind: "upload", icon: "🏖️", def: false, name: "Retirement Plan Information",
         desc: "A Plan Summary document that details the eligibility requirements and employer match information." },
@@ -146,7 +146,9 @@
     if (entry.k) { t.kind = entry.k; if (t.custom) t.icon = KIND_ICON[entry.k]; }
     if (entry.f) t.form = entry.f;
     if (t.kind !== "form") t.form = "";
-    if (t.form) t.forms.unshift({ label: "Blank form to fill in", href: "Forms/" + encodeURIComponent(t.form) });
+    // Button label: the task's formLabel if set, else the file name without its extension
+    const fl = (!entry.f && base && base.formLabel) || String(t.form).replace(/\.[^.]+$/, "");
+    if (t.form) t.forms.unshift({ label: fl, href: "Forms/" + encodeURIComponent(t.form) });
     t.done = !!entry.ok;   // staff marked a "we'll reach out" task as done
     return t;
   }
