@@ -157,8 +157,8 @@
   }
   /* Uploads land in Company Setup > _Client Uploads, in one of these folders
      (or loose in _Client Uploads when a task has no folder, custom tasks too).
-     Each file is saved as "<task name> - <original file name>" so the portal
-     knows which task it belongs to. Folder names must match the Make scenario. */
+     Files keep the client's own name; Portal Received ("Task name | file name"
+     per line) records which task each file belongs to. Folder names must match the Make scenario. */
   const FOLDERS = { tax: "Tax Information", emp: "Employee Data", prior: "Prior Wages" };
   const BUCKET = { fed: "tax", swh: "tax", sui: "tax", local: "tax", taxform: "tax", ilreg: "tax", middesk: "tax",
                    census: "emp", edv: "emp", garn: "emp", wage: "prior" };
@@ -167,8 +167,10 @@
   function folderName(name) {
     return String(name || "Other").replace(/["\\/:*?<>|#%]/g, "-").replace(/^[.\s]+|[.\s]+$/g, "").slice(0, 120) || "Other";
   }
+  /* Portal Received: one line per file, "Task name | file name" (older: just "Task name").
+     Returns the task names that have at least one file. */
   function parseReceived(text) {
-    return String(text || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    return [...new Set(String(text || "").split(/\r?\n/).map(s => s.split("|")[0].trim()).filter(Boolean))];
   }
   function decode(text) {
     if (!text) return null;

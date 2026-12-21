@@ -240,24 +240,25 @@ const params = new URLSearchParams(location.search);
 const TOKEN = (params.get("t") || "").trim();
 const DEMO = !TOKEN && params.has("demo");
 
-let DOCS = null, TASKS = [], FILES = [];      // FILES: [{loc, full, size, date}] from _Client Uploads
+let DOCS = null, TASKS = [], FILES = [], REC = [];   // FILES: [{loc, full, size, date}] in _Client Uploads; REC: Portal Received lines "Task name | file name"
 let filter = "all", pending = null, asking = null, busy = {}, errs = {};
 
 /* ---------- talking to Make ---------- */
-async function api(a, extra, after) {
-  if (DEMO) return demoApi(a, extra);
+async function api(a, extra, rec) {
+  if (DEMO) return demoApi(a, extra, rec);
   const body = new URLSearchParams(Object.assign({ t: TOKEN, a }, extra || {}));
-  /* after an upload or delete, send the new progress % and the received task list
-     so Make can write them to Portal Progress and Portal Received on the project */
-  if (after) {
-    const list = TASKS.filter(uploadable), got = list.filter(t => t.id === after.id ? after.has : filesOf(t).length > 0);
+  /* after an upload or delete, send the new Portal Received lines ("Task name | file name", which is how
+     the portal knows which task each file belongs to) and the progress % for Portal Progress */
+  if (rec) {
+    const list = TASKS.filter(uploadable), got = list.filter(t => rec.some(l => l.startsWith(L.folderName(t.name) + " | ")));
     body.set("p", String(list.length ? Math.round(got.length / list.length * 100) : 0));
-    body.set("r", got.map(t => L.folderName(t.name)).join("\n"));
+    body.set("r", rec.join("\n"));
   }
   const r = await fetch(API, { method: "POST", body });
   const txt = await r.text();
   let j = null; try { j = JSON.parse(txt); } catch (e) {}
   if (!r.ok || !j || !j.ok) throw new Error("not-ok");
+  if (rec) j.rec = rec.join("\n");   // Make answers with the column as it was before this write
   return j;
 }
 /* Make answers with the Graph batch listing: response 1 = loose files in _Client Uploads,
@@ -271,6 +272,7 @@ function applyStatus(j) {
     (r.body.value || []).forEach(c => { if (c && c.name && !c.folder) FILES.push({ loc: LOC[r.id], full: c.name, size: c.size, date: c.createdDateTime }); });
   });
   FILES.sort((a, b) => a.date < b.date ? -1 : 1);
+  if (j.rec !== undefined) REC = String(j.rec || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
   TASKS = DOCS ? DOCS.t.map(L.resolve).filter(t => t.name) : [];
 }
 let uploadToSession = async function(url, file, onProgress) {
@@ -281,18 +283,25 @@ let uploadToSession = async function(url, file, onProgress) {
     const r = await fetch(url, { method: "PUT", headers: { "Content-Range": `bytes ${start}-${end - 1}/${file.size}` }, body: file.slice(start, end) });
     if (!(r.status === 200 || r.status === 201 || r.status === 202)) throw new Error("put-" + r.status);
     start = end; onProgress(start / file.size);
+    if (start >= file.size) { try { return await r.json(); } catch (e) { return {}; } }   // the saved file (name gets " 1" if it already existed)
   }
 }
 
 /* ---------- render ---------- */
-const prefixOf = t => L.folderName(t.name) + " - ";
-/* a file belongs to the task whose "<task name> - " prefix it starts with (longest match wins) */
+const prefixOf = t => L.folderName(t.name) + " - ";   // older test uploads were saved as "<task name> - <file>"
+const lineOf = (t, name) => L.folderName(t.name) + " | " + name;
+/* which task a file belongs to: its Portal Received line, or (older uploads) its "<task name> - " prefix */
 function ownerOf(f) {
+  const here = TASKS.filter(t => t.folder === f.loc);
+  const byLine = here.find(t => REC.includes(lineOf(t, f.full)));
+  if (byLine) return byLine;
   let best = null;
-  TASKS.forEach(t => { if (t.folder === f.loc && f.full.startsWith(prefixOf(t)) && (!best || prefixOf(t).length > prefixOf(best).length)) best = t; });
+  here.forEach(t => { if (f.full.startsWith(prefixOf(t)) && (!best || prefixOf(t).length > prefixOf(best).length)) best = t; });
   return best;
 }
-const filesOf = t => FILES.filter(f => ownerOf(f) === t).map(f => Object.assign({ name: f.full.slice(prefixOf(t).length) }, f));
+const filesOf = t => FILES.filter(f => ownerOf(f) === t).map(f => Object.assign({}, f, { name: REC.includes(lineOf(t, f.full)) ? f.full : f.full.slice(prefixOf(t).length) }));
+/* Portal Received lines for every file currently on the list (drops lines for files removed in SharePoint) */
+const currentRec = () => TASKS.flatMap(t => filesOf(t).map(f => lineOf(t, f.full)));
 const uploadable = t => t.kind !== "info";
 const isDone = t => uploadable(t) ? filesOf(t).length > 0 : !!t.done;
 function render() {
@@ -356,18 +365,21 @@ async function upload(id, files) {
   delete errs[id];
   const big = files.find(f => f.size > MAX_MB * 1024 * 1024);
   if (big) { errs[id] = `${big.name} is over ${MAX_MB} MB. Please send a smaller file or contact us.`; render(); return; }
+  const added = [];
   try {
     for (const f of files) {
       busy[id] = { name: f.name, p: 0 }; render();
-      const s = await api("start", { folder: t.folder, name: prefixOf(t) + L.folderName(f.name) });
-      await uploadToSession(s.uploadUrl, f, p => { busy[id].p = p; const b = document.querySelector(".task .bar div"); render(); });
+      const nm = L.folderName(f.name);
+      const s = await api("start", { folder: t.folder, name: nm });
+      const item = await uploadToSession(s.uploadUrl, f, p => { busy[id].p = p; render(); });
+      added.push(lineOf(t, (item && item.name) || nm));
     }
     delete busy[id];
-    applyStatus(await api("done", { folder: t.folder }, { id: t.id, has: true }));
+    applyStatus(await api("done", { folder: t.folder }, currentRec().concat(added)));
   } catch (e) {
     delete busy[id];
     errs[id] = "That upload didn't go through. Please try again. If it keeps happening, reach out to us.";
-    try { applyStatus(await api("status")); } catch (_) {}
+    try { applyStatus(await api(added.length ? "done" : "status", { folder: t.folder }, added.length ? currentRec().concat(added) : undefined)); } catch (_) {}
   }
   render();
 }
@@ -379,8 +391,7 @@ document.addEventListener("click", async ev => {
     const [id, name] = [b.dataset.del.slice(0, b.dataset.del.indexOf("|")), b.dataset.del.slice(b.dataset.del.indexOf("|") + 1)];
     const t = TASKS.find(x => x.id === id); asking = null; if (!t) return;
     b.disabled = true; b.textContent = "Removing…";
-    const left = filesOf(t).filter(f => f.full !== name).length > 0;
-    try { applyStatus(await api("delete", { folder: t.folder, name }, { id: t.id, has: left })); delete errs[id]; }
+        try { applyStatus(await api("delete", { folder: t.folder, name }, currentRec().filter(l => l !== lineOf(t, name)))); delete errs[id]; }
     catch (e) { errs[id] = "We couldn't remove that file. Please try again, or reach out to us."; }
     render();
   }
@@ -391,23 +402,28 @@ document.querySelectorAll(".tab").forEach(b => b.onclick = () => { document.quer
 function gate(ic, title, text) { $("gate").classList.remove("hidden"); $("gateIc").textContent = ic; $("gateT").textContent = title; $("gateP").textContent = text || ""; }
 
 /* ---------- preview mode (?demo) ---------- */
-const DEMO_KEY = "paypro_portal_preview_v2";
-function demoState() { const v = JSON.parse(localStorage.getItem(DEMO_KEY) || "null"); return Array.isArray(v) ? v : [{ loc: L.FOLDERS.tax, name: "Federal Tax Information - CP-575 EIN Letter.pdf", size: 1, createdDateTime: new Date().toISOString() }]; }
-async function demoApi(a, x) {
-  let st = demoState();
+const DEMO_KEY = "paypro_portal_preview_v3";
+function demoState() { const v = JSON.parse(localStorage.getItem(DEMO_KEY) || "null"); return v && Array.isArray(v.files) ? v : { files: [{ loc: L.FOLDERS.tax, name: "CP-575 EIN Letter.pdf", size: 1, createdDateTime: new Date().toISOString() }], rec: ["Federal Tax Information | CP-575 EIN Letter.pdf"] }; }
+async function demoApi(a, x, rec) {
+  const st = demoState();
   const docs = { v: 1, cn: "Joe Schmo Construction LLC", cc: "260310", due: new Date(Date.now() + 12096e5).toISOString().slice(0, 10), ct: { n: "Britta Dallas", e: "implementation@example.com", p: "(555) 555-0100" },
     t: [{ i: "fed" }, { i: "swh" }, { i: "sui" }, { i: "bank" }, { i: "taxform" }, { i: "census", st: ["IL"] }, { i: "edv" }, { i: "wage" }, { i: "middesk" }, { i: "ecomp" }] };
   if (a === "start") return { ok: true, uploadUrl: "demo:" + (x.folder || "") + "|" + x.name };
-  if (a === "delete") { st = st.filter(f => !(f.loc === (x.folder || "") && f.name === x.name)); localStorage.setItem(DEMO_KEY, JSON.stringify(st)); }
-  const uploads = Object.keys(LOC).map(id => ({ id, status: 200, body: { value: st.filter(f => f.loc === LOC[id]) } }));
-  return { ok: true, docs, uploads };
+  if (a === "delete") st.files = st.files.filter(f => !(f.loc === (x.folder || "") && f.name === x.name));
+  if (rec) st.rec = rec;
+  localStorage.setItem(DEMO_KEY, JSON.stringify(st));
+  const uploads = Object.keys(LOC).map(id => ({ id, status: 200, body: { value: st.files.filter(f => f.loc === LOC[id]) } }));
+  return { ok: true, docs, uploads, rec: st.rec.join("\n") };
 }
 if (DEMO) {
   uploadToSession = async (url, file, onP) => {
     for (let p = .2; p <= 1; p += .2) { await new Promise(r => setTimeout(r, 150)); onP(p); }
-    const i = url.indexOf("|"), st = demoState();
-    st.push({ loc: url.slice(5, i), name: url.slice(i + 1), size: file.size, createdDateTime: new Date().toISOString() });
+    const i = url.indexOf("|"), st = demoState(), loc = url.slice(5, i);
+    let name = url.slice(i + 1), n = 1;
+    while (st.files.some(f => f.loc === loc && f.name === name)) name = url.slice(i + 1).replace(/(\.[^.]+)?$/, " " + n++ + "$1");
+    st.files.push({ loc, name, size: file.size, createdDateTime: new Date().toISOString() });
     localStorage.setItem(DEMO_KEY, JSON.stringify(st));
+    return { name };
   };
   $("demoBar").classList.remove("hidden");
   $("demoReset").onclick = async () => { localStorage.removeItem(DEMO_KEY); applyStatus(await api("status")); render(); };
