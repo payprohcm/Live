@@ -33,7 +33,7 @@
     { group: "Tax Registration", items: [
       { id: "middesk", kind: "info", icon: "✉️", def: false, name: "Tax Registration Questionnaire - Middesk",
         desc: "We'll send a link from our partner, Middesk, with a questionnaire for your business. Once you complete it, Middesk will register your tax accounts." },
-      { id: "ilreg", kind: "form", icon: "📝", def: false, name: "Tax Registration Questionnaire - Illinois", form: "Illinois Registration Questionnaire.pdf",
+      { id: "ilreg", kind: "form", icon: "📝", def: false, name: "Tax Registration Questionnaire - Illinois", form: "Illinois Registration Questionnaire.xlsx",
         desc: "Download the questionnaire, fill it out, then upload it here. We need it to register your tax accounts with the state of Illinois." },
     ]},
     { group: "Payroll Information", items: [
