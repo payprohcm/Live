@@ -37,6 +37,8 @@ body{margin:0;font-family:Poppins,"Segoe UI",Roboto,Arial,sans-serif;color:var(-
 .journey{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
 .journey li{display:flex;gap:12px;align-items:flex-start;padding:8px 6px;border-radius:12px}
 .journey li.cur{background:var(--navy-s)}
+.journey li{cursor:pointer;transition:background .15s}.journey li:hover{background:#F1F3F9}.journey li.cur:hover{background:var(--navy-s)}
+.journey .jc{margin-left:auto;align-self:center;font-size:11px;font-weight:700;color:var(--navy);background:var(--navy-s);border-radius:999px;padding:2px 8px;white-space:nowrap;flex:none}.journey li.cur .jc{background:#fff}
 .jn{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:12px;font-weight:700;background:#E5E8F0;color:var(--muted)}
 .cur .jn{background:var(--navy);color:#fff}
 .done .jn{background:var(--teal);color:#fff}
@@ -46,7 +48,7 @@ body{margin:0;font-family:Poppins,"Segoe UI",Roboto,Arial,sans-serif;color:var(-
 .contact .av{width:40px;height:40px;border-radius:50%;background:var(--teal);display:grid;place-items:center;font-weight:700;margin-bottom:8px}
 .contact b{display:block;font-size:14px}
 .contact small{opacity:.8;font-size:12px;display:block}
-.contact a{color:#fff;font-size:12.5px;display:block;margin-top:6px;opacity:.95}
+.contact a{color:#fff;font-size:12.5px;display:flex;align-items:center;gap:6px;margin-top:6px;opacity:.95;word-break:break-all}.contact a svg{flex:none}
 /* main */
 .main{display:flex;flex-direction:column;background:#F7F8FC}
 .top{background:var(--navy);padding:0 30px;display:flex;align-items:center;gap:6px;height:72px}
@@ -156,9 +158,25 @@ html,body{max-width:100%}
 /* embedded in the website (iframe): no viewport-height sizing, or the iframe would keep growing */
 html.embedded body{min-height:0}
 html.embedded .shell{min-height:0;margin:12px auto}
-.drop.small b svg,.note svg,#contact a svg{vertical-align:-3px}
+.drop.small b svg,.note svg,#contact a svg{vertical-align:-3px;flex:none}
+#contact a{display:flex;align-items:center;gap:6px;word-break:break-all}
 .dl svg{vertical-align:-2px}
 button.dl{border:0;font-family:inherit;cursor:pointer}button.dl:hover{filter:brightness(.97)}button.dl:disabled{opacity:.6;cursor:wait}
+.task.ms p{flex:1}
+.mbar{display:flex;align-items:center;gap:10px;margin-top:4px}.mbar .obar{flex:1;height:10px}.mbar span{font-size:13px;font-weight:700;color:var(--teal-d);min-width:38px;text-align:right}
+.msdate{display:flex;align-items:center;gap:8px;background:var(--navy-s);color:var(--navy);border-radius:12px;padding:10px 12px;font-size:13px}.msdate b{margin-left:auto}
+.grid.live{grid-template-columns:repeat(2,1fr)}
+.congrats{border-radius:18px;padding:26px;color:#fff;background:linear-gradient(135deg,var(--teal),#3A4BA8);display:flex;flex-direction:column;justify-content:center;gap:8px;box-shadow:0 6px 24px rgba(30,40,105,.15)}
+.congrats .cg-ic{width:60px;height:60px;border-radius:16px;background:rgba(255,255,255,.2);display:grid;place-items:center}
+.congrats h3{margin:6px 0 0;font-size:24px}.congrats p{margin:0;font-size:14px;line-height:1.55;opacity:.95}
+@media(max-width:860px){.grid.live{grid-template-columns:1fr}}
+.segs{display:flex;gap:6px}
+.seg{flex:1;min-width:0;cursor:pointer}
+.seg .sl{display:flex;justify-content:space-between;gap:6px;font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:6px;white-space:nowrap}
+.seg .sl span:first-child{overflow:hidden;text-overflow:ellipsis}.seg.on .sl{color:var(--navy)}
+.seg .sb{height:14px;border-radius:10px;background:#E3E7F1;overflow:hidden}
+.seg .sb div{height:100%;border-radius:10px;background:linear-gradient(90deg,var(--teal),#6CCBC1);transition:width .4s}
+@media(max-width:860px){.segs{gap:4px}.seg .sl{font-size:10.5px}.seg .sl span:last-child{display:none}}
 </style>
 </head>
 <body>
@@ -175,11 +193,7 @@ button.dl{border:0;font-family:inherit;cursor:pointer}button.dl:hover{filter:bri
       <div class="ringtxt"><b id="ringTxt"></b><small>Documents received</small></div></div>
     <div class="side-journey">
       <p class="sh">Your journey</p>
-      <ol class="journey">
-        <li class="cur"><span class="jn">1</span><div><b>Submit your documents</b><small>Upload everything on your list. You can come back anytime.</small></div></li>
-        <li><span class="jn">2</span><div><b>System configuration &amp; training</b><small>We build your account, activate access and train your team.</small></div></li>
-        <li><span class="jn">3</span><div><b>Payroll go live 🎉</b><small>You review and approve your first live payroll.</small></div></li>
-      </ol>
+      <ol class="journey" id="journey"></ol>
     </div>
     <div class="contact side-contact" id="contact"></div>
   </aside>
@@ -199,18 +213,18 @@ button.dl{border:0;font-family:inherit;cursor:pointer}button.dl:hover{filter:bri
           <div class="stat s3"><div class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12M6 22h12"/><path d="M7 2v3.5a5 5 0 0 0 2.5 4.3L12 12l2.5-2.2A5 5 0 0 0 17 5.5V2"/><path d="M7 22v-3.5a5 5 0 0 1 2.5-4.3L12 12l2.5 2.2a5 5 0 0 1 2.5 4.3V22"/></svg></div><div><b id="stLeft">0</b><small>Still to go</small></div></div>
           <div class="stat s4"><div class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="17" rx="2"/><path d="M3 10h18M8 2.5v4M16 2.5v4"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"/></svg></div><div><b id="stDue">–</b><small>Please finish by</small></div></div>
         </div>
-        <div class="overall"><div class="ot"><b>Your overall progress</b><small id="oTxt"></small><span id="oPct">0%</span></div><div class="obar"><div id="oBar"></div></div></div>
-        <div class="head"><h2>Your documents</h2><span class="sp"></span>
-          <div class="filters"><button class="on" data-f="all">All</button><button data-f="todo">To do</button><button data-f="done">Done</button></div></div>
+        <div class="overall"><div class="ot"><b>Your overall progress</b><small id="oTxt"></small><span id="oPct">0%</span></div><div class="segs" id="segs"></div></div>
+        <div class="head"><h2 id="gridTitle">Your documents</h2><span class="sp"></span>
+          <div class="filters" id="filters"><button class="on" data-f="all">All</button><button data-f="todo">To do</button><button data-f="done">Done</button></div></div>
         <div class="grid" id="grid"></div>
       </section>
       <section id="tab-next" class="hidden">
         <div class="head"><h2>What happens after you upload</h2></div>
         <div class="next">
-          <div class="task"><div class="trow"><div class="tic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></div><span class="badge">Step 2</span></div><h3>Payroll configuration</h3><p>We'll configure your payroll in the new system, set up your employee information, and load any applicable payroll history for the current year.</p></div>
-          <div class="task"><div class="trow"><div class="tic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2M17 6l3 3M14.5 8.5l2.5 2.5"/></svg></div><span class="badge">Step 2</span></div><h3>System access</h3><p>We'll activate all user accounts in the system, including employee self-service accounts, so your administrators and employees can log in.</p></div>
-          <div class="task"><div class="trow"><div class="tic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/><path d="M22 9v6"/></svg></div><span class="badge">Step 2</span></div><h3>System training</h3><p>We'll train you on the system so you're ready to run payroll with confidence, either on a Microsoft Teams call or through self-guided training materials.</p></div>
-          <div class="task"><div class="trow"><div class="tic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1z"/><path d="M12 15l-3-3a22 22 0 0 1 2-4A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22 22 0 0 1-4 2z"/><path d="M9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5"/></svg></div><span class="badge ok">Step 3</span></div><h3>First live payroll</h3><p>Your payroll administrator will review and approve your first payroll before it is processed. Once approved, your first live payroll runs in the new system.</p></div>
+          <div class="task"><div class="trow"><div class="tic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></div><span class="badge" data-step="cfg">Step 2</span></div><h3>Payroll configuration</h3><p>We'll configure your payroll in the new system, set up your employee information, and load any applicable payroll history for the current year.</p></div>
+          <div class="task"><div class="trow"><div class="tic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2M17 6l3 3M14.5 8.5l2.5 2.5"/></svg></div><span class="badge" data-step="cfg">Step 2</span></div><h3>System access</h3><p>We'll activate all user accounts in the system, including employee self-service accounts, so your administrators and employees can log in.</p></div>
+          <div class="task"><div class="trow"><div class="tic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/><path d="M22 9v6"/></svg></div><span class="badge" data-step="cfg">Step 2</span></div><h3>System training</h3><p>We'll train you on the system so you're ready to run payroll with confidence, either on a Microsoft Teams call or through self-guided training materials.</p></div>
+          <div class="task"><div class="trow"><div class="tic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1z"/><path d="M12 15l-3-3a22 22 0 0 1 2-4A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22 22 0 0 1-4 2z"/><path d="M9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5"/></svg></div><span class="badge ok" data-step="live">Step 3</span></div><h3>First live payroll</h3><p>Your payroll administrator will review and approve your first payroll before it is processed. Once approved, your first live payroll runs in the new system.</p></div>
         </div>
       </section>
       <section id="tab-help" class="hidden">
@@ -243,8 +257,8 @@ const params = new URLSearchParams(location.search);
 const TOKEN = (params.get("t") || "").trim();
 const DEMO = !TOKEN && params.has("demo");
 
-let DOCS = null, TASKS = [], FILES = [], REC = [];   // FILES: [{loc, full, size, date}] in the task folders; REC: Portal Received lines "Task name | file name"
-let filter = "all", pending = null, asking = null, busy = {}, errs = {};
+let DOCS = null, TASKS = [], FILES = [], REC = [], PROG = null;   // FILES: [{loc, full, size, date}] in the task folders; REC: Portal Received lines "Task name | file name"
+let view = "docs", filter = "all", pending = null, asking = null, busy = {}, errs = {};
 
 /* ---------- talking to Make ---------- */
 async function api(a, extra, rec) {
@@ -269,6 +283,10 @@ async function api(a, extra, rec) {
 const LOC = { "1": L.FOLDERS.tax, "2": L.FOLDERS.setup, "3": L.FOLDERS.emp, "4": L.FOLDERS.prior, "5": L.FOLDERS.ret };
 function applyStatus(j) {
   if (j.docs) DOCS = j.docs;
+  if (j.prog) {   // from Make: { sub: [{ name, p: [{ text: "60" }] }], gl: "2027-01-15", hp: "v" when Has Prior Wages is checked }
+    const pg = j.prog;
+    PROG = Array.isArray(pg.s) ? pg : { s: (pg.sub || []).map(x => [x && x.name, x && x.p && x.p[0] ? x.p[0].text : 0]), gl: /^\d{4}-\d{2}-\d{2}/.test(pg.gl || "") ? pg.gl.slice(0, 10) : "", hp: !!String(pg.hp || "").trim() };
+  }
   FILES = [];
   (j.uploads || []).forEach(r => {
     if (!r || !(r.id in LOC) || r.status !== 200 || !r.body) return;
@@ -315,13 +333,95 @@ function render() {
       ${ct.e ? `<a href="mailto:${esc(ct.e)}">${L.icon("mail",15)} ${esc(ct.e)}</a>` : ""}${ct.p ? `<a href="tel:${esc(ct.p.replace(/[^\d+]/g, ""))}">${L.icon("phone",15)} ${esc(ct.p)}</a>` : ""}` : `<b>Questions?</b><small>Reach out to your Payroll Processors implementation contact.</small>`;
   const list = TASKS.filter(uploadable), done = list.filter(isDone).length, pct = list.length ? Math.round(done / list.length * 100) : 0;
   $("ring").style.setProperty("--p", pct); $("ringPct").textContent = pct + "%"; $("ringTxt").textContent = `${done} of ${list.length} sent`;
-  $("oBar").style.width = pct + "%"; $("oPct").textContent = pct + "%"; $("oTxt").textContent = list.length && pct === 100 ? "All done, thank you!" : `${done} of ${list.length} documents received`;
+
   $("stTotal").textContent = list.length; $("stDone").textContent = done; $("stLeft").textContent = list.length - done;
   $("stDue").textContent = DOCS && DOCS.due ? fmt(DOCS.due + "T12:00:00") : "–";
-  const show = TASKS.filter(t => filter === "all" || (filter === "done" ? isDone(t) : !isDone(t) && uploadable(t)));
-  $("grid").innerHTML = show.map(card).join("") || `<p style="color:var(--muted)">${filter === "done" ? "Nothing sent yet." : "Nothing left to do here."}</p>`;
+  const extra = TASKS.filter(t => !uploadable(t));
+  if (!extra.length && view === "extra") view = "docs";
+  const ms = milestones();
+  renderJourney(list.length - done, extra, ms);
+  const docView = view === "docs" || view === "extra";
+  document.querySelector("#tab-tasks .stats").classList.toggle("hidden", !docView);
+  /* overall bar: one piece per journey step, name above each piece */
+  const avg = a => a.length ? Math.round(a.reduce((s, x) => s + x.p, 0) / a.length) : 0;
+  const segs = [{ k: "docs", n: "Documents", p: pct }];
+  if (extra.length) segs.push({ k: "extra", n: "Additional items", p: Math.round(extra.filter(isDone).length / extra.length * 100) });
+  segs.push({ k: "setup", n: "Configuration & training", p: avg(ms.setup) }, { k: "live", n: "Go live", p: avg(ms.live) });
+  const all = Math.round(segs.reduce((a, x) => a + x.p, 0) / segs.length);
+  $("oPct").textContent = all + "%";
+  $("oTxt").textContent = all === 100 ? "All done, congratulations!" : `${done} of ${list.length} documents received`;
+  $("segs").innerHTML = segs.map(x => `<div class="seg ${x.k === view ? "on" : ""}" data-j="${x.k}" title="${esc(x.n)}: ${x.p}%"><div class="sl"><span>${esc(x.n)}</span><span>${x.p}%</span></div><div class="sb"><div style="width:${x.p}%"></div></div></div>`).join("");
+  $("gridTitle").textContent = { docs: "Your documents", extra: "Additional items", setup: "System configuration & training", live: "Payroll go live" }[view];
+  $("filters").classList.toggle("hidden", view !== "docs");
+  $("grid").classList.toggle("live", view === "live");
+  if (view === "setup") { $("grid").innerHTML = ms.setup.map(msCard).join(""); }
+  else if (view === "live") { $("grid").innerHTML = ms.live.map(msCard).join("") + (ms.live[0] && ms.live[0].p >= 100 ? congrats() : ""); }
+  else {
+    const show = view === "extra" ? extra : list.filter(t => filter === "all" || (filter === "done" ? isDone(t) : !isDone(t)));
+    $("grid").innerHTML = show.map(card).join("") || `<p style="color:var(--muted)">${filter === "done" ? "Nothing sent yet." : "Nothing left to do here."}</p>`;
+  }
   $("grid").querySelectorAll("[data-drop]").forEach(wireDrop);
 }
+/* ---------- setup & go-live milestones (progress from the project's subitems, via Make) ----------
+   PROG = { s: [[subitem name, progress %], ...], gl: "YYYY-MM-DD" go live date, hp: true if Has Prior Wages }.
+   Subitems are matched by NAME (task keys move around). */
+const MILESTONES = [
+  { k: "setup", icon: "landmark", t: "Set up company tax and payroll", m: n => n.includes("set up company") && n.includes("payroll"),
+    d: "We set up your company, tax accounts, and payroll settings in the new system." },
+  { k: "setup", icon: "users", t: "Set up employees", m: n => n.includes("set up employees"),
+    d: "We load your employees and 1099 contractors, including their pay, tax, and direct deposit details." },
+  { k: "setup", icon: "chart", t: "Prior wage history loaded", m: n => n.includes("enter prior balances"), prior: true,
+    d: "We enter your payroll history for this year so your year-end forms and tax filings are complete." },
+  { k: "setup", icon: "key", t: "Account activations", m: n => n.includes("review final setup"),
+    d: "We activate your admin users and your employees' self-service accounts so everyone can log in." },
+  { k: "setup", icon: "cap", t: "Admin user training", m: n => n.includes("client user") && n.includes("training"),
+    d: "We train your admin users to run payroll with confidence, on a Microsoft Teams call or with self-guided training." },
+  { k: "live", icon: "rocket", t: "Go live for first check date", m: n => n.includes("process first live payroll"), date: true,
+    d: "Your payroll administrator reviews and approves your first payroll, then it runs in the new system." },
+];
+const normName = s => String(s || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+function milestones() {
+  const subs = ((PROG && PROG.s) || []).map(x => ({ n: normName(x[0]), p: Math.max(0, Math.min(100, Math.round(Number(x[1]) || 0))) }));
+  const out = { setup: [], live: [] };
+  MILESTONES.forEach(m => {
+    if (m.prior && !(PROG && PROG.hp)) return;
+    const hit = subs.filter(x => m.m(x.n));
+    const p = hit.length ? Math.round(hit.reduce((a, x) => a + x.p, 0) / hit.length) : 0;
+    out[m.k].push(Object.assign({}, m, { p, date: m.date ? (PROG && PROG.gl) || "" : "" }));
+  });
+  return out;
+}
+function msCard(m) {
+  const st = m.p >= 100 ? `<span class="badge ok">Complete</span>` : m.p > 0 ? `<span class="badge">In progress</span>` : `<span class="badge info">Not started</span>`;
+  const dt = m.k !== "live" ? "" : `<div class="msdate">${L.icon("calendar", 16)}<span>First check date</span><b>${m.date ? esc(fmt(m.date + "T12:00:00")) : "To be scheduled"}</b></div>`;
+  return `<div class="task ms ${m.p >= 100 ? "done" : ""}"><div class="trow"><div class="tic">${L.icon(m.icon)}</div><span class="sp"></span>${st}</div>
+    <h3>${esc(m.t)}</h3><p>${esc(m.d)}</p>${dt}
+    <div class="mbar"><div class="obar"><div style="width:${m.p}%"></div></div><span>${m.p}%</span></div></div>`;
+}
+function congrats() {
+  return `<div class="congrats"><div class="cg-ic">${L.icon("party", 34)}</div><h3>Congratulations!</h3>
+    <p>Your first payroll with Payroll Processors is complete. Welcome aboard, we're so glad to have you with us.</p></div>`;
+}
+/* Left "Your journey": 1 documents, 2 additional items (no-upload tasks; hidden when there are none),
+   3 configuration & training, 4 go live. Every step is clickable. Steps renumber themselves. */
+function renderJourney(left, extra, ms) {
+  const avg = a => a.length ? Math.round(a.reduce((s, x) => s + x.p, 0) / a.length) : 0;
+  const steps = [{ k: "docs", b: "Submit your documents", s: "Upload everything on your list. You can come back anytime.", c: left ? left + " to go" : "Done" }];
+  if (extra.length) steps.push({ k: "extra", b: "Additional items", s: "Partner introductions and other items we'll reach out to you about.", c: String(extra.length) });
+  steps.push({ k: "setup", b: "System configuration &amp; training", s: "We build your account, activate access and train your team.", c: avg(ms.setup) + "%" },
+             { k: "live", b: "Payroll go live 🎉", s: "You review and approve your first live payroll.", c: ms.live[0] && ms.live[0].p >= 100 ? "Done" : "" });
+  const tab = document.querySelector(".tab.on"), cur = tab && tab.dataset.tab === "tasks" ? view : "";
+  $("journey").innerHTML = steps.map((x, i) => `<li class="${x.k === cur ? "cur" : ""}" data-j="${x.k}" role="button" tabindex="0"><span class="jn">${i + 1}</span><div><b>${x.b}</b><small>${x.s}</small></div>${x.c ? `<span class="jc">${esc(x.c)}</span>` : ""}</li>`).join("");
+  const num = { cfg: steps.findIndex(x => x.k === "setup") + 1, live: steps.findIndex(x => x.k === "live") + 1 };
+  document.querySelectorAll("[data-step]").forEach(e => e.textContent = "Step " + num[e.dataset.step]);
+}
+function showTab(k) { document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x.dataset.tab === k)); ["tasks","next","help"].forEach(n => $("tab-" + n).classList.toggle("hidden", n !== k)); }
+function pickStep(k) {
+  view = k; showTab("tasks");
+  render(); if (window.innerWidth <= 860) $("tab-tasks").scrollIntoView({ behavior: "smooth" });
+}
+document.addEventListener("click", ev => { const li = ev.target.closest("[data-j]"); if (li) pickStep(li.dataset.j); });
+document.addEventListener("keydown", ev => { const li = ev.target.closest && ev.target.closest("[data-j]"); if (li && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); pickStep(li.dataset.j); } });
 function badge(t, done) {
   if (busy[t.id]) return `<span class="badge">Uploading…</span>`;
   if (done) return `<span class="badge ok">${t.kind === "info" ? "✓ Done" : "Received"}</span>`;
@@ -412,13 +512,14 @@ document.addEventListener("click", async ev => {
   }
 });
 document.querySelectorAll(".filters button").forEach(b => b.onclick = () => { document.querySelectorAll(".filters button").forEach(x => x.classList.toggle("on", x === b)); filter = b.dataset.f; render(); });
-document.querySelectorAll(".tab").forEach(b => b.onclick = () => { document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b)); ["tasks","next","help"].forEach(k => $("tab-" + k).classList.toggle("hidden", k !== b.dataset.tab)); });
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => { showTab(b.dataset.tab); if (b.dataset.tab === "tasks") view = "docs"; render(); });
 
 function gate(ic, title, text) { $("gate").classList.remove("hidden"); $("gateIc").innerHTML = L.icon(ic, 40); $("gateT").textContent = title; $("gateP").textContent = text || ""; }
 
 /* ---------- preview mode (?demo) ---------- */
 const DEMO_KEY = "paypro_portal_preview_v3";
 function demoState() { const v = JSON.parse(localStorage.getItem(DEMO_KEY) || "null"); return v && Array.isArray(v.files) ? v : { files: [{ loc: L.FOLDERS.tax, name: "CP-575 EIN Letter.pdf", size: 1, createdDateTime: new Date().toISOString() }], rec: ["Federal Tax Information | CP-575 EIN Letter.pdf"] }; }
+const DEMO_PCT = (new URLSearchParams(location.search).get("pct") || "100,60,25,0,0,0").split(",").map(Number);
 async function demoApi(a, x, rec) {
   const st = demoState();
   const docs = { v: 1, cn: "Joe Schmo Construction LLC", cc: "260310", due: new Date(Date.now() + 12096e5).toISOString().slice(0, 10), ct: { n: "Britta Dallas", e: "implementation@example.com", p: "(555) 555-0100" },
@@ -428,7 +529,10 @@ async function demoApi(a, x, rec) {
   if (rec) st.rec = rec;
   localStorage.setItem(DEMO_KEY, JSON.stringify(st));
   const uploads = Object.keys(LOC).map(id => ({ id, status: 200, body: { value: st.files.filter(f => f.loc === LOC[id]) } }));
-  return { ok: true, docs, uploads, rec: st.rec.join("\n") };
+  const prog = { hp: true, gl: new Date(Date.now() + 24192e5).toISOString().slice(0, 10),
+    s: [["Set up company, tax, and payroll", DEMO_PCT[0]], ["Set up employees and 1099 contractors", DEMO_PCT[1]], ["Enter prior balances", DEMO_PCT[2]],
+        ["Review final setup before first payroll", DEMO_PCT[3]], ["Complete client user training", DEMO_PCT[4]], ["Process first live payroll", DEMO_PCT[5]]] };
+  return { ok: true, docs, uploads, rec: st.rec.join("\n"), prog };
 }
 if (DEMO) {
   uploadToSession = async (url, file, onP) => {
