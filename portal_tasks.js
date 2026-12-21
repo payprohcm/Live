@@ -152,16 +152,18 @@
     const fl = (!entry.f && base && base.formLabel) || String(t.form).replace(/\.[^.]+$/, "");
     if (t.form) t.forms.unshift({ label: fl, href: "Forms/" + encodeURIComponent(t.form) });
     t.done = !!entry.ok;   // staff marked a "we'll reach out" task as done
-    t.folder = (!t.custom && FOLDERS[BUCKET[t.id]]) || "";   // where uploads land (see uploadFolder)
+    t.folder = (!t.custom && FOLDERS[BUCKET[t.id]]) || FOLDERS.setup;   // where uploads land (see uploadFolder)
     return t;
   }
-  /* Uploads land in Company Setup > _Client Uploads, in one of these folders
-     (or loose in _Client Uploads when a task has no folder, custom tasks too).
+  /* Where each task's uploads land, inside the client's folder ("code - Name").
+     Tasks not listed here (and custom tasks) go to Company Setup.
      Files keep the client's own name; Portal Received ("Task name | file name"
-     per line) records which task each file belongs to. Folder names must match the Make scenario. */
-  const FOLDERS = { tax: "Tax Information", emp: "Employee Data", prior: "Prior Wages" };
+     per line) records which task each file belongs to.
+     These paths must match the Make scenario's allowed-folder list. */
+  const FOLDERS = { tax: "Tax", emp: "Company Setup/Employee Data", prior: "Company Setup/Prior Wages",
+                    ret: "Benefits/Retirement", setup: "Company Setup" };
   const BUCKET = { fed: "tax", swh: "tax", sui: "tax", local: "tax", taxform: "tax", ilreg: "tax", middesk: "tax",
-                   census: "emp", edv: "emp", garn: "emp", wage: "prior" };
+                   census: "emp", edv: "emp", garn: "emp", wage: "prior", ret: "ret" };
   /* Safe file/folder name. Portal Received (sent by the portal, written by Make)
      lists the received tasks' names in this form, one per line. */
   function folderName(name) {

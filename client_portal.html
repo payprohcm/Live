@@ -240,7 +240,7 @@ const params = new URLSearchParams(location.search);
 const TOKEN = (params.get("t") || "").trim();
 const DEMO = !TOKEN && params.has("demo");
 
-let DOCS = null, TASKS = [], FILES = [], REC = [];   // FILES: [{loc, full, size, date}] in _Client Uploads; REC: Portal Received lines "Task name | file name"
+let DOCS = null, TASKS = [], FILES = [], REC = [];   // FILES: [{loc, full, size, date}] in the task folders; REC: Portal Received lines "Task name | file name"
 let filter = "all", pending = null, asking = null, busy = {}, errs = {};
 
 /* ---------- talking to Make ---------- */
@@ -261,9 +261,9 @@ async function api(a, extra, rec) {
   if (rec) j.rec = rec.join("\n");   // Make answers with the column as it was before this write
   return j;
 }
-/* Make answers with the Graph batch listing: response 1 = loose files in _Client Uploads,
-   2-4 = the Tax Information / Employee Data / Prior Wages folders (404 until first used). */
-const LOC = { "1": "", "2": L.FOLDERS.tax, "3": L.FOLDERS.emp, "4": L.FOLDERS.prior };
+/* Make answers with the Graph batch listing of the client folder's upload folders
+   (a folder that doesn't exist yet comes back 404 and is skipped). */
+const LOC = { "1": L.FOLDERS.tax, "2": L.FOLDERS.setup, "3": L.FOLDERS.emp, "4": L.FOLDERS.prior, "5": L.FOLDERS.ret };
 function applyStatus(j) {
   if (j.docs) DOCS = j.docs;
   FILES = [];
