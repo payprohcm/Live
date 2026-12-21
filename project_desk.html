@@ -522,6 +522,15 @@ table.rel.cases td{border-bottom-color:var(--line2)}
 .file:hover .file-del{visibility:visible}.file .file-del:hover{opacity:1;background:var(--hover)}
 @media(hover:none){ .file .file-del{visibility:visible} }
 
+/* contacts: unlink button (hover) + link/create picker */
+table.reltable td.name-td{position:relative;padding-right:24px}
+table.reltable td.name-td .unlink-btn{position:absolute;right:4px;top:50%;transform:translateY(-50%);visibility:hidden;border:none;background:transparent;color:var(--muted);cursor:pointer;font-size:13px;padding:2px 5px;border-radius:4px}
+table.reltable tr:hover td.name-td .unlink-btn{visibility:visible}
+table.reltable td.name-td .unlink-btn:hover{color:var(--danger);background:#fde8eb}
+.pop .pp-list{max-height:300px;overflow:auto}
+.pop .opt.muted{cursor:default}
+.pop .pp-new{border-top:1px solid var(--line);margin-top:4px;color:var(--primary);font-weight:600}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
 </head>
@@ -1620,6 +1629,55 @@ function linkField(boardId,itemId,colId,cvMap,L,onSaved){
   };
   paint(); return box;
 }
+/* Link / unlink an existing contact or accountant. Writes the Clients connect column and, if the back-link on the
+   person's board isn't kept in sync by monday (one-way connection), that side too. */
+async function setPersonLink(kind,personId,add){
+  const D = kind==='accountant' ? CFG.ACCOUNTANTS : CFG.CONTACTS, cid=String(S.client.id), pid=String(personId);
+  const relOf=async(itemId,col)=>{ const r=await api(`query($i:[ID!]){ items(ids:$i){ column_values(ids:["${col}"]){ ... on BoardRelationValue { linked_item_ids } } } }`,{i:[String(itemId)]});
+    return ((((r.items||[])[0]||{}).column_values||[{}])[0].linked_item_ids||[]).map(String); };
+  // fresh read + what this page already knows, so a partial read can never drop existing links
+  const known=((S.client.cvMap[D.rel]||{}).linked_item_ids||[]).map(String);
+  const cur=[...new Set([...(await relOf(cid,D.rel)),...known])];
+  const next=add?[...new Set([...cur,pid])]:cur.filter(x=>x!==pid);
+  if(next.length!==cur.length || (add && !known.includes(pid))) await writeColumns(CFG.CLIENTS_BOARD,cid,{[D.rel]:{item_ids:next.map(Number)}});
+  try{ const back=await relOf(pid,D.back); const has=back.includes(cid);
+    if(add&&!has) await writeColumns(D.board,pid,{[D.back]:{item_ids:[...back,cid].map(Number)}});
+    if(!add&&has) await writeColumns(D.board,pid,{[D.back]:{item_ids:back.filter(x=>x!==cid).map(Number)}});
+  }catch(e){ console.warn('back-link sync',e); }
+}
+/* "+ Contact" / "+ Accountant": search the board to link someone who already exists, or create a new one */
+function openPersonPicker(kind,anchor){
+  const D = kind==='accountant' ? CFG.ACCOUNTANTS : CFG.CONTACTS, word=kind==='accountant'?'accountant':'contact';
+  const subCol = kind==='accountant' ? 'text_mm8dxbx5' : 'contact_email';
+  const linked=new Set(((kind==='accountant'?S.client.accts:S.client.contacts)||[]).map(x=>String(x.id)));
+  const search=h('input',{class:'search',placeholder:`Search existing ${word}s by name…`}); const list=h('div',{class:'pp-list'}); let seq=0;
+  const msg=t=>{ list.innerHTML=''; list.append(h('div',{class:'muted',style:'padding:6px 8px'},t)); };
+  const run=debounce(async()=>{ const q=search.value.trim(), my=++seq;
+    if(q.length<2) return msg('Type at least 2 characters');
+    msg('Searching…');
+    try{
+      const r=await api(`query($b:ID!,$q:CompareValue!){ boards(ids:[$b]){ items_page(limit:25, query_params:{rules:[{column_id:"name",compare_value:$q,operator:contains_text}]}){ items{ id name column_values(ids:["${subCol}"]){ id text } } } } }`,{b:String(D.board),q});
+      if(my!==seq) return;
+      const items=(((r.boards||[])[0]||{}).items_page||{}).items||[]; list.innerHTML='';
+      if(!items.length) return msg(`No ${word}s match "${q}"`);
+      items.forEach(x=>{ const sub=((x.column_values||[])[0]||{}).text||''; const on=linked.has(String(x.id));
+        list.append(h('div',{class:'opt'+(on?' muted':''),title:on?'Already linked':'Link to '+S.client.name,onclick:async()=>{
+            if(on) return; closePop();
+            try{ await setPersonLink(kind,x.id,true); notice(`${x.name} linked`); S.clientLoaded=false; renderClient(); }
+            catch(e){ banner('Not linked: '+friendlyWriteError(e)); } }},
+          h('b',null,x.name),sub?h('span',{class:'muted',style:'margin-left:6px'},sub):null,on?h('span',{class:'muted',style:'margin-left:auto'},'Linked'):null)); });
+    }catch(e){ if(my===seq) msg('Search failed: '+e.message); }
+  },250);
+  search.addEventListener('input',run);
+  const create=h('div',{class:'opt pp-new',onclick:()=>{ closePop(); openNewContact(kind); }},`➕ Create a new ${word}`);
+  openPop(anchor,[search,list,create]); run(); setTimeout(()=>search.focus(),0);
+}
+function unlinkPerson(kind,row){
+  const word=kind==='accountant'?'Accountants':'Contacts';
+  confirmModal('Unlink '+row.name+'?',`${row.name} will be removed from ${S.client.name}. They stay on the ${word} board, so you can link them again any time.`,'Unlink',async()=>{
+    try{ await setPersonLink(kind,row.id,false); notice(`${row.name} unlinked`); S.clientLoaded=false; renderClient(); }
+    catch(e){ banner('Not unlinked: '+friendlyWriteError(e)); } });
+}
 /* New contact / accountant: creates the item on its board (Active group), linked to this client */
 async function openNewContact(kind){
   const D = kind==='accountant' ? CFG.ACCOUNTANTS : CFG.CONTACTS;
@@ -1720,7 +1778,8 @@ async function renderClient(){
             dragRow=null; renderClient(); });
           tr.append(h('td',{class:'grip-td'},g));
         }
-        tr.append(h('td',null,h('a',{onclick:()=>openItem(r.id)},r.name)));
+        tr.append(h('td',{class:'name-td'},h('a',{onclick:()=>openItem(r.id)},r.name),
+          S.viewOnly?null:h('button',{class:'unlink-btn',title:'Unlink from this client',onclick:e=>{ e.stopPropagation(); unlinkPerson(kind==='accts'?'accountant':'contact',r); }},'✕')));
         tr.append(...
           cols.flatMap(c_=>c_[2] ? [h('td',null,fv(c_[0])),h('td',{class:'ext-td'},fv(c_[2],{ext:true}))] : [h('td',null,fv(c_[0]))]));
         return tr;
@@ -1733,8 +1792,8 @@ async function renderClient(){
     h('tbody',null,...relRows('Contacts',c.contacts,CFG.CONTACTS.cols,'contacts'),...relRows('Accountants',c.accts,CFG.ACCOUNTANTS.cols,'accts'))));
   v.append(h('div',{class:'cp-block'},h('div',{class:'card'},h('h3',null,h('span',null,'👤 Contacts'),
       S.viewOnly?null:h('span',{style:'margin-left:auto;display:flex;gap:6px'},
-        h('button',{class:'btn small',onclick:()=>openNewContact('contact')},'+ Contact'),
-        h('button',{class:'btn small',onclick:()=>openNewContact('accountant')},'+ Accountant'))),
+        h('button',{class:'btn small',title:'Link an existing contact or create a new one',onclick:e=>openPersonPicker('contact',e.currentTarget)},'+ Contact ▾'),
+        h('button',{class:'btn small',title:'Link an existing accountant or create a new one',onclick:e=>openPersonPicker('accountant',e.currentTarget)},'+ Accountant ▾'))),
     relTable, h('div',{style:'height:6px'}))));
 }
 
