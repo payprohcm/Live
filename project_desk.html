@@ -183,7 +183,18 @@ table.rel a:hover,.link:hover{text-decoration:underline}
 .pcol{display:flex;flex-direction:column;gap:12px;min-width:0}
 table.rel tr.current td{background:var(--chip)}
 .mirror-note{font-size:13px;color:var(--muted)}
-@media(max-width:1100px){ .pgrid,.pgrid2{grid-template-columns:1fr} }
+/* project view: every column ends at the same line; Updates fills and scrolls */
+.pgrid{align-items:stretch}
+.pgrid>.pcol.proj-right>.pgrid2{flex:1 1 auto}
+.pgrid2>.pcol:not(.notes-col)>.card:last-child{flex:1 1 auto}
+#projUpdCard{flex:1 1 0;min-height:320px;display:flex;flex-direction:column;overflow:hidden}
+#projUpdCard .upd-list{flex:1 1 0;min-height:0;max-height:none;overflow:auto}
+.battery{flex:1;display:flex;height:14px;border-radius:7px;overflow:hidden;background:#e6e9ef;min-width:60px}
+.battery>span{height:100%;transition:width .3s}
+.prog-line{display:flex;align-items:center;gap:10px}
+.prog-pct{font-weight:600;min-width:38px;text-align:right}
+.prog-sub{font-size:12px;margin-top:3px}
+@media(max-width:1100px){ .pgrid,.pgrid2{grid-template-columns:1fr} #projUpdCard{flex:none;min-height:0} #projUpdCard .upd-list{flex:none;max-height:420px} }
 
 /* client profile v2 */
 .cp-row1{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,.8fr) minmax(0,1.15fr) minmax(0,1.25fr);gap:12px;align-items:stretch}
@@ -507,6 +518,9 @@ table.rel.cases td{border-bottom-color:var(--line2)}
 .ts-edit td:nth-child(8) select{min-width:100px;max-width:130px}.ts-edit td:nth-child(7) select{min-width:130px!important;max-width:150px}
 .lt-group{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:14px 2px 6px;padding-bottom:4px;border-bottom:1px solid var(--line)}
 .lt-sets h4+.lt-group{margin-top:2px}
+.file .file-del{visibility:hidden;margin-left:6px;font-size:14px;padding:0 4px;opacity:.7}
+.file:hover .file-del{visibility:visible}.file .file-del:hover{opacity:1;background:var(--hover)}
+@media(hover:none){ .file .file-del{visibility:visible} }
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
@@ -765,6 +779,8 @@ async function boot(){
     const ctxRes = await monday.get('context'); S.ctx = ctxRes.data||{};
     applyTheme(S.ctx.theme);
     try{ monday.listen('events', ev=>{ const d=ev&&ev.data||{}; const T=fileTarget(); if(String(d.itemId)===String(T.itemId) && d.columnId===T.columnId && S.view==='checklist') renderFiles(); }); }catch(e){}
+    try{ monday.listen('events', ev=>{ const d=ev&&ev.data||{}; if(String(d.itemId||d.pulseId||'')===String(S.itemId)) scheduleHeaderSync(); }); }catch(e){}
+    window.addEventListener('focus',()=>syncHeader()); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) syncHeader(); });
     monday.listen('context', r=>{ const c=r.data||{}; applyTheme(c.theme); if(c.itemId && String(c.itemId)!==String(S.itemId)){ S.ctx=c; loadItem(); } });
     const u = S.ctx.user||{};
     try{ const meD = await api(`query{ me{ id name } }`); S.me = meD.me; }
@@ -906,6 +922,30 @@ async function syncTimer(){
   }catch(e){ console.warn('timer sync',e); }
 }
 
+/* Header live refresh: automations (e.g. Progress > 0% -> Status Working on it) change columns a few seconds after we save,
+   so re-read the header columns and repaint when something changed. Skips the repaint while you're typing in the header. */
+const HDR_SYNC_COLS=()=>[CFG.SUB.owner,CFG.SUB.status,CFG.SUB.start,CFG.SUB.end,CFG.SUB.daysOpen,CFG.SUB.time,CFG.SUB.timer,CFG.SUB.progress].filter(Boolean);
+let hdrSyncTimers=[];
+function scheduleHeaderSync(){ hdrSyncTimers.forEach(clearTimeout); hdrSyncTimers=[3000,8000,15000].map(ms=>setTimeout(syncHeader,ms)); }
+async function syncHeader(){
+  if(CFG.MODE!=='subitem') return;
+  if(!S.itemId||!S.sub) return;
+  try{
+    const ids=HDR_SYNC_COLS();
+    const d=await api(`query($i:[ID!],$c:[String!]){ items(ids:$i){ column_values(ids:$c){ id type text value ... on TimeTrackingValue { duration running started_at } ... on FormulaValue { display_value } } } }`,{i:[String(S.itemId)],c:ids});
+    let changed=false;
+    for(const cv of ((d.items||[])[0]||{}).column_values||[]){
+      const o=S.subCV[cv.id]; if(!o || o.text!==cv.text || o.value!==cv.value || o.display_value!==cv.display_value) changed=true;
+      S.subCV[cv.id]=cv;
+    }
+    if(!changed) return;
+    const hd=$('#taskHeader');
+    if(hd && hd.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return; // don't yank a field you're editing
+    if(document.querySelector('.pop,.menu:not(.hidden)')) return; // a picker is open
+    const st=$('#saveState'); const stTxt=st?st.textContent:'';
+    renderHeader(); const st2=$('#saveState'); if(st2) st2.textContent=stTxt;
+  }catch(e){ console.warn('header sync',e); }
+}
 // mirrors the subitem formula: DAYS(IF(End="",TODAY(),End), Start)
 // Days Open formulas can come back with decimals: show whole days
 const DAYS_COLS=['formula_mm6hjcjr','formula_mm6gsbt4'];
@@ -958,10 +998,25 @@ async function saveChecklistNow(){
   const st=$('#saveState'); if(st) st.textContent='Saving…';
   const p=progressOf(S.checklist);
   try{
-    await writeColumns(S.boardId,S.itemId,{[CFG.SUB.checklist]:serializeChecklist(S.checklist),[CFG.SUB.progress]:String(p.pct)});
-    if(st) st.textContent='Saved ✓';
+    const vals={[CFG.SUB.checklist]:serializeChecklist(S.checklist),[CFG.SUB.progress]:String(p.pct)};
+    const nextStatus=statusForProgress(p);
+    if(nextStatus) vals[CFG.SUB.status]={label:nextStatus};
+    await writeColumns(S.boardId,S.itemId,vals);
+    if(nextStatus){ S.subCV[CFG.SUB.status]=Object.assign({},S.subCV[CFG.SUB.status]||{id:CFG.SUB.status,type:'status'},{text:nextStatus,value:null}); renderHeader(); }
+    if(st) st.textContent='Saved ✓'; const st2=$('#saveState'); if(st2) st2.textContent='Saved ✓';
     banner(null);
+    scheduleHeaderSync();
   }catch(e){ if(st) st.textContent='Not saved'; banner('Checklist not saved: '+friendlyWriteError(e)); }
+}
+/* Status from checklist progress (same rules as the Projects board automations):
+   100% -> Done; above 0% and not already Done -> In Progress. Never moves a task back from Done, and leaves 0% alone. */
+const STATUS_DONE='Done', STATUS_WORKING='In Progress';
+function statusForProgress(p){
+  const cur=String((S.subCV[CFG.SUB.status]||{}).text||'').trim();
+  if(!p || !p.total) return null;
+  if(p.done>=p.total) return cur===STATUS_DONE?null:STATUS_DONE;
+  if(p.pct>0 && cur!==STATUS_DONE && cur!==STATUS_WORKING) return STATUS_WORKING;
+  return null;
 }
 function onChecklistChange(){
   const p=progressOf(S.checklist); const el=$('#hdrPct'); if(el) el.textContent=p.pct+'%';
@@ -1890,11 +1945,12 @@ const PROJ = {
   revenue:[['lookup_mm7fwpbh','New Annual Revenue',{thru:{rel:'board_relation_mm6g1zp5',board:18424452825,col:'numeric_mm6dwe7n',type:'numbers'}}],['numeric_mm7fg2ss','Implementation Fee'],['long_text_mm7fgtpf','Implementation Fee Notes',{left:true}]],
   notes:[['long_text_mm73m84f','Project Notes',{left:true,nolabel:true,notepad:true}]],
   sales:[['lookup_mm7gzhky','Sales Notes',{left:true,nolabel:true,notepad:true,thru:{rel:'board_relation_mm6t9xtk',board:18424452838,col:'long_text_mm6vjbtv',type:'long_text'}}]],
+  progress:[['lookup_mm7jsppd','Project Progress'],['numeric_mma8s7er','Portal Progress']],
   taskCols:[['person','Owner'],['color_mm7hj5r5','Status'],['date0','Start Date'],['formula_mm6hjcjr','Days Open'],['numeric_mm6j1fmr','Progress'],['date_mm6g7tdb','End Date']]
 };
 async function loadProject(){
   const pid=S.sub.parent_item&&S.sub.parent_item.id; if(!pid) throw new Error('This subitem has no parent project.');
-  const ids=[...new Set(['info','timing','links','revenue','notes','sales'].flatMap(k=>PROJ[k].map(x=>x[0])).concat(['color_mm6gkz5v','project_owner']).filter(x=>x!=='name'))];
+  const ids=[...new Set(['info','timing','links','revenue','notes','sales','progress'].flatMap(k=>PROJ[k].map(x=>x[0])).concat(['color_mm6gkz5v','project_owner']).filter(x=>x!=='name'))];
   const subIds=[...new Set(PROJ.taskCols.map(x=>x[0]).concat([CFG.SUB.taskKey,CFG.SUB.status,'color_mm98dw24']))];
   const frag=`id type text value ... on MirrorValue { display_value } ... on FormulaValue { display_value } ... on BoardRelationValue { linked_items { id name } }`;
   const [cols,d]=await Promise.all([
@@ -1950,11 +2006,32 @@ async function renderProject(){
           if(id.startsWith('date')){ const vv=parseJSON(cv.value,null); return h('td',null,fmtDate(vv&&vv.date||txt)); }
           return h('td',null,txt); })))))));
   setTimeout(applyFilter,0);
+  // 📊 Progress: Project Progress = battery mirror of subitem Status; Portal Progress = number % shown as a battery
+  const progressCard=()=>{
+    const stCol=(S.subCols['color_mm7hj5r5']||{}).colors||{};
+    const mirror=String((P.cvMap['lookup_mm7jsppd']||{}).text||'').trim();
+    const labels=mirror?mirror.split(/\s*,\s*/).filter(Boolean):P.subs.map(t=>String((t.cv['color_mm7hj5r5']||{}).text||'').trim()||'Not Started');
+    const counts={}; labels.forEach(l=>counts[l]=(counts[l]||0)+1);
+    const order=Object.keys(counts).sort((a,b)=>(b.toLowerCase()==='done')-(a.toLowerCase()==='done')||counts[b]-counts[a]);
+    const total=labels.length, done=Object.keys(counts).filter(l=>l.toLowerCase()==='done').reduce((n,l)=>n+counts[l],0);
+    const pct=total?Math.round(done/total*100):0;
+    const projBat=h('div',{class:'battery',title:total?order.map(l=>`${l}: ${counts[l]}`).join('\n'):'No tasks yet'},
+      total?order.map(l=>h('span',{style:`width:${counts[l]/total*100}%;background:${stCol[l]||(l.toLowerCase()==='done'?'#00c875':'#c4c4c4')}`})):null);
+    const portalRaw=String((P.cvMap['numeric_mma8s7er']||{}).text||'').replace('%','').trim();
+    const portal=portalRaw===''?null:Math.max(0,Math.min(100,Math.round(parseFloat(portalRaw)||0)));
+    const portalBat=h('div',{class:'battery',title:portal===null?'No portal activity yet':`${portal}% of portal tasks received`},
+      portal?h('span',{style:`width:${portal}%;background:${stCol['Done']||'#00c875'}`}):null);
+    const row=(label,bat,txt,sub)=>h('div',{class:'f prog-row'},h('label',null,label),
+      h('div',{class:'prog-line'},bat,h('span',{class:'prog-pct'},txt)),sub?h('div',{class:'prog-sub muted'},sub):null);
+    return h('div',{class:'card'},h('h3',null,'📊 Progress'),h('div',{class:'fields'},
+      row('Project Progress',projBat,total?pct+'%':'–',total?`${done} of ${total} tasks done`:'No tasks yet'),
+      row('Portal Progress',portalBat,portal===null?'–':portal+'%',portal===null?'Not started':null)));
+  };
   v.append(h('div',{class:'pgrid'},
-    h('div',{class:'pcol'}, panel('📌 Project Information',PROJ.info,'three'), h('div',{class:'card',id:'projUpdCard'})),
-    h('div',{class:'pcol'}, tasks,
+    h('div',{class:'pcol proj-left'}, panel('📌 Project Information',PROJ.info,'three'), h('div',{class:'card',id:'projUpdCard'})),
+    h('div',{class:'pcol proj-right'}, tasks,
       h('div',{class:'pgrid2'},
-        h('div',{class:'pcol'}, panel('⏰ Payroll Timing',PROJ.timing), panel('🔗 Links',PROJ.links), panel('💲 Revenue',PROJ.revenue,'three'), h('div',{class:'card',id:'addlCard'})),
+        h('div',{class:'pcol'}, panel('⏰ Payroll Timing',PROJ.timing), progressCard(), panel('🔗 Links',PROJ.links), panel('💲 Revenue',PROJ.revenue,'three'), h('div',{class:'card',id:'addlCard'})),
         h('div',{class:'pcol notes-col'}, panel('📝 Project Notes',PROJ.notes,'one'), panel('📝 Sales Notes',PROJ.sales,'one'))))));
   renderUpdates('projUpdCard',P.id);
   renderAddlTasks(P.id);
@@ -2262,12 +2339,26 @@ async function renderFiles(){
     if(T.parent){ try{ const d=await api(q,{i:[String(S.itemId)],c:[CFG.SUB_FILES]}); older=(((d.items||[])[0]||{}).assets||[]).map(f=>({...f,_t:{boardId:S.boardId,itemId:S.itemId,columnId:CFG.SUB_FILES}})); }catch(e){} }
     body.innerHTML='';
     if(T.parent) body.append(h('div',{class:'muted',style:'font-size:13.5px;margin-bottom:4px'},'Saved to the project: ',h('a',{class:'link',onclick:()=>openItem(T.itemId)},S.sub.parent_item.name||'Project')));
-    const row=f=>h('div',{class:'file'},h('a',{class:'link',title:'Preview / download',onclick:()=>openFile(f)},fileIcon(f.file_extension)+' '+f.name),h('span',{class:'muted',style:'font-size:13.5px;margin-left:auto'},f.created_at?fmtDate(String(f.created_at).slice(0,10)):''));
+    const row=(f,group)=>h('div',{class:'file'},h('a',{class:'link',title:'Preview / download',onclick:()=>openFile(f)},fileIcon(f.file_extension)+' '+f.name),h('span',{class:'muted',style:'font-size:13.5px;margin-left:auto'},f.created_at?fmtDate(String(f.created_at).slice(0,10)):''),
+      S.viewOnly?null:h('button',{class:'iconbtn file-del',title:'Remove this file',onclick:()=>removeFile(f,group)},'🗑'));
     const sortD=a=>a.sort((x,y)=>String(y.created_at).localeCompare(String(x.created_at)));
     if(!files.length) body.append(h('span',{class:'muted'},'No files yet.'));
-    for(const f of sortD(files)) body.append(row(f));
-    if(older.length){ body.append(h('div',{class:'muted',style:'font-size:13.5px;margin:8px 0 2px;font-weight:600'},'On this task')); for(const f of sortD(older)) body.append(row(f)); }
+    for(const f of sortD(files)) body.append(row(f,files));
+    if(older.length){ body.append(h('div',{class:'muted',style:'font-size:13.5px;margin:8px 0 2px;font-weight:600'},'On this task')); for(const f of sortD(older)) body.append(row(f,older)); }
   }catch(e){ body.innerHTML=''; body.append(h('span',{class:'muted'},'Could not load files: '+e.message)); }
+}
+// Remove one file from a file column: re-save the column with the other assets (or clear it when it was the last one)
+function removeFile(f,group){ const t=f._t||fileTarget();
+  confirmModal('Remove file? 🗑',`Remove “${f.name}” from this column?\n\nIt stays in the item's activity log, so monday can still restore it.`,'Remove',async()=>{
+    const keep=group.filter(x=>String(x.id)!==String(f.id));
+    try{
+      if(keep.length) await api(`mutation($b:ID!,$i:ID!,$c:String!,$f:[FileInput!]!){ update_assets_on_item(board_id:$b,item_id:$i,column_id:$c,files:$f){ id } }`,
+        {b:String(t.boardId),i:String(t.itemId),c:t.columnId,f:keep.map(x=>({fileType:'asset',assetId:String(x.id),name:x.name}))});
+      else await api(`mutation($b:ID!,$i:ID!,$c:String!,$v:JSON!){ change_column_value(board_id:$b,item_id:$i,column_id:$c,value:$v){ id } }`,
+        {b:String(t.boardId),i:String(t.itemId),c:t.columnId,v:JSON.stringify({clear_all:true})});
+      notice('File removed'); renderFiles();
+    }catch(e){ banner('File not removed: '+friendlyWriteError(e)); }
+  });
 }
 function fileIcon(ext){ ext=String(ext||'').toLowerCase().replace('.',''); return /pdf/.test(ext)?'📕':/xls|csv/.test(ext)?'📗':/doc/.test(ext)?'📘':/png|jpe?g|gif|webp/.test(ext)?'🖼️':'📄'; }
 function openFile(f){ const t=f._t||fileTarget(); try{ monday.execute('openFilesDialog',{boardId:Number(t.boardId),itemId:Number(t.itemId),columnId:t.columnId,assetId:Number(f.id)}); }catch(e){ banner('Could not open file: '+e.message); } }
