@@ -135,7 +135,7 @@
     // Download buttons: [{label, href}]
     const src = (base && ((base.variants && (base.variants[entry.v || 0] || {}).forms) || base.forms)) || [];
     t.states = !!(base && ((base.variants && (base.variants[entry.v || 0] || {}).states) || base.states));
-    t.forms = src.map(f => ({ label: f.label, href: f.url || "forms/" + encodeURIComponent(f.file) }));
+    t.forms = src.map(f => ({ label: f.label, href: f.url || "Forms/" + encodeURIComponent(f.file) }));
     if (t.states) (entry.st || []).forEach(c => { const sw = STATE_W4[c]; if (sw && sw.url) t.forms.push({ label: sw.name + " " + sw.form, href: sw.url }); });
     (entry.x || []).forEach(x => { if (x && x[0] && /^https:\/\//.test(x[1] || "")) t.forms.push({ label: x[0], href: x[1] }); });
     if (entry.n) t.name = entry.n;
@@ -143,7 +143,7 @@
     if (entry.k) { t.kind = entry.k; if (t.custom) t.icon = KIND_ICON[entry.k]; }
     if (entry.f) t.form = entry.f;
     if (t.kind !== "form") t.form = "";
-    if (t.form) t.forms.unshift({ label: "Blank form to fill in", href: "forms/" + encodeURIComponent(t.form) });
+    if (t.form) t.forms.unshift({ label: "Blank form to fill in", href: "Forms/" + encodeURIComponent(t.form) });
     return t;
   }
   /* OneDrive subfolder for a task's uploads: Client Uploads/<task name>.
