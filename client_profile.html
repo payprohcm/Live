@@ -2023,7 +2023,7 @@ async function renderProject(){
       portal?h('span',{style:`width:${portal}%;background:${stCol['Done']||'#00c875'}`}):null);
     const row=(label,bat,txt,sub)=>h('div',{class:'f prog-row'},h('label',null,label),
       h('div',{class:'prog-line'},bat,h('span',{class:'prog-pct'},txt)),sub?h('div',{class:'prog-sub muted'},sub):null);
-    return h('div',{class:'card'},h('h3',null,'📊 Progress'),h('div',{class:'fields'},
+    return h('div',{class:'card'},h('h3',null,'📈 Progress'),h('div',{class:'fields'},
       row('Project Progress',projBat,total?pct+'%':'–',total?`${done} of ${total} tasks done`:'No tasks yet'),
       row('Portal Progress',portalBat,portal===null?'–':portal+'%',portal===null?'Not started':null)));
   };
