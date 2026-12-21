@@ -287,12 +287,12 @@ function render() {
 function badge(t, done) {
   if (busy[t.id]) return `<span class="badge">Uploading…</span>`;
   if (done) return `<span class="badge ok">Received</span>`;
-  return t.kind === "form" ? `<span class="badge form">${t.forms.length ? "Download &amp; upload" : "Fill in &amp; upload"}</span>` : t.kind === "info" ? `<span class="badge info">We'll reach out</span>` : `<span class="badge">Upload documents</span>`;
+  return t.kind === "form" ? `<span class="badge form">${t.forms.length ? "Download &amp; upload" : "Fill in &amp; upload"}</span>` : t.kind === "info" ? `<span class="badge info">${t.note ? "No upload needed" : "We'll reach out"}</span>` : `<span class="badge">Upload documents</span>`;
 }
 function card(t) {
   const files = filesOf(t), done = isDone(t);
   let body = "";
-  if (t.kind === "info") body = `<div class="note">Nothing to upload. We'll be in touch about this one.</div>`;
+  if (t.kind === "info") body = `<div class="note">${esc(t.note || "Nothing to upload. We'll be in touch about this one.")}</div>`;
   else {
     if (files.length) body += `<div class="files">${files.map((f, i) => fileRow(t, f, i)).join("")}</div>`;
     body += busy[t.id] ? `<div class="drop"><div class="di">⏳</div><b>Uploading ${esc(busy[t.id].name)}…</b><div class="bar"><div style="width:${Math.round(busy[t.id].p * 100)}%"></div></div></div>`

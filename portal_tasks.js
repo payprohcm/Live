@@ -21,7 +21,7 @@
         desc: "Your current year Unemployment Rate Notice that shows your unemployment account number and unemployment rate. For example: Current Year Quarterly Return, Rate Notice." },
       { id: "bank", kind: "upload", icon: "🏦", def: true, name: "Company Bank Account Information",
         desc: "A copy of a voided check or official bank letter that displays the routing and account number from the operating account(s) that payroll will be funded from." },
-      { id: "taxform", kind: "form", icon: "🔐", def: true, name: "Tax Agency Logins", form: "Tax Agency Logins.xlsx",
+      { id: "taxform", kind: "form", icon: "🔐", def: true, name: "Tax Agency Logins", form: "Tax Agency Logins.pdf",
         desc: "Download the form, fill in the login information for each of your state and local tax agency accounts, then upload it here. If the agency allows it, you can instead set up a login for Payroll Processors and include those details on the form." },
       { id: "ret", kind: "upload", icon: "🏖️", def: false, name: "Retirement Plan Information",
         desc: "A Plan Summary document that details the eligibility requirements and employer match information." },
@@ -44,15 +44,18 @@
                     { label: "Form I-9", url: "https://www.uscis.gov/i-9" },
                     { label: "Direct Deposit Form", file: "Direct Deposit Form.pdf" }],
             desc: "Each employee fills out a Federal W-4, a state W-4 for the state they work in, an I-9, and a Direct Deposit Form. Upload the completed forms here." },
-          { label: "Import File", kind: "form", form: "Employee Import File.xlsx", name: "Employee Data via Import File",
-            desc: "Download the employee import file, complete it with each employee's information, then upload it here." },
-          { label: "Onboarding App", kind: "form", form: "Employee Onboarding File.xlsx", name: "Employee Onboarding via iSolved",
-            desc: "Download the onboarding file and fill in each employee's basic information, pay rate, and email address, then upload it here. Your employees will then get a link to iSolved's Onboarding app to complete their new hire paperwork, including tax withholding forms and direct deposit." },
+          { label: "Import File", kind: "form", name: "Employee Data via Import File",
+            forms: [{ label: "Employee Import", file: "Employee Import.xlsx" },
+                    { label: "Direct Deposit Import", file: "Direct Deposit Import.xlsx" }],
+            desc: "Download the Employee Import and Direct Deposit Import files, complete them with each employee's information, then upload both here." },
+          { label: "Onboarding App", kind: "info", name: "Employee Onboarding via iSolved",
+            note: "Nothing to upload here. Your employee information goes on the Employee Data Verification file.",
+            desc: "Fill in your employees' basic information, pay rates, and email addresses on the Employee Data Verification file in your task list. Your employees will then get a link to iSolved's Onboarding app to complete their new hire paperwork, including tax withholding forms and direct deposit." },
         ] },
       { id: "garn", kind: "upload", icon: "⚖️", def: false, name: "Employee Garnishments",
         desc: "A copy of the withholding order(s) from the agency that provides the details of the garnishment." },
-      { id: "edv", kind: "form", icon: "👥", def: true, name: "Employee Data Verification File", 
-        desc: "This file contains sensitive employee information. Have a company administrator complete it, then upload it here." },
+      { id: "edv", kind: "form", icon: "👥", def: true, name: "Employee Data Verification File", form: "Employee Data Verification.xlsx",
+        desc: "Download the file and have a company administrator complete it with your employees' information, then upload it here. It contains sensitive information, so please only send it through this page." },
       { id: "wage", kind: "upload", icon: "📊", def: false, name: "Employee Wage History By Quarter",
         desc: "Payroll report(s) separated by quarter for the current year with each earning, deduction, and tax code. Closed quarters: a summary report by employee. Current quarter: details by each pay date, by employee." },
     ]},
@@ -128,7 +131,7 @@
     if (base) {
       const v = base.variants ? base.variants[entry.v || 0] : null;
       t = { id: base.id, icon: base.icon, kind: (v && v.kind) || base.kind, name: (v && v.name) || base.name,
-            desc: (v && v.desc) || base.desc, form: (v && v.form) || base.form || "", custom: false };
+            desc: (v && v.desc) || base.desc, note: (v && v.note) || base.note || "", form: (v && v.form) || base.form || "", custom: false };
     } else {
       t = { id: entry.i, icon: KIND_ICON[entry.k || "upload"], kind: entry.k || "upload", name: "", desc: "", form: "", custom: true };
     }
