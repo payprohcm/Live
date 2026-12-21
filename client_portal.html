@@ -241,6 +241,13 @@ let filter = "all", pending = null, asking = null, busy = {}, errs = {};
 async function api(a, extra) {
   if (DEMO) return demoApi(a, extra);
   const body = new URLSearchParams(Object.assign({ t: TOKEN, a }, extra || {}));
+  /* after an upload or delete, send the new progress % so Make can write it to Portal Progress on the project */
+  if (a === "done" || a === "delete") {
+    const x = extra || {}, list = TASKS.filter(uploadable);
+    const got = list.filter(t => folderOf(t) !== x.folder ? filesOf(t).length > 0
+      : a === "done" ? true : filesOf(t).filter(f => f.name !== x.name).length > 0).length;
+    body.set("p", String(list.length ? Math.round(got / list.length * 100) : 0));
+  }
   const r = await fetch(API, { method: "POST", body });
   const txt = await r.text();
   let j = null; try { j = JSON.parse(txt); } catch (e) {}
@@ -268,7 +275,7 @@ let uploadToSession = async function(url, file, onProgress) {
 const folderOf = t => L.folderName(t.name);
 const filesOf = t => UP[folderOf(t)] || [];
 const uploadable = t => t.kind !== "info";
-const isDone = t => uploadable(t) && filesOf(t).length > 0;
+const isDone = t => uploadable(t) ? filesOf(t).length > 0 : !!t.done;
 function render() {
   const cn = (DOCS && DOCS.cn) || "", ct = (DOCS && DOCS.ct) || {};
   $("cName").textContent = cn; $("cCode").textContent = DOCS && DOCS.cc ? "Client " + DOCS.cc : ""; $("cCode").classList.toggle("hidden", !(DOCS && DOCS.cc));
@@ -286,13 +293,13 @@ function render() {
 }
 function badge(t, done) {
   if (busy[t.id]) return `<span class="badge">Uploading…</span>`;
-  if (done) return `<span class="badge ok">Received</span>`;
+  if (done) return `<span class="badge ok">${t.kind === "info" ? "✓ Done" : "Received"}</span>`;
   return t.kind === "form" ? `<span class="badge form">${t.forms.length ? "Download &amp; upload" : "Fill in &amp; upload"}</span>` : t.kind === "info" ? `<span class="badge info">${t.note ? "No upload needed" : "We'll reach out"}</span>` : `<span class="badge">Upload documents</span>`;
 }
 function card(t) {
   const files = filesOf(t), done = isDone(t);
   let body = "";
-  if (t.kind === "info") body = `<div class="note">${esc(t.note || "Nothing to upload. We'll be in touch about this one.")}</div>`;
+  if (t.kind === "info") body = t.done ? `<div class="note">✓ All taken care of. Nothing more needed from you here.</div>` : `<div class="note">${esc(t.note || "Nothing to upload. We'll be in touch about this one.")}</div>`;
   else {
     if (files.length) body += `<div class="files">${files.map((f, i) => fileRow(t, f, i)).join("")}</div>`;
     body += busy[t.id] ? `<div class="drop"><div class="di">⏳</div><b>Uploading ${esc(busy[t.id].name)}…</b><div class="bar"><div style="width:${Math.round(busy[t.id].p * 100)}%"></div></div></div>`
@@ -337,7 +344,7 @@ async function upload(id, files) {
       await uploadToSession(s.uploadUrl, f, p => { busy[id].p = p; const b = document.querySelector(".task .bar div"); render(); });
     }
     delete busy[id];
-    applyStatus(await api("done"));
+    applyStatus(await api("done", { folder: folderOf(t) }));
   } catch (e) {
     delete busy[id];
     errs[id] = "That upload didn't go through. Please try again. If it keeps happening, reach out to us.";

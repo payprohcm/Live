@@ -15,9 +15,9 @@
     { group: "Company Information", items: [
       { id: "fed", kind: "upload", icon: "🏛️", def: true, name: "Federal Tax Information",
         desc: "A tax document that displays the legal business name, address, & Federal EIN number. For example: Letter from the IRS, 941 Quarterly Return copy for the most recently closed quarter, or the SS-4 or CP-575 letter from the IRS." },
-      { id: "swh", kind: "upload", icon: "🗺️", def: true, name: "State Withholding Tax Information",
+      { id: "swh", kind: "upload", icon: "🏛️", def: true, name: "State Withholding Tax Information",
         desc: "A tax withholding document that states your legal business name and State EIN (for each state you operate in). For example: Quarterly Return, Letter from State Agency." },
-      { id: "sui", kind: "upload", icon: "📄", def: true, name: "State Unemployment Tax Information",
+      { id: "sui", kind: "upload", icon: "🏛️", def: true, name: "State Unemployment Tax Information",
         desc: "Your current year Unemployment Rate Notice that shows your unemployment account number and unemployment rate. For example: Current Year Quarterly Return, Rate Notice." },
       { id: "bank", kind: "upload", icon: "🏦", def: true, name: "Company Bank Account Information",
         desc: "A copy of a voided check or official bank letter that displays the routing and account number from the operating account(s) that payroll will be funded from." },
@@ -103,7 +103,7 @@
     NC: { name: "North Carolina", form: "NC-4", url: "https://www.ncdor.gov/documents/employees-withholding-allowance-certificate-nc-4" },
     ND: { name: "North Dakota", federal: true },
     OH: { name: "Ohio", form: "IT 4", url: "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/employer_withholding/generic/wth_it4.pdf" },
-    OK: { name: "Oklahoma", form: "OK-W-4", url: "" },
+    OK: { name: "Oklahoma", form: "OK-W-4", url: "https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/businesses/general/OK-W-4.pdf" },
     OR: { name: "Oregon", form: "OR-W-4", url: "https://www.oregon.gov/dor/forms/FormsPubs/form-or-W-4_101-402_2025.pdf" },
     PA: { name: "Pennsylvania", none: true },
     RI: { name: "Rhode Island", form: "RI W-4", url: "https://tax.ri.gov/forms/business-tax-forms/withholding-tax-forms" },
@@ -112,7 +112,7 @@
     VT: { name: "Vermont", form: "W-4VT", url: "https://tax.vermont.gov/business-and-corp/withholding-tax/w-4vt" },
     VA: { name: "Virginia", form: "VA-4", url: "https://www.tax.virginia.gov/forms/search?category=6" },
     WV: { name: "West Virginia", form: "WV/IT-104", url: "https://tax.wv.gov/Business/Withholding" },
-    WI: { name: "Wisconsin", form: "WT-4", url: "" },
+    WI: { name: "Wisconsin", form: "WT-4", url: "https://www.revenue.wi.gov/TaxForms2017through2019/w-204f.pdf" },
   };
   /* federal: true  = the state uses the Federal W-4, so no extra button.
      none: true     = no state W-4 needed (PA withholds a flat rate).
@@ -147,6 +147,7 @@
     if (entry.f) t.form = entry.f;
     if (t.kind !== "form") t.form = "";
     if (t.form) t.forms.unshift({ label: "Blank form to fill in", href: "Forms/" + encodeURIComponent(t.form) });
+    t.done = !!entry.ok;   // staff marked a "we'll reach out" task as done
     return t;
   }
   /* OneDrive subfolder for a task's uploads: Client Uploads/<task name>.
