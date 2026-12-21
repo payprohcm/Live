@@ -20,6 +20,8 @@ button,input,textarea,select{font-family:inherit;font-size:15px;color:var(--text
 .toolbar{background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);padding:10px 14px;margin-bottom:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .toolbar img{height:30px}
 .tb-title{font-size:20px;font-weight:600}
+.back-link{color:inherit;text-decoration:none;font-size:14px;border:1px solid #c3c6d4;border-radius:4px;padding:4px 10px;white-space:nowrap}
+.back-link:hover{background:#dcdfec}
 .tb-sub{color:var(--muted);font-size:14px}
 .sp{flex:1}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:12px;align-items:start}
@@ -49,7 +51,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--primary);outline
 .pick{display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-radius:4px;border-bottom:1px solid var(--line)}
 .pick:hover{background:var(--hover)}
 .pick input[type=checkbox]{width:18px;height:18px;margin-top:2px;accent-color:var(--primary);flex:none;cursor:pointer}
-.pick .ic{font-size:18px;width:26px;text-align:center;flex:none}
+.pick .ic{font-size:18px;width:26px;text-align:center;flex:none;color:var(--navy,#1E2869);display:grid;place-items:center}
 .pick .bd{flex:1;min-width:0}
 .pick .nm{font-weight:500;display:flex;gap:8px;align-items:center;flex-wrap:wrap;cursor:pointer}
 .pick .ds{font-size:13.5px;color:var(--muted);margin-top:2px;line-height:1.4}
@@ -122,6 +124,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--primary);outline
 <body>
 <div class="wrap">
   <div class="toolbar">
+    <a href="implementation_builders_index.html" class="back-link">← All Builders</a>
     <img src="logo.png" alt="Payroll Processors" onerror="this.remove()">
     <div><div class="tb-title">Client Portal Access</div><div class="tb-sub" id="projName">Loading project…</div></div>
     <span class="sp"></span>
@@ -251,7 +254,7 @@ function pickRow(t) {
   if (on) extra += dlBox(t.id, r);
   if (on) extra += S.editing[t.id] ? editBox(t.id, r) : `<div class="acts">${r.kind === "info" ? okBtn(t.id, r) : ""}<button class="link" data-edit="${t.id}">✏️ Edit wording</button>${edited ? `<button class="link" data-undo="${t.id}">↺ Use standard wording</button>` : ""}</div>`;
   return `<div class="pick ${on ? "" : "off"}"><input type="checkbox" id="pk_${t.id}" data-pick="${t.id}" ${on ? "checked" : ""}>
-    <span class="ic">${t.icon}</span><div class="bd"><label class="nm" for="pk_${t.id}">${esc(r.name)}
+    <span class="ic">${L.icon(t.icon,18)}</span><div class="bd"><label class="nm" for="pk_${t.id}">${esc(r.name)}
     <span class="tag ${kc}">${kl}</span>${edited ? `<span class="tag edited">Edited</span>` : ""}${got ? `<span class="tag got">✓ Received</span>` : ""}${r.kind === "info" && r.done ? `<span class="tag got">✓ Done</span>` : ""}</label>
     <div class="ds">${esc(r.desc)}</div>${extra}</div></div>`;
 }
@@ -279,7 +282,7 @@ function renderCustom() {
   const list = S.sel.filter(e => !L.BY_ID[e.i]);
   $("customList").innerHTML = list.length ? list.map(e => {
     const r = L.resolve(e), [kc, kl] = KIND_TAG[r.kind], got = isGot(e.i);
-    return `<div class="pick"><span class="ic">${r.icon}</span><div class="bd"><div class="nm">${esc(r.name)} <span class="tag ${kc}">${kl}</span>${got ? `<span class="tag got">✓ Received</span>` : ""}${r.kind === "info" && r.done ? `<span class="tag got">✓ Done</span>` : ""}</div>
+    return `<div class="pick"><span class="ic">${L.icon(r.icon,18)}</span><div class="bd"><div class="nm">${esc(r.name)} <span class="tag ${kc}">${kl}</span>${got ? `<span class="tag got">✓ Received</span>` : ""}${r.kind === "info" && r.done ? `<span class="tag got">✓ Done</span>` : ""}</div>
       <div class="ds">${esc(r.desc)}</div>
       ${dlBox(e.i, r)}${S.editing[e.i] ? editBox(e.i, r) : `<div class="acts">${r.kind === "info" ? okBtn(e.i, r) : ""}<button class="link" data-edit="${e.i}">✏️ Edit</button><button class="link" data-remove="${e.i}">🗑 Remove</button></div>`}</div></div>`;
   }).join("") : `<p class="hint">No extra tasks yet. Add one below if this client needs something that isn't on the standard list.</p>`;

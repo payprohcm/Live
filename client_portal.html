@@ -60,7 +60,7 @@ body{margin:0;font-family:Poppins,"Segoe UI",Roboto,Arial,sans-serif;color:var(-
 .content{padding:28px 30px 40px}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
 .stat{border-radius:16px;padding:16px 18px;display:flex;align-items:center;gap:14px;color:#fff}
-.stat .ic{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.25);display:grid;place-items:center;font-size:20px}
+.stat .ic{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.25);display:grid;place-items:center;font-size:20px;color:#fff}
 .stat b{display:block;font-size:22px;line-height:1}
 .stat small{font-size:12px;opacity:.95}
 .s1{background:linear-gradient(135deg,#4FB8AE,#6CCBC1)}
@@ -77,7 +77,7 @@ body{margin:0;font-family:Poppins,"Segoe UI",Roboto,Arial,sans-serif;color:var(-
 .task{background:#fff;border-radius:18px;padding:20px;box-shadow:0 2px 10px rgba(30,40,105,.05);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px;transition:box-shadow .15s,transform .15s}
 .task:hover{box-shadow:0 8px 24px rgba(30,40,105,.10);transform:translateY(-1px)}
 .trow{display:flex;align-items:center;gap:10px}
-.tic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:19px;background:var(--teal-xs)}
+.tic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:19px;background:var(--teal-xs);color:var(--navy)}
 .badge{font-size:11.5px;font-weight:600;padding:3px 10px;border-radius:20px;background:var(--navy-s);color:var(--navy)}
 .badge.form{background:var(--amber-s);color:#B86A12}
 .badge.info{background:#EEF0F4;color:var(--muted)}
@@ -87,7 +87,7 @@ body{margin:0;font-family:Poppins,"Segoe UI",Roboto,Arial,sans-serif;color:var(-
 .task p{margin:0;font-size:13px;line-height:1.55;color:var(--muted);flex:1}
 .drop{margin-top:6px;border:2px dashed var(--teal);background:var(--teal-xs);border-radius:14px;padding:16px 12px;text-align:center;cursor:pointer;transition:background .15s,border-color .15s}
 .drop:hover,.drop.over{background:#D6EFEA;border-color:var(--teal-d)}
-.drop .di{font-size:22px}
+.drop .di{font-size:22px;color:var(--navy);display:grid;place-items:center;margin-bottom:4px}
 .drop b{display:block;font-size:13.5px;color:var(--teal-d);margin-top:2px}
 .drop small{font-size:12px;color:var(--muted)}
 .drop u{color:var(--navy);font-weight:600}
@@ -129,7 +129,7 @@ html,body{max-width:100%}
 
 .gate{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:20px}
 .gate-card{background:#fff;border-radius:22px;box-shadow:var(--shadow);padding:34px 30px;max-width:440px;text-align:center}
-.gate-ic{font-size:38px}
+.gate-ic{font-size:38px;color:var(--navy);display:grid;place-items:center}
 .gate h2{color:var(--navy);margin:10px 0 6px;font-size:21px}
 .gate p{color:var(--muted);font-size:14px;line-height:1.55;margin:0}
 .files{display:flex;flex-direction:column;gap:6px;margin-top:6px}
@@ -156,6 +156,8 @@ html,body{max-width:100%}
 /* embedded in the website (iframe): no viewport-height sizing, or the iframe would keep growing */
 html.embedded body{min-height:0}
 html.embedded .shell{min-height:0;margin:12px auto}
+.drop.small b svg,.note svg,#contact a svg{vertical-align:-3px}
+.dl svg{vertical-align:-2px}
 </style>
 </head>
 <body>
@@ -191,10 +193,10 @@ html.embedded .shell{min-height:0;margin:12px auto}
     <div class="content">
       <section id="tab-tasks">
         <div class="stats">
-          <div class="stat s1"><div class="ic">📋</div><div><b id="stTotal">0</b><small>Tasks on your list</small></div></div>
-          <div class="stat s2"><div class="ic">✅</div><div><b id="stDone">0</b><small>Completed</small></div></div>
-          <div class="stat s3"><div class="ic">⏳</div><div><b id="stLeft">0</b><small>Still to go</small></div></div>
-          <div class="stat s4"><div class="ic">📅</div><div><b id="stDue">–</b><small>Please finish by</small></div></div>
+          <div class="stat s1"><div class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 10h6M9 14h6M9 18h4"/></svg></div><div><b id="stTotal">0</b><small>Tasks on your list</small></div></div>
+          <div class="stat s2"><div class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 12.5l2.7 2.7L16.5 9"/></svg></div><div><b id="stDone">0</b><small>Completed</small></div></div>
+          <div class="stat s3"><div class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12M6 22h12"/><path d="M7 2v3.5a5 5 0 0 0 2.5 4.3L12 12l2.5-2.2A5 5 0 0 0 17 5.5V2"/><path d="M7 22v-3.5a5 5 0 0 1 2.5-4.3L12 12l2.5 2.2a5 5 0 0 1 2.5 4.3V22"/></svg></div><div><b id="stLeft">0</b><small>Still to go</small></div></div>
+          <div class="stat s4"><div class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="17" rx="2"/><path d="M3 10h18M8 2.5v4M16 2.5v4"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"/></svg></div><div><b id="stDue">–</b><small>Please finish by</small></div></div>
         </div>
         <div class="overall"><div class="ot"><b>Your overall progress</b><small id="oTxt"></small><span id="oPct">0%</span></div><div class="obar"><div id="oBar"></div></div></div>
         <div class="head"><h2>Your documents</h2><span class="sp"></span>
@@ -204,26 +206,26 @@ html.embedded .shell{min-height:0;margin:12px auto}
       <section id="tab-next" class="hidden">
         <div class="head"><h2>What happens after you upload</h2></div>
         <div class="next">
-          <div class="task"><div class="trow"><div class="tic">⚙️</div><span class="badge">Step 2</span></div><h3>Payroll configuration</h3><p>We'll configure your payroll in the new system, set up your employee information, and load any applicable payroll history for the current year.</p></div>
-          <div class="task"><div class="trow"><div class="tic">🔑</div><span class="badge">Step 2</span></div><h3>System access</h3><p>We'll activate all user accounts in the system, including employee self-service accounts, so your administrators and employees can log in.</p></div>
-          <div class="task"><div class="trow"><div class="tic">🎓</div><span class="badge">Step 2</span></div><h3>System training</h3><p>We'll train you on the system so you're ready to run payroll with confidence, either on a Microsoft Teams call or through self-guided training materials.</p></div>
-          <div class="task"><div class="trow"><div class="tic">🎉</div><span class="badge ok">Step 3</span></div><h3>First live payroll</h3><p>Your payroll administrator will review and approve your first payroll before it is processed. Once approved, your first live payroll runs in the new system.</p></div>
+          <div class="task"><div class="trow"><div class="tic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></div><span class="badge">Step 2</span></div><h3>Payroll configuration</h3><p>We'll configure your payroll in the new system, set up your employee information, and load any applicable payroll history for the current year.</p></div>
+          <div class="task"><div class="trow"><div class="tic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2M17 6l3 3M14.5 8.5l2.5 2.5"/></svg></div><span class="badge">Step 2</span></div><h3>System access</h3><p>We'll activate all user accounts in the system, including employee self-service accounts, so your administrators and employees can log in.</p></div>
+          <div class="task"><div class="trow"><div class="tic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/><path d="M22 9v6"/></svg></div><span class="badge">Step 2</span></div><h3>System training</h3><p>We'll train you on the system so you're ready to run payroll with confidence, either on a Microsoft Teams call or through self-guided training materials.</p></div>
+          <div class="task"><div class="trow"><div class="tic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1z"/><path d="M12 15l-3-3a22 22 0 0 1 2-4A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22 22 0 0 1-4 2z"/><path d="M9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5"/></svg></div><span class="badge ok">Step 3</span></div><h3>First live payroll</h3><p>Your payroll administrator will review and approve your first payroll before it is processed. Once approved, your first live payroll runs in the new system.</p></div>
         </div>
       </section>
       <section id="tab-help" class="hidden">
         <div class="head"><h2>Help</h2></div>
         <div class="next">
-          <div class="task"><div class="trow"><div class="tic">🔒</div></div><h3>Is this secure?</h3><p>Files go straight into Payroll Processors' secure storage. This page only shows your checklist. Nobody can open or download your files from here, including you.</p></div>
-          <div class="task"><div class="trow"><div class="tic">🔗</div></div><h3>Can I come back later?</h3><p>Yes. Use the same link anytime. Everything you've already sent stays checked off.</p></div>
-          <div class="task"><div class="trow"><div class="tic">📎</div></div><h3>What files can I upload?</h3><p>PDFs, Word or Excel files, and photos (JPG/PNG). You can upload more than one file for the same item.</p></div>
-          <div class="task"><div class="trow"><div class="tic">💬</div></div><h3>Not sure what to send?</h3><p>Reach out to your Implementation Specialist and we'll help you find the right document.</p></div>
+          <div class="task"><div class="trow"><div class="tic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><path d="M12 15v2"/></svg></div></div><h3>Is this secure?</h3><p>Files go straight into Payroll Processors' secure storage. This page only shows your checklist. Nobody can open or download your files from here, including you.</p></div>
+          <div class="task"><div class="trow"><div class="tic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></div></div><h3>Can I come back later?</h3><p>Yes. Use the same link anytime. Everything you've already sent stays checked off.</p></div>
+          <div class="task"><div class="trow"><div class="tic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l8-8"/></svg></div></div><h3>What files can I upload?</h3><p>PDFs, Word or Excel files, and photos (JPG/PNG). You can upload more than one file for the same item.</p></div>
+          <div class="task"><div class="trow"><div class="tic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg></div></div><h3>Not sure what to send?</h3><p>Reach out to your Implementation Specialist and we'll help you find the right document.</p></div>
         </div>
       </section>
     </div>
   </main>
 </div>
 <div class="demo hidden" id="demoBar">Preview with a sample client: uploads are simulated in this browser only.<button id="demoReset">Reset</button></div>
-<div class="gate hidden" id="gate"><div class="gate-card"><div class="gate-ic" id="gateIc">⏳</div><h2 id="gateT">Loading your portal…</h2><p id="gateP"></p></div></div>
+<div class="gate hidden" id="gate"><div class="gate-card"><div class="gate-ic" id="gateIc"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12M6 22h12"/><path d="M7 2v3.5a5 5 0 0 0 2.5 4.3L12 12l2.5-2.2A5 5 0 0 0 17 5.5V2"/><path d="M7 22v-3.5a5 5 0 0 1 2.5-4.3L12 12l2.5 2.2a5 5 0 0 1 2.5 4.3V22"/></svg></div><h2 id="gateT">Loading your portal…</h2><p id="gateP"></p></div></div>
 <input type="file" id="picker" multiple class="hidden">
 <script src="portal_tasks.js"></script>
 <script>
@@ -309,14 +311,14 @@ function render() {
   $("cName").textContent = cn; $("cCode").textContent = DOCS && DOCS.cc ? "Client " + DOCS.cc : ""; $("cCode").classList.toggle("hidden", !(DOCS && DOCS.cc));
   $("pName").textContent = cn; $("pAv").textContent = cn.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
   $("contact").innerHTML = ct.n || ct.e || ct.p ? `<div class="av">${esc((ct.n || "PP").split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase())}</div><b>${esc(ct.n || "Payroll Processors")}</b><small>Your Implementation Specialist</small>
-      ${ct.e ? `<a href="mailto:${esc(ct.e)}">✉ ${esc(ct.e)}</a>` : ""}${ct.p ? `<a href="tel:${esc(ct.p.replace(/[^\d+]/g, ""))}">☎ ${esc(ct.p)}</a>` : ""}` : `<b>Questions?</b><small>Reach out to your Payroll Processors implementation contact.</small>`;
+      ${ct.e ? `<a href="mailto:${esc(ct.e)}">${L.icon("mail",15)} ${esc(ct.e)}</a>` : ""}${ct.p ? `<a href="tel:${esc(ct.p.replace(/[^\d+]/g, ""))}">${L.icon("phone",15)} ${esc(ct.p)}</a>` : ""}` : `<b>Questions?</b><small>Reach out to your Payroll Processors implementation contact.</small>`;
   const list = TASKS.filter(uploadable), done = list.filter(isDone).length, pct = list.length ? Math.round(done / list.length * 100) : 0;
   $("ring").style.setProperty("--p", pct); $("ringPct").textContent = pct + "%"; $("ringTxt").textContent = `${done} of ${list.length} sent`;
-  $("oBar").style.width = pct + "%"; $("oPct").textContent = pct + "%"; $("oTxt").textContent = list.length && pct === 100 ? "All done, thank you! 🎉" : `${done} of ${list.length} documents received`;
+  $("oBar").style.width = pct + "%"; $("oPct").textContent = pct + "%"; $("oTxt").textContent = list.length && pct === 100 ? "All done, thank you!" : `${done} of ${list.length} documents received`;
   $("stTotal").textContent = list.length; $("stDone").textContent = done; $("stLeft").textContent = list.length - done;
   $("stDue").textContent = DOCS && DOCS.due ? fmt(DOCS.due + "T12:00:00") : "–";
   const show = TASKS.filter(t => filter === "all" || (filter === "done" ? isDone(t) : !isDone(t) && uploadable(t)));
-  $("grid").innerHTML = show.map(card).join("") || `<p style="color:var(--muted)">${filter === "done" ? "Nothing sent yet." : "Nothing left to do here. 🎉"}</p>`;
+  $("grid").innerHTML = show.map(card).join("") || `<p style="color:var(--muted)">${filter === "done" ? "Nothing sent yet." : "Nothing left to do here."}</p>`;
   $("grid").querySelectorAll("[data-drop]").forEach(wireDrop);
 }
 function badge(t, done) {
@@ -330,15 +332,15 @@ function card(t) {
   if (t.kind === "info") body = t.done ? `<div class="note">✓ All taken care of. Nothing more needed from you here.</div>` : `<div class="note">${esc(t.note || "Nothing to upload. We'll be in touch about this one.")}</div>`;
   else {
     if (files.length) body += `<div class="files">${files.map((f, i) => fileRow(t, f, i)).join("")}</div>`;
-    body += busy[t.id] ? `<div class="drop"><div class="di">⏳</div><b>Uploading ${esc(busy[t.id].name)}…</b><div class="bar"><div style="width:${Math.round(busy[t.id].p * 100)}%"></div></div></div>`
-      : files.length ? `<div class="drop small" data-drop="${t.id}" role="button" tabindex="0"><b>⬆️ Drag &amp; drop more files here</b><small>or <u>browse your files</u></small></div>`
-      : `<div class="drop" data-drop="${t.id}" role="button" tabindex="0"><div class="di">⬆️</div><b>Drag &amp; drop your file here</b><small>or <u>browse your files</u></small></div>`;
+    body += busy[t.id] ? `<div class="drop"><div class="di">${L.icon("hourglass",24)}</div><b>Uploading ${esc(busy[t.id].name)}…</b><div class="bar"><div style="width:${Math.round(busy[t.id].p * 100)}%"></div></div></div>`
+      : files.length ? `<div class="drop small" data-drop="${t.id}" role="button" tabindex="0"><b>${L.icon("upload",16)} Drag &amp; drop more files here</b><small>or <u>browse your files</u></small></div>`
+      : `<div class="drop" data-drop="${t.id}" role="button" tabindex="0"><div class="di">${L.icon("upload",26)}</div><b>Drag &amp; drop your file here</b><small>or <u>browse your files</u></small></div>`;
     if (errs[t.id]) body += `<div class="err">${esc(errs[t.id])}</div>`;
   }
   const form = t.kind === "form" && !done
-    ? (t.forms.length ? `<div class="dls">${t.forms.map(f => `<a class="dl" href="${esc(f.href)}" target="_blank" rel="noopener">⬇ ${esc(f.label)}</a>`).join("")}</div>`
-                      : `<div class="note">📨 We'll send you this form securely. Fill it in, then upload it here.</div>`) : "";
-  return `<div class="task ${done ? "done" : ""}"><div class="trow"><div class="tic">${t.icon}</div><span class="sp"></span>${badge(t, done)}</div>
+    ? (t.forms.length ? `<div class="dls">${t.forms.map(f => `<a class="dl" href="${esc(f.href)}" target="_blank" rel="noopener">${L.icon("download",14)} ${esc(f.label)}</a>`).join("")}</div>`
+                      : `<div class="note">${L.icon("send",15)} We'll send you this form securely. Fill it in, then upload it here.</div>`) : "";
+  return `<div class="task ${done ? "done" : ""}"><div class="trow"><div class="tic">${L.icon(t.icon)}</div><span class="sp"></span>${badge(t, done)}</div>
     <h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p>${form}${body}</div>`;
 }
 function fileRow(t, f, i) {
@@ -399,7 +401,7 @@ document.addEventListener("click", async ev => {
 document.querySelectorAll(".filters button").forEach(b => b.onclick = () => { document.querySelectorAll(".filters button").forEach(x => x.classList.toggle("on", x === b)); filter = b.dataset.f; render(); });
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => { document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b)); ["tasks","next","help"].forEach(k => $("tab-" + k).classList.toggle("hidden", k !== b.dataset.tab)); });
 
-function gate(ic, title, text) { $("gate").classList.remove("hidden"); $("gateIc").textContent = ic; $("gateT").textContent = title; $("gateP").textContent = text || ""; }
+function gate(ic, title, text) { $("gate").classList.remove("hidden"); $("gateIc").innerHTML = L.icon(ic, 40); $("gateT").textContent = title; $("gateP").textContent = text || ""; }
 
 /* ---------- preview mode (?demo) ---------- */
 const DEMO_KEY = "paypro_portal_preview_v3";
@@ -440,14 +442,14 @@ if (window.parent !== window) {
 
 /* ---------- start ---------- */
 (async function init() {
-  if (!TOKEN && !DEMO) { gate("🔗", "This link isn't complete", "Please open the full link from your Payroll Processors email, or reach out to your implementation contact for a new one."); return; }
-  gate("⏳", "Loading your portal…");
+  if (!TOKEN && !DEMO) { gate("link", "This link isn't complete", "Please open the full link from your Payroll Processors email, or reach out to your implementation contact for a new one."); return; }
+  gate("hourglass", "Loading your portal…");
   try {
     applyStatus(await api("status"));
     if (!DOCS) throw new Error("no-docs");
     $("gate").classList.add("hidden"); render();
   } catch (e) {
-    gate("🔒", "We couldn't open this portal", "The link may have expired or been replaced. Please reach out to your Payroll Processors implementation contact for a new link.");
+    gate("lock", "We couldn't open this portal", "The link may have expired or been replaced. Please reach out to your Payroll Processors implementation contact for a new link.");
   }
 })();
 </script>
