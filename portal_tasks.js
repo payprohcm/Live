@@ -19,6 +19,8 @@
         desc: "A tax withholding document that states your legal business name and State EIN (for each state you operate in). For example: Quarterly Return, Letter from State Agency." },
       { id: "sui", kind: "upload", icon: "🏛️", def: true, name: "State Unemployment Tax Information",
         desc: "Your current year Unemployment Rate Notice that shows your unemployment account number and unemployment rate. For example: Current Year Quarterly Return, Rate Notice." },
+      { id: "local", kind: "upload", icon: "🏛️", def: false, name: "Local Tax Information",
+        desc: "A local tax withholding document that states your legal business name and local tax account number (for each city, county, or school district you withhold for). For example: a copy of a Local Tax Return, Letter from the Local Tax Agency." },
       { id: "bank", kind: "upload", icon: "🏦", def: true, name: "Company Bank Account Information",
         desc: "A copy of a voided check or official bank letter that displays the routing and account number from the operating account(s) that payroll will be funded from." },
       { id: "taxform", kind: "form", icon: "🔐", def: true, name: "Tax Agency Logins", form: "Tax Agency Logins.pdf", formLabel: "Tax Logins Form",
@@ -150,10 +152,18 @@
     const fl = (!entry.f && base && base.formLabel) || String(t.form).replace(/\.[^.]+$/, "");
     if (t.form) t.forms.unshift({ label: fl, href: "Forms/" + encodeURIComponent(t.form) });
     t.done = !!entry.ok;   // staff marked a "we'll reach out" task as done
+    t.folder = (!t.custom && FOLDERS[BUCKET[t.id]]) || "";   // where uploads land (see uploadFolder)
     return t;
   }
-  /* OneDrive subfolder for a task's uploads: Client Uploads/<task name>.
-     Portal Received (written by Make) lists these folder names, one per line. */
+  /* Uploads land in Company Setup > _Client Uploads, in one of these folders
+     (or loose in _Client Uploads when a task has no folder, custom tasks too).
+     Each file is saved as "<task name> - <original file name>" so the portal
+     knows which task it belongs to. Folder names must match the Make scenario. */
+  const FOLDERS = { tax: "Tax Information", emp: "Employee Data", prior: "Prior Wages" };
+  const BUCKET = { fed: "tax", swh: "tax", sui: "tax", local: "tax", taxform: "tax", ilreg: "tax", middesk: "tax",
+                   census: "emp", edv: "emp", garn: "emp", wage: "prior" };
+  /* Safe file/folder name. Portal Received (sent by the portal, written by Make)
+     lists the received tasks' names in this form, one per line. */
   function folderName(name) {
     return String(name || "Other").replace(/["\\/:*?<>|#%]/g, "-").replace(/^[.\s]+|[.\s]+$/g, "").slice(0, 120) || "Other";
   }
@@ -164,5 +174,5 @@
     if (!text) return null;
     try { const o = JSON.parse(text); return o && Array.isArray(o.t) ? o : null; } catch (e) { return null; }
   }
-  root.PORTAL_LIBRARY = { GROUPS, BY_ID, KIND_ICON, STATE_W4, resolve, decode, folderName, parseReceived };
+  root.PORTAL_LIBRARY = { FOLDERS, GROUPS, BY_ID, KIND_ICON, STATE_W4, resolve, decode, folderName, parseReceived };
 })(window);
