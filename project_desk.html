@@ -873,6 +873,7 @@ function renderHeader(){
       const sync=()=>{ const v=document.querySelector('#main>.view:not(.hidden)'); const y=v?v.scrollTop:0; hd.style.transform=y?`translateY(${-y}px)`:''; hd.style.visibility=y>60?'hidden':''; };
       document.querySelectorAll('#main>.view').forEach(v=>v.addEventListener('scroll',sync,{passive:true})); hd._sync=sync; }
     hd.append(h('span',{class:'savestate',id:'saveState'}),h('span',{id:'hdrBtns',style:'display:flex;gap:6px'}));
+    if(S.view) renderHdrBtns();
     return;
   }
   const key=taskKey();
@@ -892,6 +893,7 @@ function renderHeader(){
   hd.append(h('div',{class:'hfield',style:'min-width:120px'},h('label',null,'Time Tracked'),
     h('div',{class:'timer-row'},h('div',{class:'val ro',id:'hdrTime',title:'Start/Stop uses the Timer column; a monday automation starts and stops Time tracking (a few seconds delay).'}),h('span',{id:'hdrTimeBtn'}))));
   tickTime();
+  if(S.view) renderHdrBtns();
 }
 /* Start/Stop: the API can't drive the timer, so we flip the Timer status and monday automations start/stop Time tracking */
 function timerBtn(){
@@ -972,7 +974,7 @@ function tickTime(){
 
 /* ================= VIEW SWITCH ================= */
 function setView(v){ S.view=v; closePop(); renderView(); }
-function renderView(){
+function renderHdrBtns(){
   const hb=$('#hdrBtns');
   if(hb){ hb.innerHTML='';
     if(CFG.MODE==='project'){
@@ -984,6 +986,9 @@ function renderView(){
     if(S.view!=='client') hb.append(h('button',{class:'btn primary',id:'hdrToggle',onclick:()=>setView('client')},'Client Profile'));
     }
   }
+}
+function renderView(){
+  renderHdrBtns();
   $('#checklistView').classList.toggle('hidden',S.view!=='checklist');
   $('#clientView').classList.toggle('hidden',S.view!=='client');
   $('#projectView').classList.toggle('hidden',S.view!=='project');
