@@ -1391,7 +1391,9 @@ function fieldValue(f){
     else box.append(text);
   };
   paint();
-  if(!ro) box.addEventListener('click',()=>editField(box,f,type,col,paint));
+  // clicks inside an open editor must not restart it (that re-created the textarea and threw the cursor to the end)
+  if(!ro) box.addEventListener('click',e=>{ if(box.querySelector('input,textarea')) return;
+    editField(box,f,type,col,paint,type==='long_text'?caretFromPoint(box,e.clientX,e.clientY):null); });
   return box;
 }
 async function saveField(box,f,value,localCV,paint){
@@ -1437,7 +1439,18 @@ function openPop(anchor, content, onclose){
   setTimeout(()=>document.addEventListener('mousedown',popOutside,true),0);
   return p;
 }
-function editField(box,f,type,col,paint){
+/* character offset of the click inside a field's displayed text, so the editor opens with the cursor where you clicked */
+function caretFromPoint(box,x,y){
+  try{ let node=null,off=0;
+    if(document.caretRangeFromPoint){ const r=document.caretRangeFromPoint(x,y); if(r){ node=r.startContainer; off=r.startOffset; } }
+    else if(document.caretPositionFromPoint){ const p=document.caretPositionFromPoint(x,y); if(p){ node=p.offsetNode; off=p.offset; } }
+    if(!node || !box.contains(node) || node.nodeType!==3) return null;
+    let n=0; const w=document.createTreeWalker(box,NodeFilter.SHOW_TEXT); let t;
+    while((t=w.nextNode())){ if(t===node) return n+off; n+=t.nodeValue.length; }
+  }catch(e){}
+  return null;
+}
+function editField(box,f,type,col,paint,caret){
   const cv=f.cvMap[f.id]||{}; const text=cv.text||'';
   const inlineInput=(inputEl,toValue,toLocal)=>{
     box.innerHTML=''; box.append(inputEl); inputEl.focus(); if(inputEl.select) inputEl.select();
@@ -1457,7 +1470,9 @@ function editField(box,f,type,col,paint){
   } else if(type==='long_text'){
     const lt=longText(cv);
     const i=h('textarea',{rows:(f.opts&&f.opts.notepad)?10:5,class:'lt-edit',style:'width:100%'}); i.value=lt; i.defaultValue=lt;
-    box.innerHTML=''; const hgt=box.clientHeight; box.append(i); autoGrow(i,hgt); i.focus();
+    const sTop=box.scrollTop; box.innerHTML=''; const hgt=box.clientHeight; box.append(i); autoGrow(i,hgt); i.focus();
+    if(caret!=null){ const c=Math.min(caret,lt.length); i.setSelectionRange(c,c); } else { i.setSelectionRange(lt.length,lt.length); }
+    i.scrollTop=sTop; box.scrollTop=sTop;
     const text_=lt;
     const finish=()=>{ const v=i.value; if(v!==text_) saveField(box,f,{text:v},{text:v,value:JSON.stringify({text:v})},paint); else paint(); };
     i.addEventListener('blur',finish); i.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Escape'){ i.value=text_; i.blur(); } });
