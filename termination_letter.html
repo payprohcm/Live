@@ -207,8 +207,8 @@ body{ background:var(--pd-bg); color:var(--pd-text); font-family:Figtree,Roboto,
         <div class="files-head"><span class="sub-h" id="filesTitle">Termination Letter Files</span>
           <button class="link-btn" id="refreshFiles">Refresh</button></div>
         <div id="filesList"></div>
-        <button class="add-btn" id="uploadBtn">⬆ Upload to Project Files</button>
-        <p class="ed-hint" style="margin:8px 0 0;" id="filesHint">Download the PDF first, then upload the saved file here.</p>
+        <button class="add-btn" id="uploadBtn">📎 Attach Letter to Project Files</button>
+        <p class="ed-hint" style="margin:8px 0 0;" id="filesHint">Creates the letter PDF and adds it to the project's Files column.</p>
       </div>
     </div>
   </div>
@@ -445,17 +445,20 @@ async function domToPdf(opts) {
   } finally { host.remove(); }
 }
 
-async function exportPdf() {
-  const btn = $("printBtn"), label = btn.textContent;
-  btn.disabled = true; btn.textContent = "Creating PDF…";
-  try {
-    const blob = await domToPdf({
+function letterPdf() {
+  return domToPdf({
     el: $("letter"), widthPx: 624,
     marginsPt: { t: 68, r: 72, b: 72, l: 72 },
     noBreak: "tr, p, h1", keepWithNext: "",
     css: ".letter{padding:0 !important;width:auto !important;max-width:none !important;min-height:0 !important;box-shadow:none !important;margin:0 !important;} .letter .fill-empty{color:#000 !important;}"
   });
-    const name = document.title.replace(/[\\\/:*?"<>|]/g, "-").trim() + ".pdf";
+}
+function letterName() { return document.title.replace(/[\\\/:*?"<>|]/g, "-").trim() + ".pdf"; }
+async function exportPdf() {
+  const btn = $("printBtn"), label = btn.textContent;
+  btn.disabled = true; btn.textContent = "Creating PDF…";
+  try {
+    const blob = await letterPdf(), name = letterName();
     if (!(await saveBlob(blob, name))) notice("Your browser blocked the download tab. Allow pop-ups for monday.com and try again.", "error");
   } catch (err) {
     notice("Couldn't create the PDF: " + (err.message || err), "error");
@@ -463,6 +466,15 @@ async function exportPdf() {
 }
 
 /* ---------- monday.com ---------- */
+/* Create the file(s) here and add them straight to the project's Files column (no download/re-upload) */
+async function uploadToProject(blob, name) {
+  const t = fileTarget(); if (!t || !M.sdk) throw new Error("Choose a project first.");
+  const file = new File([blob], name, { type: blob.type || "application/octet-stream" });
+  const res = await M.sdk.api(`mutation($file: File!){ add_file_to_column(item_id: ${Number(t.itemId)}, column_id: "${t.columnId}", file: $file){ id } }`, { variables: { file } });
+  if (res && res.errors && res.errors.length) throw new Error(res.errors.map(e => e.message).join("; "));
+  if (!(res && res.data && res.data.add_file_to_column)) throw new Error("monday didn't return a file id");
+}
+
 const PROJECTS_BOARD = 18427798550, SUBITEMS_BOARD = 18427798554, CONTACTS_BOARD = 18424452841;
 const PROJECT_FILES_COL = "file_mma2fnf1", SUB_FILES_COL = "file_mm7977g6";
 const COL_CLIENT = "board_relation_mm6g1zp5";
@@ -491,7 +503,7 @@ function loadFiles() {
   $("filesTitle").textContent = "Project Files";
   if (!t) return;
   $("uploadBtn").style.display = "";
-  $("filesHint").textContent = "Download the PDF first, then upload the saved file here. It's added to the project's Files column.";
+  $("filesHint").textContent = "Creates the letter PDF and adds it to the project's Files column.";
   M.sdk.api(`query { items(ids: [${t.itemId}]) { column_values(ids: ["${t.columnId}"]) { ... on FileValue { files { ... on FileAssetValue { asset_id name } } } } } }`)
     .then(r => {
       const cv = (((apiOk(r).items || [])[0]) || {}).column_values || [];
@@ -608,12 +620,13 @@ function fillProjects() {
   $("mondayClient").style.display = "block";
   $("projectSelect").addEventListener("change", e => { if (e.target.value) loadProject(e.target.value); });
   $("refreshFiles").addEventListener("click", loadFiles);
-  $("uploadBtn").addEventListener("click", () => {
-    const t = fileTarget();
-    if (!M.projectId || !t) return;
-    monday.execute("triggerFilesUpload", t)
-      .then(() => setTimeout(loadFiles, 1500))
-      .catch(() => notice("Upload didn't go through. Make sure you have edit access to this project.", "error"));
+  $("uploadBtn").addEventListener("click", async () => {
+    if (!M.projectId || !fileTarget()) return;
+    const btn = $("uploadBtn"), label = btn.textContent;
+    btn.disabled = true; btn.textContent = "Creating & attaching…";
+    try { const name = letterName(); await uploadToProject(await letterPdf(), name); notice("Attached to Project Files: " + name, "success"); }
+    catch (err) { notice("Letter not attached: " + (err.message || err), "error"); }
+    finally { btn.disabled = false; btn.textContent = label; loadFiles(); }
   });
   monday.listen("events", () => { if (M.projectId) loadFiles(); });
   let started = false;
@@ -646,49 +659,6 @@ $("resetBtn").addEventListener("click", () => {
 });
 $("letterDate").value = todayISO();
 render();
-</script>
-<style>
-  .add-btn.dropzone{display:flex;width:100%;align-items:center;justify-content:center;gap:6px;padding:14px 12px;border-width:2px;border-radius:8px;transition:background .12s,border-color .12s}
-  .add-btn.dropzone:hover,.drop-over .add-btn.dropzone{background:#EAF7F5}
-  .drop-over{outline:2px dashed var(--teal,#4FB8AE);outline-offset:4px;border-radius:8px}
-  .drop-status{font-size:12.5px;color:var(--teal-dark,#34968D);margin-top:6px}
-</style>
-<script>
-/* Drag & drop upload: drop files on the Files area -> added straight to the monday Files column */
-(function(){
-  if (typeof IN_MONDAY === "undefined" || !IN_MONDAY) return;
-  const btn = document.getElementById("uploadBtn"); if (!btn) return;
-  const zone = btn.parentElement;
-  btn.classList.add("dropzone");
-  btn.innerHTML = "⬆ Drag &amp; drop files here, or click to upload";
-  const cfg = { target: () => (M.projectId ? fileTarget() : null), sdk: () => M.sdk, notice: (m, t) => notice(m, t) };
-  let depth = 0;
-  const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
-  zone.addEventListener("dragenter", e => { if (!hasFiles(e)) return; e.preventDefault(); depth++; zone.classList.add("drop-over"); });
-  zone.addEventListener("dragover", e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; });
-  zone.addEventListener("dragleave", () => { depth = Math.max(0, depth - 1); if (!depth) zone.classList.remove("drop-over"); });
-  zone.addEventListener("drop", async e => {
-    if (!hasFiles(e)) return; e.preventDefault(); depth = 0; zone.classList.remove("drop-over");
-    const files = [...(e.dataTransfer.files || [])]; if (!files.length) return;
-    const t = cfg.target(), sdk = cfg.sdk();
-    if (!t || !t.itemId || !sdk) { cfg.notice("Choose a project first, then drop the file again.", "error"); return; }
-    const st = document.createElement("div"); st.className = "drop-status"; zone.appendChild(st);
-    let ok = 0; const fails = [];
-    for (const f of files) {
-      st.textContent = `Uploading ${f.name} (${ok + fails.length + 1} of ${files.length})…`;
-      try {
-        const res = await sdk.api(`mutation($file: File!){ add_file_to_column(item_id: ${Number(t.itemId)}, column_id: "${t.columnId}", file: $file){ id } }`, { variables: { file: f } });
-        if (res && res.errors && res.errors.length) throw new Error(res.errors[0].message || "monday error");
-        if (!(res && res.data && res.data.add_file_to_column)) throw new Error("No file id returned");
-        ok++;
-      } catch (err) { console.warn("drop upload", f.name, err); fails.push(f.name); }
-    }
-    st.remove();
-    if (ok) cfg.notice(`${ok} file${ok > 1 ? "s" : ""} uploaded to monday`, "success");
-    if (fails.length) cfg.notice(`Couldn't upload ${fails.join(", ")}. Click the box to upload instead.`, "error");
-    try { loadFiles(); } catch (_) {}
-  });
-})();
 </script>
 
 <style>
