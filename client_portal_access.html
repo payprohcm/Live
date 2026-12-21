@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Client Portal Access · Payroll Processors</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.5/dist/main.js"></script>
+<script src="portal_tasks.js"></script>
+<style>
+:root{ --bg:#f6f7fb; --card:#fff; --text:#323338; --muted:#676879; --line:#e6e9ef; --line2:#d0d4e4;
+  --primary:#0073ea; --primary-h:#0060b9; --chip:#e5f4ff; --hover:#f0f3ff; --shadow:0 1px 3px rgba(0,0,0,.08);
+  --navy:#1E2869; --teal:#4FB8AE; --teal-d:#34968D; --teal-xs:#E6F5F2; --amber-s:#FFF4E5; --amber-d:#B86A12;
+  --ok:#00854d; --ok-s:#e3f7ec; --warn-s:#fff6e0; --warn-b:#f2c94c; --err:#d83a52; --err-s:#fdecef; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Figtree,Roboto,"Segoe UI",Arial,sans-serif;font-size:15px;padding:16px}
+button,input,textarea,select{font-family:inherit;font-size:15px;color:var(--text)}
+.wrap{max-width:1180px;margin:0 auto}
+.toolbar{background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);padding:10px 14px;margin-bottom:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.toolbar img{height:30px}
+.tb-title{font-size:20px;font-weight:600}
+.tb-sub{color:var(--muted);font-size:14px}
+.sp{flex:1}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:12px;align-items:start}
+.side{position:sticky;top:12px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);padding:0 14px 14px;margin-bottom:12px}
+.side .card{margin-bottom:0}
+.card-t{font-size:17px;font-weight:600;margin:0 -14px 12px;padding:10px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.card-t small{font-weight:400;color:var(--muted);font-size:13.5px}
+.hint{font-size:14px;color:var(--muted);margin:0 0 10px}
+.fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.field label{display:block;font-size:14px;color:var(--muted);margin-bottom:3px}
+input[type=text],input[type=date],input[type=email],input[type=tel],textarea,select{width:100%;border:1px solid var(--line2);border-radius:4px;padding:6px 9px;background:#fff}
+textarea{resize:vertical;min-height:62px;line-height:1.4}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--primary);outline-offset:-1px;border-color:transparent}
+.btn{background:var(--primary);color:#fff;border:1px solid var(--primary);border-radius:4px;padding:6px 14px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--primary-h)}
+.btn:disabled{opacity:.45;cursor:default;background:var(--primary)}
+.btn.sec{background:var(--card);color:var(--text);border-color:var(--line2)}
+.btn.sec:hover{background:var(--hover)}
+.btn.big{width:100%;padding:10px 14px;font-weight:600;font-size:16px}
+.btn.danger{background:var(--err);border-color:var(--err)}
+.link{border:none;background:none;color:var(--primary);cursor:pointer;padding:0;font-size:13.5px}
+.link:hover{text-decoration:underline}
+/* picker */
+.grp h4{margin:14px 0 4px;font-size:13px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;border-bottom:1px solid var(--line);padding-bottom:5px}
+.grp:first-child h4{margin-top:0}
+.pick{display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-radius:4px;border-bottom:1px solid var(--line)}
+.pick:hover{background:var(--hover)}
+.pick input[type=checkbox]{width:18px;height:18px;margin-top:2px;accent-color:var(--primary);flex:none;cursor:pointer}
+.pick .ic{font-size:18px;width:26px;text-align:center;flex:none}
+.pick .bd{flex:1;min-width:0}
+.pick .nm{font-weight:500;display:flex;gap:8px;align-items:center;flex-wrap:wrap;cursor:pointer}
+.pick .ds{font-size:13.5px;color:var(--muted);margin-top:2px;line-height:1.4}
+.pick.off .ds{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.tag{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--chip);color:var(--primary)}
+.tag.form{background:var(--amber-s);color:var(--amber-d)}
+.tag.info{background:#eef0f4;color:var(--muted)}
+.tag.edited{background:#f3e8ff;color:#7a3db8}
+.tag.got{background:var(--ok-s);color:var(--ok)}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden;margin-top:6px}
+.seg button{border:none;background:#fff;padding:4px 10px;font-size:13.5px;cursor:pointer;border-right:1px solid var(--line2)}
+.seg button:last-child{border-right:none}
+.seg button.on{background:var(--primary);color:#fff}
+.edit{margin-top:8px;display:flex;flex-direction:column;gap:6px;background:#fafbfd;border:1px solid var(--line);border-radius:6px;padding:10px}
+.edit .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.acts{display:flex;gap:12px;margin-top:4px;flex-wrap:wrap}
+/* custom */
+.newtask{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:10px;margin-top:6px}
+.newtask .full{grid-column:1/-1}
+.dlrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.dlh{font-size:13px;color:var(--muted);font-weight:600}
+.chip{border:1px solid var(--line2);background:#fff;border-radius:20px;padding:3px 10px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.chip.on{background:var(--chip);border-color:#b6dcff;color:var(--primary)}
+.chip .ib{width:20px;height:20px;font-size:11px}
+.dlchip{font-size:13px;color:var(--amber-d);background:var(--amber-s);border-radius:20px;padding:3px 10px;text-decoration:none}
+.dlnone{font-size:13px;color:var(--muted)}
+.dlrow input{padding:4px 8px;font-size:13.5px}
+.dlrow .btn{padding:4px 10px;font-size:13.5px}
+/* order list */
+.olist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.olist li{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff}
+.olist .n{width:22px;height:22px;border-radius:50%;background:var(--navy);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;flex:none}
+.olist li.info .n{background:#c3c6d4}
+.olist .t{flex:1;min-width:0;font-size:14px;line-height:1.3}
+.olist .t small{display:block;color:var(--muted);font-size:12px}
+.ib{border:none;background:none;color:var(--muted);cursor:pointer;border-radius:4px;width:26px;height:26px;font-size:14px;flex:none}
+.ib:hover{background:var(--hover);color:var(--text)}
+.ib:disabled{opacity:.25;cursor:default;background:none}
+.empty{color:var(--muted);font-size:14px;text-align:center;padding:14px;border:1px dashed var(--line2);border-radius:6px}
+.count{font-size:13.5px;color:var(--muted);margin:10px 0 0}
+/* link panel */
+.status{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:6px;font-size:14px;margin-bottom:10px}
+.status.none{background:#f3f4f8;color:var(--muted)}
+.status.live{background:var(--ok-s);color:var(--ok)}
+.status.dirty{background:var(--warn-s);color:#8a6100}
+.status b{display:block}
+.linkbox{display:flex;gap:6px;margin-bottom:8px}
+.linkbox input{font-size:13px;color:var(--muted);background:#fafbfd}
+.btnrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.btnrow .btn{flex:1}
+.confirm{margin-top:10px;background:var(--err-s);border:1px solid #f5b8c3;border-radius:6px;padding:10px 12px;font-size:14px}
+.confirm .btnrow .btn{flex:0 0 auto}
+.size{font-size:12.5px;color:var(--muted);margin-top:10px}
+.size.over{color:var(--err);font-weight:600}
+.banner{background:var(--warn-s);border:1px solid var(--warn-b);border-radius:8px;padding:10px 14px;font-size:14px;margin-bottom:12px}
+.banner.err{background:var(--err-s);border-color:#f5b8c3}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:9px 16px;border-radius:8px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.2);z-index:50;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.hidden{display:none!important}
+@media(max-width:900px){
+  body{padding:10px}
+  .layout{grid-template-columns:1fr}
+  .side{position:static}
+  .fields{grid-template-columns:1fr 1fr}
+  .newtask{grid-template-columns:1fr}
+}
+@media(max-width:520px){.fields{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="toolbar">
+    <img src="logo.png" alt="Payroll Processors" onerror="this.remove()">
+    <div><div class="tb-title">Client Portal Access</div><div class="tb-sub" id="projName">Loading project…</div></div>
+    <span class="sp"></span>
+    <button class="btn sec" id="resetDefaults" title="Go back to the standard list">Start from the standard list</button>
+  </div>
+  <div class="banner hidden" id="banner"></div>
+
+  <div class="layout">
+    <div>
+      <div class="card">
+        <div class="card-t">👋 Client details <small>shown at the top of their portal</small></div>
+        <div class="fields">
+          <div class="field" style="grid-column:span 2"><label for="cn">Client name</label><input type="text" id="cn"></div>
+          <div class="field"><label for="cc">Client code</label><input type="text" id="cc" placeholder="260310"></div>
+          <div class="field"><label for="due">Please finish by</label><input type="date" id="due"></div>
+          <div class="field"><label for="ctn">Your name</label><input type="text" id="ctn"></div>
+          <div class="field" style="grid-column:span 2"><label for="cte">Your email</label><input type="email" id="cte"></div>
+          <div class="field"><label for="ctp">Your phone</label><input type="tel" id="ctp"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-t">📋 What are we collecting?</div>
+        <p class="hint">Check what this client needs to send. Each one becomes a task card on their portal. Use "Edit wording" to change the title or description for this client only.</p>
+        <div id="picker"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-t">➕ Additional tasks <small>just for this client</small></div>
+        <div id="customList"></div>
+        <div class="newtask">
+          <div class="field"><label for="ntName">Task title</label><input type="text" id="ntName" placeholder="e.g. Prior provider year-to-date report"></div>
+          <div class="field"><label for="ntKind">Type</label>
+            <select id="ntKind"><option value="upload">Upload documents</option><option value="form">Download &amp; upload a form</option><option value="info">We'll reach out (no upload)</option></select></div>
+          <div class="field full"><label for="ntDesc">Description</label><textarea id="ntDesc" placeholder="What should they send, and what counts?"></textarea></div>
+          <div class="field full hidden" id="ntFormWrap"><label for="ntForm">Blank form file <small>(in the Live repo's forms/ folder; blank templates only. Leave empty if you'll send it yourself.)</small></label><input type="text" id="ntForm" placeholder="e.g. Direct Deposit Form.pdf"></div>
+          <div class="full"><button class="btn" id="ntAdd">Add task</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="card">
+        <div class="card-t">🔗 Portal link</div>
+        <div id="linkPanel"></div>
+      </div>
+      <div class="card">
+        <div class="card-t">👀 Their task list <small>in this order</small></div>
+        <ol class="olist" id="olist"></ol>
+        <p class="count" id="count"></p>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= Settings ================= */
+const PORTAL_URL = "https://payprohcm.github.io/live/client_portal.html";   // client page on GitHub Pages
+const PROJECTS_BOARD_ID = 18427798550;
+// Projects board columns. Leave "" until the columns exist; the page then saves in this browser only (test mode).
+const COLS = { token: "text_mma8f1qq", docs: "long_text_mma8x8fb", received: "long_text_mma8fcy0", link: "link_mma8b9jc" };
+const MAX_CHARS = 2000;   // monday long text limit
+
+const L = window.PORTAL_LIBRARY;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+const KIND_TAG = { upload: ["", "Upload"], form: ["form", "Download & upload"], info: ["info", "We'll reach out"] };
+const COLS_READY = !!(COLS.token && COLS.docs);
+const IN_MONDAY = typeof window.mondaySdk === "function" && window.self !== window.top;
+
+const S = {
+  itemId: null, itemName: "", sel: [], meta: { cn: "", cc: "", due: "", ct: { n: "", e: "", p: "" } },
+  token: "", received: [], savedText: "", editing: {}, confirmReset: false, saving: false, loaded: false,
+};
+
+/* ---------- helpers ---------- */
+const isGot = id => { const e = findSel(id); return !!e && S.received.includes(L.folderName(L.resolve(e).name)); };
+const findSel = id => S.sel.find(e => e.i === id);
+function defaultSel() {
+  const out = [];
+  L.GROUPS.forEach(g => g.items.forEach(t => { if (t.def) out.push({ i: t.id }); }));
+  return out;
+}
+function plusDays(n) { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+function newToken() {
+  const a = new Uint8Array(18); crypto.getRandomValues(a);
+  return btoa(String.fromCharCode(...a)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+const portalLink = () => S.token ? `${PORTAL_URL}?t=${S.token}` : "";
+function parseName(name) {
+  const m = String(name || "").match(/^\s*(\d{6})\s*[-–—]\s*(.+)$/);
+  return m ? { cc: m[1], cn: m[2].trim() } : { cc: "", cn: String(name || "").trim() };
+}
+function payload() {
+  const m = S.meta, o = { v: 1, cn: m.cn.trim(), cc: m.cc.trim(), due: m.due };
+  const ct = { n: m.ct.n.trim(), e: m.ct.e.trim(), p: m.ct.p.trim() };
+  if (ct.n || ct.e || ct.p) o.ct = ct;
+  o.t = S.sel.map(e => { const c = { i: e.i }; ["v","n","d","k","f"].forEach(k => { if (e[k] !== undefined && e[k] !== "" && !(k === "v" && !e[k])) c[k] = e[k]; });
+    if (e.st && e.st.length) c.st = e.st; if (e.x && e.x.length) c.x = e.x; return c; });
+  return JSON.stringify(o);
+}
+const dirty = () => !!S.token && payload() !== S.savedText;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2200); }
+function banner(html, err) { const b = $("banner"); b.innerHTML = html; b.className = "banner" + (err ? " err" : ""); }
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch (e) {
+    const ta = document.createElement("textarea"); ta.value = text; ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta);
+    ta.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (_) {} ta.remove(); return ok;
+  }
+}
+
+/* ---------- render: picker ---------- */
+function renderPicker() {
+  $("picker").innerHTML = L.GROUPS.map(g => `<div class="grp"><h4>${esc(g.group)}</h4>${g.items.map(pickRow).join("")}</div>`).join("");
+}
+function pickRow(t) {
+  const e = findSel(t.id), on = !!e;
+  const r = L.resolve(e || { i: t.id });
+  const [kc, kl] = KIND_TAG[r.kind];
+  const edited = e && (e.n || e.d || e.f);
+  const got = isGot(t.id);
+  let extra = "";
+  if (on && t.variants) extra += `<div class="seg" role="group" aria-label="Which version">${t.variants.map((v, i) =>
+      `<button data-var="${t.id}" data-v="${i}" class="${(e.v || 0) === i ? "on" : ""}">${esc(v.label)}</button>`).join("")}</div>`;
+  if (on) extra += dlBox(t.id, r);
+  if (on) extra += S.editing[t.id] ? editBox(t.id, r) : `<div class="acts"><button class="link" data-edit="${t.id}">✏️ Edit wording</button>${edited ? `<button class="link" data-undo="${t.id}">↺ Use standard wording</button>` : ""}</div>`;
+  return `<div class="pick ${on ? "" : "off"}"><input type="checkbox" id="pk_${t.id}" data-pick="${t.id}" ${on ? "checked" : ""}>
+    <span class="ic">${t.icon}</span><div class="bd"><label class="nm" for="pk_${t.id}">${esc(r.name)}
+    <span class="tag ${kc}">${kl}</span>${edited ? `<span class="tag edited">Edited</span>` : ""}${got ? `<span class="tag got">✓ Received</span>` : ""}</label>
+    <div class="ds">${esc(r.desc)}</div>${extra}</div></div>`;
+}
+function dlBox(id, r) {
+  if (r.kind !== "form") return "";
+  const e = findSel(id);
+  const st = r.states ? `<div class="dlrow"><span class="dlh">State W-4:</span>${Object.keys(L.STATE_W4).map(c =>
+      `<button class="chip ${(e.st || []).includes(c) ? "on" : ""}" data-st="${id}" data-c="${c}" title="${esc(L.STATE_W4[c].name)}">${(e.st || []).includes(c) ? "✓ " : ""}${esc(c)}</button>`).join("")}</div>${(e.st || []).length ? `<div class="dlrow dlnone">${(e.st || []).map(c => { const w = L.STATE_W4[c]; return w.federal ? `${esc(w.name)} uses the Federal W-4.` : w.none ? `${esc(w.name)} has no state W-4.` : !w.url ? `${esc(w.name)}: link not set yet, add one below.` : ""; }).filter(Boolean).join(" ")}</div>` : ""}` : "";
+  const xs = (e.x || []).map((x, i) => `<span class="chip on">🔗 ${esc(x[0])} <button class="ib" data-xdel="${id}" data-xi="${i}" aria-label="Remove link">✕</button></span>`).join("");
+  return `${st}<div class="dlrow"><span class="dlh">Downloads:</span>${r.forms.length ? r.forms.map(f => `<a class="dlchip" href="${esc(f.href)}" target="_blank" rel="noopener">⬇ ${esc(f.label)}</a>`).join("") : `<span class="dlnone">None. The card says you'll send the form.</span>`}</div>
+    ${xs ? `<div class="dlrow">${xs}</div>` : ""}
+    <div class="dlrow"><input type="text" placeholder="Button label, e.g. Indiana WH-4" data-xl="${id}" style="max-width:220px"><input type="text" placeholder="https:// link" data-xu="${id}" style="max-width:280px"><button class="btn sec" data-xadd="${id}">Add link</button></div>`;
+}
+function editBox(id, r) {
+  return `<div class="edit" data-editbox="${id}">
+    <div class="field"><label>Title</label><input type="text" data-f="n" value="${esc(r.name)}"></div>
+    <div class="field"><label>Description</label><textarea data-f="d">${esc(r.desc)}</textarea></div>
+    ${r.kind === "form" ? `<div class="field"><label>Blank form file in the Live repo's forms/ folder (blank templates only; empty = you'll send it yourself)</label><input type="text" data-f="f" value="${esc(r.form)}"></div>` : ""}
+    <div class="row"><button class="btn" data-editsave="${id}">Done</button><button class="btn sec" data-editcancel="${id}">Cancel</button></div></div>`;
+}
+
+/* ---------- render: custom tasks ---------- */
+function renderCustom() {
+  const list = S.sel.filter(e => !L.BY_ID[e.i]);
+  $("customList").innerHTML = list.length ? list.map(e => {
+    const r = L.resolve(e), [kc, kl] = KIND_TAG[r.kind], got = isGot(e.i);
+    return `<div class="pick"><span class="ic">${r.icon}</span><div class="bd"><div class="nm">${esc(r.name)} <span class="tag ${kc}">${kl}</span>${got ? `<span class="tag got">✓ Received</span>` : ""}</div>
+      <div class="ds">${esc(r.desc)}</div>
+      ${dlBox(e.i, r)}${S.editing[e.i] ? editBox(e.i, r) : `<div class="acts"><button class="link" data-edit="${e.i}">✏️ Edit</button><button class="link" data-remove="${e.i}">🗑 Remove</button></div>`}</div></div>`;
+  }).join("") : `<p class="hint">No extra tasks yet. Add one below if this client needs something that isn't on the standard list.</p>`;
+}
+
+/* ---------- render: order list ---------- */
+function renderOrder() {
+  const rows = S.sel.map((e, i) => {
+    const r = L.resolve(e), got = isGot(e.i);
+    return `<li class="${r.kind === "info" ? "info" : ""}"><span class="n">${i + 1}</span>
+      <div class="t">${esc(r.name)}<small>${got ? "✓ Received" : KIND_TAG[r.kind][1]}</small></div>
+      <button class="ib" data-up="${i}" ${i === 0 ? "disabled" : ""} aria-label="Move up">▲</button>
+      <button class="ib" data-down="${i}" ${i === S.sel.length - 1 ? "disabled" : ""} aria-label="Move down">▼</button>
+      <button class="ib" data-remove="${e.i}" aria-label="Remove">✕</button></li>`;
+  });
+  $("olist").innerHTML = rows.join("") || `<li class="empty" style="display:block">Nothing picked yet. Check tasks on the left.</li>`;
+  const ups = S.sel.map(L.resolve).filter(t => t.kind !== "info");
+  const got = ups.filter(t => isGot(t.id)).length;
+  $("count").textContent = S.sel.length ? `${ups.length} to upload${S.sel.length - ups.length ? `, ${S.sel.length - ups.length} FYI` : ""}${S.token ? ` · ${got} of ${ups.length} received` : ""}` : "";
+}
+
+/* ---------- render: link panel ---------- */
+function renderLink() {
+  const p = $("linkPanel"), size = payload().length, over = size > MAX_CHARS;
+  const sizeLine = `<div class="size ${over ? "over" : ""}">${over ? "⚠️ Too long to save. Shorten some edited descriptions. " : ""}Saved checklist size: ${size.toLocaleString()} / ${MAX_CHARS.toLocaleString()} characters</div>`;
+  if (!S.loaded) { p.innerHTML = `<p class="hint">Loading…</p>`; return; }
+  if (!S.token) {
+    p.innerHTML = `<div class="status none">🔒 <div><b>No portal yet</b>Pick the tasks, then create the link.</div></div>
+      <button class="btn big" id="create" ${!S.sel.length || over || S.saving ? "disabled" : ""}>${S.saving ? "Creating…" : "✨ Create portal link"}</button>${sizeLine}`;
+  } else {
+    const d = dirty();
+    p.innerHTML = `${d ? `<div class="status dirty">✏️ <div><b>Unsaved changes</b>The client still sees the last saved list.</div></div>`
+                      : `<div class="status live">✅ <div><b>Portal is live</b>The client sees this list.</div></div>`}
+      <div class="linkbox"><input type="text" readonly value="${esc(portalLink())}" aria-label="Portal link"><button class="btn sec" id="copyLink">Copy</button></div>
+      ${d ? `<button class="btn big" id="save" ${over || S.saving || !S.sel.length ? "disabled" : ""}>${S.saving ? "Saving…" : "💾 Save changes to portal"}</button>` : ""}
+      <div class="btnrow"><button class="btn sec" id="openLink">Open portal</button><button class="btn sec" id="copyEmail">Copy email text</button></div>
+      <div class="btnrow"><button class="link" id="askReset" style="flex:none">Turn off this link and make a new one</button></div>
+      ${S.confirmReset ? `<div class="confirm">The current link stops working right away. Files they already sent stay in OneDrive and stay checked off.
+        <div class="btnrow"><button class="btn danger" id="doReset">Make a new link</button><button class="btn sec" id="noReset">Keep this link</button></div></div>` : ""}
+      ${sizeLine}`;
+  }
+}
+function renderAll() { renderPicker(); renderCustom(); renderOrder(); renderLink(); }
+
+/* ---------- events ---------- */
+document.addEventListener("change", ev => {
+  const t = ev.target;
+  if (t.dataset.pick) {
+    const id = t.dataset.pick;
+    if (t.checked) { if (!findSel(id)) S.sel.push({ i: id }); }
+    else removeTask(id);
+    renderAll();
+  }
+});
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  const d = b.dataset;
+  if (d.st) { const e = findSel(d.st); e.st = e.st || []; e.st = e.st.includes(d.c) ? e.st.filter(x => x !== d.c) : e.st.concat(d.c); renderAll(); return; }
+  if (d.xdel) { const e = findSel(d.xdel); e.x.splice(Number(d.xi), 1); renderAll(); return; }
+  if (d.xadd) {
+    const lab = document.querySelector(`[data-xl="${d.xadd}"]`).value.trim(), url = document.querySelector(`[data-xu="${d.xadd}"]`).value.trim();
+    if (!lab || !/^https:\/\/\S+$/.test(url)) { toast("Add a label and a link that starts with https://"); return; }
+    const e = findSel(d.xadd); e.x = (e.x || []).concat([[lab, url]]); renderAll(); return;
+  }
+  if (d.var) { findSel(d.var).v = Number(d.v) || undefined; renderAll(); }
+  else if (d.edit) { S.editing[d.edit] = true; renderAll(); }
+  else if (d.editcancel) { delete S.editing[d.editcancel]; renderAll(); }
+  else if (d.editsave) saveEdit(d.editsave);
+  else if (d.undo) { const e = findSel(d.undo); delete e.n; delete e.d; delete e.f; renderAll(); }
+  else if (d.remove) { removeTask(d.remove); renderAll(); }
+  else if (d.up !== undefined) { move(Number(d.up), -1); }
+  else if (d.down !== undefined) { move(Number(d.down), 1); }
+  else if (b.id === "create") createLink();
+  else if (b.id === "save") save();
+  else if (b.id === "copyLink") copyText(portalLink()).then(ok => toast(ok ? "Link copied" : "Couldn't copy. Select the link and copy it."));
+  else if (b.id === "openLink") window.open(portalLink(), "_blank", "noopener");
+  else if (b.id === "copyEmail") copyText(emailText()).then(ok => toast(ok ? "Email text copied. Paste it into Outlook." : "Couldn't copy"));
+  else if (b.id === "askReset") { S.confirmReset = true; renderLink(); }
+  else if (b.id === "noReset") { S.confirmReset = false; renderLink(); }
+  else if (b.id === "doReset") { S.confirmReset = false; S.token = newToken(); S.savedText = ""; save(true); }
+});
+function removeTask(id) {
+  S.sel = S.sel.filter(e => e.i !== id); delete S.editing[id];
+}
+function move(i, dir) {
+  const j = i + dir; if (j < 0 || j >= S.sel.length) return;
+  [S.sel[i], S.sel[j]] = [S.sel[j], S.sel[i]]; renderAll();
+}
+function saveEdit(id) {
+  const box = document.querySelector(`[data-editbox="${id}"]`), e = findSel(id); if (!box || !e) return;
+  const base = L.BY_ID[id];
+  const std = base ? L.resolve({ i: id, v: e.v }) : null;
+  box.querySelectorAll("[data-f]").forEach(inp => {
+    const k = inp.dataset.f, val = inp.value.trim();
+    const stdVal = std ? { n: std.name, d: std.desc, f: std.form }[k] : null;
+    if (!val && !base && k === "n") return;          // custom tasks keep a title
+    if (base && (val === stdVal || !val)) delete e[k]; else e[k] = val;
+  });
+  delete S.editing[id]; renderAll();
+}
+$("ntKind").onchange = () => $("ntFormWrap").classList.toggle("hidden", $("ntKind").value !== "form");
+$("ntAdd").onclick = () => {
+  const n = $("ntName").value.trim(); if (!n) { $("ntName").focus(); toast("Give the task a title"); return; }
+  const k = $("ntKind").value, e = { i: "c_" + newToken().slice(0, 5), n, k };
+  const dsc = $("ntDesc").value.trim(); if (dsc) e.d = dsc;
+  if (k === "form" && $("ntForm").value.trim()) e.f = $("ntForm").value.trim();
+  S.sel.push(e); $("ntName").value = $("ntDesc").value = $("ntForm").value = ""; renderAll(); toast("Task added to the end of their list");
+};
+$("resetDefaults").onclick = () => { S.sel = defaultSel(); S.editing = {}; renderAll(); toast("Back to the standard list (not saved yet)"); };
+[["cn","cn"],["cc","cc"],["due","due"]].forEach(([el, k]) => $(el).addEventListener("input", () => { S.meta[k] = $(el).value; renderLink(); }));
+[["ctn","n"],["cte","e"],["ctp","p"]].forEach(([el, k]) => $(el).addEventListener("input", () => { S.meta.ct[k] = $(el).value; renderLink(); }));
+function fillMeta() {
+  $("cn").value = S.meta.cn; $("cc").value = S.meta.cc; $("due").value = S.meta.due;
+  $("ctn").value = S.meta.ct.n; $("cte").value = S.meta.ct.e; $("ctp").value = S.meta.ct.p;
+}
+function emailText() {
+  const due = S.meta.due ? new Date(S.meta.due + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric" }) : "";
+  return `Hi there,
+
+Your secure Payroll Processors onboarding portal is ready. You'll find your list of documents there and can upload each one right on the page:
+
+${portalLink()}
+
+There's no login. Just keep this link handy, because you can come back anytime and pick up where you left off.${due ? ` Please send everything by ${due}.` : ""}
+
+Thank you,
+${S.meta.ct.n || ""}`.trim();
+}
+
+/* ---------- create / save ---------- */
+function createLink() { S.token = newToken(); save(true); }
+async function save(isNew) {
+  const text = payload();
+  if (text.length > MAX_CHARS) { toast("Too long to save"); return; }
+  S.saving = true; renderLink();
+  try {
+    if (COLS_READY && IN_MONDAY && S.itemId) {
+      const vals = { [COLS.token]: S.token, [COLS.docs]: { text } };
+      if (COLS.link) vals[COLS.link] = { url: portalLink(), text: "Client portal" };
+      const q = `mutation ($b: ID!, $i: ID!, $v: JSON!) { change_multiple_column_values(board_id: $b, item_id: $i, column_values: $v) { id } }`;
+      const r = await mondaySdk().api(q, { variables: { b: String(PROJECTS_BOARD_ID), i: String(S.itemId), v: JSON.stringify(vals) } });
+      if (r.errors || r.error_message) throw new Error((r.errors && r.errors[0] && r.errors[0].message) || r.error_message);
+    } else {
+      localStorage.setItem(localKey(), JSON.stringify({ token: S.token, docs: text }));
+    }
+    S.savedText = text; toast(isNew ? "Portal link ready 🎉" : "Saved. The client sees the new list.");
+  } catch (e) {
+    if (isNew) S.token = "";
+    banner(`Couldn't save to monday: ${esc(e.message || e)}. Nothing changed on the project.`, true);
+  }
+  S.saving = false; renderLink();
+}
+const localKey = () => "paypro_portal_access_" + (S.itemId || "demo");
+
+/* ---------- load ---------- */
+function applySaved(token, docsText, receivedText) {
+  const o = L.decode(docsText);
+  S.token = token || "";
+  if (o) {
+    S.sel = o.t.filter(e => L.BY_ID[e.i] || e.n);
+    S.meta.cn = o.cn || S.meta.cn; S.meta.cc = o.cc || S.meta.cc; S.meta.due = o.due || "";
+    if (o.ct) S.meta.ct = { n: o.ct.n || "", e: o.ct.e || "", p: o.ct.p || "" };
+  }
+  S.received = L.parseReceived(receivedText);
+  S.savedText = S.token ? payload() : "";
+}
+function start(itemName, saved, me) {
+  S.itemName = itemName; $("projName").textContent = itemName || "No project";
+  const p = parseName(itemName);
+  S.meta.cn = p.cn; S.meta.cc = p.cc; S.meta.due = plusDays(14);
+  if (me) S.meta.ct = { n: me.name || "", e: me.email || "", p: me.phone || me.mobile_phone || "" };
+  S.sel = defaultSel();
+  if (saved) applySaved(saved.token, saved.docs, saved.received);
+  S.loaded = true; fillMeta(); renderAll();
+}
+
+renderAll();
+if (!IN_MONDAY) {
+  // Opened outside monday: test mode with a sample project, saved in this browser only
+  banner(`<b>Test mode.</b> This page isn't open inside monday, so it uses a sample project and saves in this browser only.`);
+  const saved = JSON.parse(localStorage.getItem(localKey()) || "null");
+  start("260310 - Joe Schmo Construction LLC", saved, { name: "Britta Dallas", email: "", phone: "" });
+} else {
+  const monday = window.mondaySdk();
+  if (!COLS_READY) banner(`<b>Test mode.</b> The Portal Token and Portal Docs columns aren't set up on the Projects board yet, so links you make here are saved in this browser only.`);
+  let started = false;
+  monday.listen("context", async res => {
+    if (started) return; started = true;
+    const ctx = (res && res.data) || {};
+    if (!ctx.itemId) { $("projName").textContent = "Open this from a project's item view"; banner("⚠️ Open Client Portal Access from a project (or one of its tasks) to use it.", true); return; }
+    const ids = [COLS.token, COLS.docs, COLS.received].filter(Boolean).map(c => `"${c}"`).join(",");
+    try {
+      const r = await monday.api(`query { me { name email phone mobile_phone }
+        items(ids: [${Number(ctx.itemId)}]) { id name ${ids ? `column_values(ids: [${ids}]) { id text }` : ""}
+          parent_item { id name ${ids ? `column_values(ids: [${ids}]) { id text }` : ""} } } }`);
+      const it = (((r.data || {}).items) || [])[0];
+      const proj = it ? (it.parent_item || it) : null;
+      if (!proj) throw new Error("Project not found");
+      S.itemId = proj.id;
+      let saved = null;
+      if (COLS_READY) {
+        const cv = {}; (proj.column_values || []).forEach(c => { cv[c.id] = c.text || ""; });
+        saved = { token: cv[COLS.token], docs: cv[COLS.docs], received: COLS.received ? cv[COLS.received] : "" };
+      } else saved = JSON.parse(localStorage.getItem(localKey()) || "null");
+      start(proj.name, saved, (r.data || {}).me);
+    } catch (e) {
+      banner(`Couldn't load this project from monday: ${esc(e.message || e)}`, true);
+    }
+  });
+}
+</script>
+</body>
+</html>
