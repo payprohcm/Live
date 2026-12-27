@@ -531,6 +531,8 @@ table.reltable td.name-td .unlink-btn:hover{color:var(--danger);background:#fde8
 .pop .opt.muted{cursor:default}
 .pop .pp-new{border-top:1px solid var(--line);margin-top:4px;color:var(--primary);font-weight:600}
 
+#taskHeader .hdr-refresh{font-size:14px;font-weight:400;margin-left:4px}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
 </head>
@@ -868,6 +870,13 @@ async function loadProjectItem(){
   $('#loading').classList.add('hidden'); $('#app').classList.remove('hidden');
   renderHeader(); renderView();
 }
+/* ↻ Refresh (subitem header): re-read everything from monday and repaint the current view */
+async function refreshAll(){
+  const b=$('#hdrRefresh'); if(b){ b.disabled=true; b.textContent='Refreshing…'; }
+  try{ const st=$('#saveState'); if(st && /Saving/.test(st.textContent)) await new Promise(r=>setTimeout(r,1200)); // let a pending checklist save land first
+    S.project=null; S.client=null; S.clientLoaded=false; await loadItem(); notice('Refreshed'); }
+  catch(e){ banner('Could not refresh: '+(e.message||e)); const b2=$('#hdrRefresh'); if(b2){ b2.disabled=false; b2.textContent='↻ Refresh'; } }
+}
 const taskKey = () => { const v=(S.subCV[CFG.SUB.taskKey]||{}).text; return v==null?'':String(v).trim(); };
 
 /* ================= HEADER ================= */
@@ -891,6 +900,7 @@ function renderHeader(){
     h('span',null,S.sub.name),
     key!==''?h('span',{class:'keybadge',title:'Task Key'},'Key '+key):null,
     parent?h('span',{class:'muted',style:'font-size:15px;font-weight:400'},'· '+parent.name):null,
+    h('button',{class:'btn small hdr-refresh',id:'hdrRefresh',title:'Reload this task, its checklist and fields from monday',onclick:refreshAll},'↻ Refresh'),
     h('span',{class:'savestate',id:'saveState'}),
     h('span',{id:'hdrBtns',style:'display:flex;gap:6px'})
   ));
