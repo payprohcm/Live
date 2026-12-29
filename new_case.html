@@ -122,7 +122,7 @@ async function init(){
   const c=(await monday.get('context')).data||{}; if(c.theme&&c.theme!=='light') document.body.classList.add('dark');
   monday.listen('context',r=>{ const t=(r.data||{}).theme; document.body.classList.toggle('dark',!!t&&t!=='light'); });
   PC.injectCSS();
-  const [me,us]=await Promise.all([api('query{ me{ id name } }'),api('query{ users(limit:1000,kind:non_guests){ id name enabled } }')]);
+  const [me,us]=await Promise.all([api('query{ me{ id name } }'),api('query{ users(limit:1000,kind:non_guests){ id name } }')]);
   S.me=me.me; S.users=(us.users||[]).filter(u=>u.enabled!==false).sort((a,b)=>a.name.localeCompare(b.name));
   const main=$('#main'); main.innerHTML=''; const rc=recentCard();
   PC.mountNewCase(main,{ api, monday, me:S.me, users:S.users, sideExtra:rc, onCreated:()=>{ setTimeout(()=>loadCases().then(()=>rc._draw()).catch(()=>{}),1500); } });
