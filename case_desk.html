@@ -198,7 +198,7 @@ async function init(){
   S.itemId=c.itemId; S.boardId=c.boardId||(c.boardIds&&c.boardIds[0]);
   const bk=PC.boardById(S.boardId); if(!bk){ $('#loading').textContent='This app runs on the case boards (Service Activity, ACH Reversals, Stop Payment, Expedited, Professional Services).'; return; }
   S.B=bk; PC.injectCSS();
-  const [me,us,bc]=await Promise.all([api('query{ me{ id name } }'),api('query{ users(limit:1000,kind:non_guests){ id name enabled } }'),PC.loadBoardCols(api,[S.boardId])]);
+  const [me,us,bc]=await Promise.all([api('query{ me{ id name } }'),api('query{ users(limit:1000,kind:non_guests){ id name } }'),PC.loadBoardCols(api,[S.boardId])]);
   S.me=me.me; S.isAdmin=!!((c.user||{}).isAdmin)||PC.ADMINS.includes(String(S.me.id));
   S.users=(us.users||[]).filter(u=>u.enabled!==false).sort((a,b)=>a.name.localeCompare(b.name)); S.users.forEach(u=>S.usersById[String(u.id)]=u);
   const b=bc[String(S.boardId)]; S.cols=b.cols; S.groups=b.groups;
