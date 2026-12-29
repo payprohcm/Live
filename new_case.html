@@ -122,11 +122,11 @@ async function init(){
   const c=(await monday.get('context')).data||{}; if(c.theme&&c.theme!=='light') document.body.classList.add('dark');
   monday.listen('context',r=>{ const t=(r.data||{}).theme; document.body.classList.toggle('dark',!!t&&t!=='light'); });
   PC.injectCSS();
-  const [me,us]=await Promise.all([api('query{ me{ id name } }'),api('query{ users(limit:1000,kind:non_guests){ id name } }')]);
+  const [me,us]=await Promise.all([api('query{ me{ id name } }'),api('query{ users(limit:1000,kind:non_guests){ id name } }').catch(e=>{ console.warn('users',e); window._usersErr=e; return {users:[]}; })]);
   S.me=me.me; S.users=(us.users||[]).filter(u=>u.enabled!==false).sort((a,b)=>a.name.localeCompare(b.name));
   const main=$('#main'); main.innerHTML=''; const rc=recentCard();
   PC.mountNewCase(main,{ api, monday, me:S.me, users:S.users, sideExtra:rc, onCreated:()=>{ setTimeout(()=>loadCases().then(()=>rc._draw()).catch(()=>{}),1500); } });
-  loadCases().then(()=>{ rc._draw(); sweep(); }).catch(e=>{ console.warn(e); rc._draw(); });
+  if(window._usersErr) banner('The app is missing the users:read permission, so the Owner list is empty. Add users:read in the Developer Center and reinstall the app.'); loadCases().then(()=>{ rc._draw(); sweep(); }).catch(e=>{ console.warn(e); rc._draw(); });
 }
 init().catch(e=>{ $('#main').innerHTML=''; $('#main').append(h('div',{style:'padding:30px'},'Could not load: '+e.message)); });
 })();
