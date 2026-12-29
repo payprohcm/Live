@@ -490,6 +490,7 @@ table.rel.cases td{border-bottom-color:var(--line2)}
 .lt-set .n{font-weight:600;flex:1;min-width:0}.lt-set .n .d{display:block;font-weight:400;font-size:13.5px}
 .lt-set .cnt{font-size:13.5px;color:var(--muted);white-space:nowrap}
 .lt-set.dis{cursor:default;background:var(--bg);opacity:.8}
+.chip.attn-red{background:#e2445c;color:#fff;font-weight:600}.chip.attn-amber{background:#fdab3d;color:#3b2500;font-weight:600}
 .lt-set .chip{font-size:12px;padding:2px 8px;border-radius:10px;font-weight:600;white-space:nowrap}
 .lt-set .chip.loaded{background:#e5f9ef;color:#037f4c}.lt-set .chip.sug{background:var(--chip);color:var(--primary)}
 .lt-tbl{max-height:560px;overflow:auto}
@@ -730,7 +731,7 @@ function friendlyWriteError(e){
 
 async function writeColumns(boardId,itemId,obj){
   const q=`mutation($b:ID!,$i:ID!,$v:JSON!){ change_multiple_column_values(board_id:$b,item_id:$i,column_values:$v,create_labels_if_missing:false){ id } }`;
-  return api(q,{b:String(boardId),i:String(itemId),v:JSON.stringify(obj)});
+  const r=await api(q,{b:String(boardId),i:String(itemId),v:JSON.stringify(obj)}); attnTouched(boardId,obj); return r;
 }
 
 function parseSettings(col){
@@ -833,7 +834,7 @@ async function loadItem(){
     if(t){ S.checklist = templateToChecklist(t); S.autoLoaded = t.name; if(!S.viewOnly) await saveChecklistNow(); }
   }
   $('#loading').classList.add('hidden'); $('#app').classList.remove('hidden');
-  renderHeader(); renderView();
+  renderHeader(); renderView(); attnOnOpen();
 }
 /* client mode (client_profile.html): the view sits on a Clients item; profile only */
 async function loadClientItem(){
@@ -868,7 +869,7 @@ async function loadProjectItem(){
   const rel=it.column_values&&it.column_values[0]; S.clientId=rel&&rel.linked_item_ids&&rel.linked_item_ids[0]||null;
   if(S.view==='checklist') S.view='project';
   $('#loading').classList.add('hidden'); $('#app').classList.remove('hidden');
-  renderHeader(); renderView();
+  renderHeader(); renderView(); attnOnOpen();
 }
 /* ↻ Refresh (subitem header): re-read everything from monday and repaint the current view */
 async function refreshAll(){
@@ -1399,7 +1400,7 @@ function fieldValue(f){
   const paint=()=>{
     const cv=f.cvMap[f.id]||{}; const text=type==='long_text'?longText(cv):(cv.text||''); box.innerHTML='';
     if(type==='status'){ if(text) box.append(h('div',{class:'status',style:`background:${(col.colors||{})[text]||'#c4c4c4'}`},text)); }
-    else if(type==='dropdown'){ text.split(', ').filter(Boolean).forEach(t=>box.append(h('span',{class:'chip'},t))); }
+    else if(type==='dropdown'){ text.split(', ').filter(Boolean).forEach(t=>box.append(h('span',{class:'chip'+(f.id===ATTN.FLAG?(t==='Overdue'?' attn-red':' attn-amber'):'')},t))); }
     else if(type==='checkbox'){ const v=cvParse(cv); if(v&&(v.checked===true||v.checked==='true')) box.append(h('span',{class:'check'},'✓')); }
     else if(type==='people'){ const ids=personIds(cv); if(ids.length) ids.forEach(id=>box.append(personChip(id))); else if(text) box.append(text); }
     else if(type==='date'){ const v=cvParse(cv); box.append(fmtDate(v&&v.date||text)); }
@@ -2028,7 +2029,7 @@ async function renderCases(v){
 const PROJECT_BOARD = 18427798550;
 const PROJ = {
   info:[['name','Name'],['project_owner','Owner'],['color_mm6gkz5v','Project Type'],['project_status','Status'],['date_mm6g9yy6','Start Date'],['date_mm6gsh4v','End Date'],
-        ['formula_mm6gsbt4','Days Open'],['date_mm6gx3gn','Go Live'],['date_mm6ggk1s','Next Payroll Date'],['date_mm6gyj0','Last Activity: Rep'],['date_mm6gqd3y','Last Activity: Client'],['formula_mm6hf6yg','Needs Attention']],
+        ['formula_mm6gsbt4','Days Open'],['date_mm6gx3gn','Go Live'],['date_mm6ggk1s','Next Payroll Date'],['date_mmaf4mya','Next Task Due',{attn:true}],['dropdown_mmafs2sw','Needs Attention',{attn:true}]],
   timing:[['lookup_mma3axp5','Pay Frequency'],['date_mm6ggk1s','Next Payroll Date'],['date_mm7emm1z','Period Begin Date'],['date_mm7ejavs','Period End Date']],
   links:[['board_relation_mm6g1zp5','Client',{link:{board:18424452825,sub:'text_mm6eqhny',ph:'Search clients by code or legal name…'}}],['board_relation_mm6t9xtk','Link to Opportunity',{link:{board:18424452838,ph:'Search opportunities by name…'}}]],
   revenue:[['lookup_mm7fwpbh','New Annual Revenue',{thru:{rel:'board_relation_mm6g1zp5',board:18424452825,col:'numeric_mm6dwe7n',type:'numbers'}}],['numeric_mm7fg2ss','Implementation Fee'],['long_text_mm7fgtpf','Implementation Fee Notes',{left:true}]],
@@ -2039,7 +2040,7 @@ const PROJ = {
 };
 async function loadProject(){
   const pid=S.sub.parent_item&&S.sub.parent_item.id; if(!pid) throw new Error('This subitem has no parent project.');
-  const ids=[...new Set(['info','timing','links','revenue','notes','sales','progress'].flatMap(k=>PROJ[k].map(x=>x[0])).concat(['color_mm6gkz5v','project_owner']).filter(x=>x!=='name'))];
+  const ids=[...new Set(['info','timing','links','revenue','notes','sales','progress'].flatMap(k=>PROJ[k].map(x=>x[0])).concat(['color_mm6gkz5v','project_owner','long_text_mma8x8fb','long_text_mma8fcy0']).filter(x=>x!=='name'))];
   const subIds=[...new Set(PROJ.taskCols.map(x=>x[0]).concat([CFG.SUB.taskKey,CFG.SUB.status,'color_mm98dw24']))];
   const frag=`id type text value ... on MirrorValue { display_value } ... on FormulaValue { display_value } ... on BoardRelationValue { linked_items { id name } }`;
   const [cols,d]=await Promise.all([
@@ -2058,6 +2059,13 @@ async function loadProject(){
       S.project.thru[mid]={boardId:t.board,itemId:src.id,col:{id:t.col,type:t.type},cvMap:m,id:t.col,name:li[0].name,multi:li.length>1};
     }catch(e){ console.warn('thru',mid,e); } }));
 }
+/* the portal's task library (same folder on Live), loaded once so Portal Progress can show its task count */
+let portalLibLoading=false;
+function loadPortalLib(){ if(window.PORTAL_LIBRARY||portalLibLoading) return; portalLibLoading=true;
+  const sc=document.createElement('script'); sc.src='portal_tasks.js';
+  sc.onload=()=>{ if(S.view==='project' && S.project && !S.projSub) renderProject(); };
+  sc.onerror=()=>console.warn('portal_tasks.js not found next to this page; Portal Progress shows % only');
+  document.head.appendChild(sc); }
 async function renderProject(){
   const v=$('#projectView'); v.innerHTML='';
   if(!S.project || S.project._for!==S.itemId){ v.append(h('div',{class:'muted',style:'padding:20px'},'Loading project…'));
@@ -2068,7 +2076,7 @@ async function renderProject(){
   const colDef=id=> id==='name'?{id:'name',type:'name'}:(S.projCols[id]||{id,type:(P.cvMap[id]||{}).type});
   const panel=(title,list,cls,extra)=>{ const fl=h('div',{class:'fields'+(cls?' '+cls:'')});
     for(const [id,label,o] of list){ const opts=o||{}; const T=opts.thru&&P.thru&&P.thru[id];
-      const fv=opts.link?linkField(PROJECT_BOARD,P.id,id,P.cvMap,opts.link,()=>setTimeout(()=>{ if(S.view==='project'){ S.project=null; S.clientLoaded=false; renderProject(); } },1500)):T?fieldValue({boardId:T.boardId,itemId:T.itemId,col:T.col,cvMap:T.cvMap,id:T.id,opts}):fieldValue({boardId:PROJECT_BOARD,itemId:P.id,col:colDef(id),cvMap:P.cvMap,id,opts});
+      const fv=opts.attn?attnField(P,id):opts.link?linkField(PROJECT_BOARD,P.id,id,P.cvMap,opts.link,()=>setTimeout(()=>{ if(S.view==='project'){ S.project=null; S.clientLoaded=false; renderProject(); } },1500)):T?fieldValue({boardId:T.boardId,itemId:T.itemId,col:T.col,cvMap:T.cvMap,id:T.id,opts}):fieldValue({boardId:PROJECT_BOARD,itemId:P.id,col:colDef(id),cvMap:P.cvMap,id,opts});
       if(T) fv.title=`Saves to ${T.name}${T.multi?' (first linked item)':''}`;
       fl.append(h('div',{class:'f'},opts.nolabel?null:h('label',null,label),fv)); }
     return h('div',{class:'card'},h('h3',null,title),fl,extra||null); };
@@ -2106,6 +2114,12 @@ async function renderProject(){
     const pct=total?Math.round(done/total*100):0;
     const projBat=h('div',{class:'battery',title:total?order.map(l=>`${l}: ${counts[l]}`).join('\n'):'No tasks yet'},
       total?order.map(l=>h('span',{style:`width:${counts[l]/total*100}%;background:${stCol[l]||(l.toLowerCase()==='done'?'#00c875':'#c4c4c4')}`})):null);
+    // "X of Y tasks done", counted the way the client portal counts: upload tasks with a file in Portal Received (info tasks don't count)
+    const portalCount=()=>{ const L=window.PORTAL_LIBRARY; if(!L){ loadPortalLib(); return null; }
+      const docs=L.decode(String((P.cvMap['long_text_mma8x8fb']||{}).text||'')); if(!docs) return null;
+      const got=new Set(L.parseReceived((P.cvMap['long_text_mma8fcy0']||{}).text||''));
+      const up=docs.t.map(L.resolve).filter(t=>t.name && t.kind!=='info'); if(!up.length) return null;
+      return `${up.filter(t=>got.has(L.folderName(t.name))).length} of ${up.length} tasks done`; };
     const portalRaw=String((P.cvMap['numeric_mma8s7er']||{}).text||'').replace('%','').trim();
     const portal=portalRaw===''?null:Math.max(0,Math.min(100,Math.round(parseFloat(portalRaw)||0)));
     const portalBat=h('div',{class:'battery',title:portal===null?'No portal activity yet':`${portal}% of portal tasks received`},
@@ -2114,7 +2128,7 @@ async function renderProject(){
       h('div',{class:'prog-line'},bat,h('span',{class:'prog-pct'},txt)),sub?h('div',{class:'prog-sub muted'},sub):null);
     return h('div',{class:'card'},h('h3',null,'📈 Progress'),h('div',{class:'fields'},
       row('Project Progress',projBat,total?pct+'%':'–',total?`${done} of ${total} tasks done`:'No tasks yet'),
-      row('Portal Progress',portalBat,portal===null?'–':portal+'%',portal===null?'Not started':null)));
+      row('Portal Progress',portalBat,portal===null?'–':portal+'%',portalCount()||(portal===null?'Not started':null))));
   };
   v.append(h('div',{class:'pgrid'},
     h('div',{class:'pcol proj-left'}, panel('📌 Project Information',PROJ.info,'three'), h('div',{class:'card',id:'projUpdCard'})),
@@ -2125,6 +2139,89 @@ async function renderProject(){
   renderUpdates('projUpdCard',P.id);
   renderAddlTasks(P.id);
 }
+
+/* ================= NEEDS ATTENTION (Projects: Needs Attention + Next Task Due) =================
+   Runs in the background when a project or task is opened (all open projects, at most every 30 min),
+   and for one project shortly after something on it changes. Writes only when a value is different.
+   Overdue      = an open task is past its End Date
+   Stalled      = a started task with no edits or updates in 3+ business days
+   No next step = the project isn't done but no open task has a date
+   On Hold tasks are skipped; Done, On Hold and closed-group projects are cleared. */
+const ATTN = { FLAG:'dropdown_mmafs2sw', DUE:'date_mmaf4mya', STATUS:'project_status', CLOSED_GROUPS:['group_mm6g7w8s','group_mma37b5a'],
+  STALL_DAYS:3, EVERY_MIN:30, KEY:'taskdash_attn_sweep' };
+const localDay=iso=>iso?ymd(new Date(iso)):'';
+function bizDaysSince(day,today){ // weekdays after `day`, up to and including today
+  const d=new Date(day+'T12:00:00'), t=new Date(today+'T12:00:00'); let n=0;
+  while(d<t){ d.setDate(d.getDate()+1); const w=d.getDay(); if(w!==0&&w!==6) n++; } return n; }
+function attnFor(p,today){
+  const low=s=>String(s||'').trim().toLowerCase();
+  const none={flag:'',due:''};
+  if(['done','on hold'].includes(low(p.status))||ATTN.CLOSED_GROUPS.includes(p.group)) return none;
+  const open=p.subs.filter(t=>!['done','on hold'].includes(low(t.status)));
+  const due=open.map(t=>t.end).filter(Boolean).sort()[0]||'';
+  if(due&&due<today) return {flag:'Overdue',due};
+  const stalled=open.some(t=>{ if(!t.start||t.start>today) return false;
+    const last=[t.start,t.touched,p.noted].filter(Boolean).sort().pop(); return bizDaysSince(last,today)>=ATTN.STALL_DAYS; });
+  if(stalled) return {flag:'Stalled',due};
+  if(!open.some(t=>t.start||t.end)) return {flag:'No next step',due};
+  return {flag:'',due};
+}
+const ATTN_FIELDS=()=>`id group{ id } updates(limit:1){ created_at } column_values(ids:["${ATTN.STATUS}","${ATTN.FLAG}","${ATTN.DUE}"]){ id text }
+  subitems{ id updated_at updates(limit:1){ created_at } column_values(ids:["${CFG.SUB.status}","${CFG.SUB.start}","${CFG.SUB.end}"]){ id text } }`;
+async function attnApply(items){
+  const today=ymd(new Date()); let failed=0;
+  const vals=x=>{ const m={}; for(const cv of x.column_values||[]) m[cv.id]=cv.text||''; return m; };
+  const noted=x=>localDay(((x.updates||[])[0]||{}).created_at);
+  for(const it of items){
+    const v=vals(it);
+    const want=attnFor({status:v[ATTN.STATUS],group:(it.group||{}).id,noted:noted(it),
+      subs:(it.subitems||[]).map(s=>{ const c=vals(s); return {status:c[CFG.SUB.status],start:c[CFG.SUB.start].slice(0,10),end:c[CFG.SUB.end].slice(0,10),
+        touched:[localDay(s.updated_at),noted(s)].sort().pop()}; })},today);
+    const out={};
+    if(want.flag!==v[ATTN.FLAG]) out[ATTN.FLAG]=want.flag?{labels:[want.flag]}:null;
+    if(want.due!==v[ATTN.DUE].slice(0,10)) out[ATTN.DUE]=want.due?{date:want.due}:null;
+    if(Object.keys(out).length){ try{ await writeColumns(CFG.PROJECTS_BOARD,it.id,out); }catch(e){ failed++; console.warn('attention write',it.id,e); continue; } }
+    attnPaint(it.id,want);
+  }
+  return failed;
+}
+/* keep the Project Info fields in step without reloading the page */
+function attnPaint(pid,want){
+  const P=S.project; if(!P||String(P.id)!==String(pid)) return;
+  P.cvMap[ATTN.FLAG]={id:ATTN.FLAG,type:'dropdown',text:want.flag,value:null};
+  P.cvMap[ATTN.DUE]={id:ATTN.DUE,type:'date',text:want.due,value:want.due?JSON.stringify({date:want.due}):null};
+  for(const id of [ATTN.FLAG,ATTN.DUE]){ const el=document.getElementById('attn_'+id); if(el) el.replaceWith(attnField(P,id)); }
+}
+function attnField(P,id){
+  const el=fieldValue({boardId:CFG.PROJECTS_BOARD,itemId:P.id,col:(S.projCols||{})[id]||{id,type:id===ATTN.DUE?'date':'dropdown'},cvMap:P.cvMap,id,opts:{ro:true}});
+  el.id='attn_'+id; el.title='Updated automatically by Project Desk'; return el;
+}
+async function attnOne(pid){
+  if(S.viewOnly||!pid) return;
+  try{ const d=await api(`query($i:[ID!]){ items(ids:$i){ ${ATTN_FIELDS()} } }`,{i:[String(pid)]}); await attnApply(d.items||[]); }
+  catch(e){ console.warn('attention',e); }
+}
+/* after a change: check once quickly, then again once the board workflows have dated the next task */
+const attnTimers={};
+function attnSoon(pid){ if(!pid||S.viewOnly) return; pid=String(pid); (attnTimers[pid]||[]).forEach(clearTimeout);
+  attnTimers[pid]=[5000,20000].map(ms=>setTimeout(()=>attnOne(pid),ms)); }
+function attnTouched(boardId,obj){
+  const b=String(boardId), parent=S.sub&&S.sub.parent_item&&S.sub.parent_item.id;
+  if(b===String(CFG.SUB_BOARD)||(b===String(CFG.PROJECTS_BOARD)&&ATTN.STATUS in obj)) attnSoon(parent);
+}
+async function attnSweep(){
+  if(S.viewOnly||CFG.MODE==='client') return;
+  try{
+    const r=await monday.storage.getItem(ATTN.KEY); const last=Number(r&&r.data&&r.data.value)||0;
+    if(Date.now()-last<ATTN.EVERY_MIN*60000) return;
+    await monday.storage.setItem(ATTN.KEY,String(Date.now()));
+    const d=await api(`query($b:[ID!]){ boards(ids:$b){ items_page(limit:200,query_params:{operator:or,rules:[
+      {column_id:"${ATTN.STATUS}",compare_value:[1],operator:not_any_of},{column_id:"${ATTN.FLAG}",compare_value:[],operator:is_not_empty},{column_id:"${ATTN.DUE}",compare_value:[],operator:is_not_empty}]}){ items{ ${ATTN_FIELDS()} } } } }`,{b:[String(CFG.PROJECTS_BOARD)]});
+    await attnApply(((d.boards||[])[0]||{items_page:{items:[]}}).items_page.items);
+  }catch(e){ console.warn('attention sweep',e); }
+}
+/* on open: this project now, then every open project if it's been a while */
+async function attnOnOpen(){ if(CFG.MODE==='client') return; await attnOne(S.sub&&S.sub.parent_item&&S.sub.parent_item.id); await attnSweep(); }
 
 /* ================= TASK SETS (load subitem lists onto a project; replaces the Task List To Load workflow) ================= */
 const TS = { PRIORS:'boolean_mma5v0mt', KEY:'taskdash_tasksets_v1', CAT:'color_mm98dw24', LOADED:'dropdown_mm7jphzk', TYPE:'color_mm6gkz5v', OWNER:'project_owner' };
@@ -2243,7 +2340,7 @@ async function resetTaskSet(set){
       if(del.checked) for(const t of subs){ try{ await api(`mutation($i:ID!){ delete_item(item_id:$i){ id } }`,{i:String(t.id)}); n++; }catch(e){ fails.push(t.name+': '+friendlyWriteError(e)); } }
       if(del.checked&&n&&set.tasks.some(x=>x.flag==='priors')&&subs.some(t=>set.tasks.some(x=>x.flag==='priors'&&keyEq((t.cv[CFG.SUB.taskKey]||{}).text,x.taskKey)))){ try{ await writeColumns(PROJECT_BOARD,P.id,{[TS.PRIORS]:null}); }catch(e){ fails.push('Has Prior Wages: '+friendlyWriteError(e)); } }
       if(fails.length) banner(`Reset had ${fails.length} problem${fails.length>1?'s':''}: ${fails[0]}`); else notice(`“${set.name}” reset`+(n?` · ${n} subitem${n>1?'s':''} deleted`:''));
-      S.tsPick=null; S.project=null; renderProject(); }},'Delete & reset'))]);
+      attnSoon(P.id); S.tsPick=null; S.project=null; renderProject(); }},'Delete & reset'))]);
 }
 function tsOnLoadText(t){ const parts=[]; if(t.startOnLoad) parts.push((t.afterKey?`If task ${t.afterKey} is Done: start today`:'Start today')+` · due +${Number(t.dueDays)||0} bd`); const ow=tsOwnerName(t.owner); if(ow) parts.push('Owner: '+ow+(t.afterKey&&t.startOnLoad?' (when it starts)':'')); return parts.join(' · ')||'—'; }
 function tsOwnerName(o){ if(!o) return ''; if(o==='project') return 'Project owner'; const u=S.usersById&&S.usersById[String(o)]; return u?u.name:'user '+o; }
@@ -2268,6 +2365,7 @@ async function doLoadTasks(rows,chosen){
   // prior wage tasks loaded -> tick Has Prior Wages (Task Done workflow uses it for the 7 -> 12 hand-off)
   if(ok&&rows.some(r=>r.t.flag==='priors')){ try{ await writeColumns(PROJECT_BOARD,P.id,{[TS.PRIORS]:{checked:'true'}}); }catch(e){ fails.push('Has Prior Wages: '+friendlyWriteError(e)); } }
   if(ok) notice(`${ok} task${ok>1?'s':''} loaded`);
+  attnSoon(P.id);
   if(fails.length) banner(`${fails.length} problem${fails.length>1?'s':''} while loading: ${fails[0]}`);
   S.tsPick=null; S.projSub=null; S.project=null; renderProject();
 }
@@ -2501,6 +2599,7 @@ async function renderUpdates(cardId,itemId){
 function bodyHtml(t){ return esc(t).replace(/\n/g,'<br>'); }
 async function postUpdate(text,parentId,itemId){
   itemId=itemId||S.itemId;
+  if(CFG.MODE!=='client') attnSoon(S.sub&&S.sub.parent_item&&S.sub.parent_item.id);
   if(parentId) return api(`mutation($i:ID!,$b:String!,$p:ID!){ create_update(item_id:$i, body:$b, parent_id:$p){ id } }`,{i:String(itemId),b:bodyHtml(text),p:String(parentId)});
   return api(`mutation($i:ID!,$b:String!){ create_update(item_id:$i, body:$b){ id } }`,{i:String(itemId),b:bodyHtml(text)});
 }
