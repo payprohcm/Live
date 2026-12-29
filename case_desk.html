@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Case Desk</title>
+<style>
+:root{
+  --bg:#f6f7fb; --card:#fff; --text:#323338; --muted:#676879; --line:#e6e9ef; --line2:#d0d4e4;
+  --primary:#0073ea; --primary-h:#0060b9; --ok:#00c875; --na:#9699a6; --danger:#e2445c; --warn:#fdab3d;
+  --chip:#e5f4ff; --hover:#f0f3ff; --shadow:0 1px 3px rgba(0,0,0,.08);
+}
+body.dark{
+  --bg:#181b34; --card:#30324e; --text:#d5d8df; --muted:#9699a6; --line:#4b4e69; --line2:#5c5f7a;
+  --chip:#1f3d5c; --hover:#3a3d5a; --shadow:0 1px 3px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Figtree,Roboto,"Segoe UI",Arial,sans-serif;font-size:16px;color:var(--text);background:var(--bg)}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line2);border-radius:4px;padding:5px 8px;width:100%}
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+.link{color:var(--primary);cursor:pointer;text-decoration:none}
+.btn{border:1px solid var(--line2);background:var(--card);border-radius:4px;padding:5px 12px;white-space:nowrap}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.primary:hover{background:var(--primary-h)}
+.btn.small{padding:2px 9px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:default}
+.iconbtn{border:none;background:none;padding:2px 6px;border-radius:4px;color:var(--muted)}
+.iconbtn:hover{background:var(--hover);color:var(--text)}
+#banner{padding:8px 14px;background:#ffe5e9;color:#a3001b;border-bottom:1px solid #f5b5c0;font-size:15px}
+#banner.info{background:#e5f4ff;color:#00468c;border-color:#b6dcff}
+#loading{padding:40px;text-align:center;color:var(--muted)}
+
+/* header */
+#hdr{background:var(--card);border-bottom:1px solid var(--line);padding:12px 16px 0}
+.h-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.h-title{font-size:20px;font-weight:600;margin:0;flex:1 1 260px;min-width:0}
+.badge{font-size:13px;padding:2px 9px;border-radius:10px;background:var(--chip);color:var(--primary);font-weight:500;white-space:nowrap}
+.h-strip{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;margin-top:10px}
+.h-f{display:flex;flex-direction:column;gap:3px;min-width:120px}
+.h-f>label{font-size:12.5px;color:var(--muted)}
+.h-f .pc-in{min-height:32px;padding:4px 8px}
+.h-f.prog{min-width:150px}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px}
+.bar>i{display:block;height:100%;background:var(--ok)}
+.tpill{display:flex;align-items:center;gap:8px;border:1px solid var(--line2);border-radius:18px;padding:3px 4px 3px 12px;min-height:32px}
+.tpill .t{font-variant-numeric:tabular-nums;font-weight:600}
+.tpill.run{border-color:var(--ok);background:#e6f7ef}
+body.dark .tpill.run{background:#1e4d3a}
+.tpill button{border:0;border-radius:14px;padding:3px 11px;font-size:13.5px;background:var(--primary);color:#fff}
+.tpill.run button{background:var(--danger)}
+.flag{display:inline-block;font-size:13.5px;padding:3px 10px;border-radius:4px;background:#e6f7ef;color:#00854d;font-weight:500}
+.flag.warn{background:#fff0d9;color:#8a5300}.flag.bad{background:#ffe5e9;color:#a3001b}
+.tabs{display:flex;gap:4px;margin-top:10px}
+.tabs button{border:0;background:none;padding:9px 14px;border-bottom:3px solid transparent;font-weight:500;color:var(--muted)}
+.tabs button.on{color:var(--primary);border-color:var(--primary)}
+main{padding:14px 16px 40px}
+
+/* cards & grid */
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);margin-bottom:14px;min-width:0}
+.card-h{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);font-weight:600;font-size:15.5px}
+.card-h .r{margin-left:auto;font-weight:400}
+.pad{padding:12px 14px}
+.ov{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);align-items:start}
+@media(max-width:1279px){.ov{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ov .col3{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:14px}.ov .col3>.card{margin-bottom:0}}
+@media(max-width:760px){.ov{grid-template-columns:1fr}.ov .col3{display:block}.ov .col3>.card{margin-bottom:14px}}
+.kv{display:grid;grid-template-columns:minmax(110px,40%) 1fr;gap:8px 12px;align-items:center;font-size:15px}
+.kv>.k{color:var(--muted);font-size:14px}
+.kv .pc-in{min-height:32px;padding:4px 8px}
+.ro{min-height:20px;word-break:break-word}
+.contact{padding:7px 0;border-bottom:1px dashed var(--line);font-size:14.5px}.contact:last-child{border:0}
+.contact b{font-weight:600}
+textarea.notes{min-height:170px;resize:vertical;line-height:1.5;width:100%}
+.next{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--chip);border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:15px}
+.next .go{margin-left:auto}
+.next.done{background:#e6f7ef;color:#00854d}
+body.dark .next.done{background:#1e4d3a;color:#b7f0d4}
+.file{display:flex;gap:8px;align-items:center;padding:5px 0;font-size:14.5px}
+.droparea{margin:0 14px 12px;border:1.5px dashed var(--line2);border-radius:6px;padding:12px;text-align:center;color:var(--muted);font-size:14px;cursor:pointer}
+.droparea:hover,.dragover .droparea{border-color:var(--primary);color:var(--primary);background:var(--hover)}
+.dt-touch{display:none}@media(hover:none){.dt-desk{display:none}.dt-touch{display:inline}}
+
+/* workflow */
+.wf{max-width:1100px}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);margin-bottom:12px;border-left:5px solid var(--line2)}
+.sec.active{border-left-color:var(--primary)}
+.sec.done{border-left-color:var(--ok)}
+.sec.skip{opacity:.55}
+.sec-h{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.sec-h .n{font-weight:600;font-size:16px}
+.role{font-size:12.5px;padding:2px 9px;border-radius:10px;color:#fff;white-space:nowrap}
+.who{font-size:14px;color:var(--muted)}
+.sstate{margin-left:auto;font-size:13.5px;font-weight:500}
+.cond{font-size:12.5px;background:#fff0d9;color:#8a5300;border-radius:8px;padding:1px 8px}
+.step{display:flex;gap:12px;padding:10px 14px;border-bottom:1px dashed var(--line)}
+.step:last-child{border-bottom:0}
+.step.skip{opacity:.45}
+.step.skip .sn{text-decoration:line-through}
+.cb{width:22px;height:22px;flex:none;border:2px solid var(--line2);border-radius:5px;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:14px;margin-top:1px;padding:0}
+.cb.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.cb.na{background:var(--na);border-color:var(--na);color:#fff;font-size:10px}
+.cb:disabled{cursor:not-allowed;opacity:.6}
+.sbody{flex:1;min-width:0}
+.sn{font-weight:500}
+.sdet{font-size:14px;color:var(--muted);margin-top:2px;white-space:pre-line}
+.smeta{font-size:13px;color:var(--muted);margin-top:4px}
+.smeta .ovr{color:#8a5300}
+.sfields{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px 12px;margin-top:8px}
+.sfields label{display:block;font-size:13px;color:var(--muted);margin-bottom:3px}
+.sfields .pc-in{min-height:32px;padding:4px 8px}
+.req{color:var(--danger)}
+.ask{margin-top:8px}.ask .t{font-size:14px;margin-bottom:4px}
+.qb{display:flex;gap:6px;flex-wrap:wrap}.qb button{font-size:14px;border:1px solid var(--line2);background:var(--card);border-radius:16px;padding:4px 12px}
+.qb button.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.qb button:disabled{opacity:.6;cursor:default}
+.sact{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
+.miss{font-size:13.5px;color:var(--danger)}
+.chg{font-size:13px;background:#fff0d9;color:#8a5300;border-radius:4px;padding:1px 7px;margin-left:6px}
+.sop{font-size:13.5px;margin-left:8px}
+
+/* modal */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:90;padding:16px}
+.modal{background:var(--card);border-radius:8px;max-width:460px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.modal h3{margin:0;padding:14px 16px;border-bottom:1px solid var(--line);font-size:17px}
+.modal .mb{padding:14px 16px;white-space:pre-line;font-size:15px}
+.modal .mf{padding:10px 16px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.chk{display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:14.5px}.chk input{width:auto;margin-top:3px}
+</style>
+</head>
+<body>
+<div id="banner" class="hidden"></div>
+<div id="loading">Loading case…</div>
+<div id="app" class="hidden">
+  <div id="hdr"></div>
+  <main id="main"></main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
+<script src="case_workflows.js"></script>
+<script>
+(function(){
+'use strict';
+const PC=window.PAYPRO_CASES; const h=PC.h; const $=s=>document.querySelector(s);
+const monday = window.mondaySdk ? window.mondaySdk() : null;
+const S={ tab:'ov', me:null, isAdmin:false, users:[], usersById:{}, itemId:null, boardId:null, B:null, cols:{}, groups:[], item:null, cv:{},
+  type:null, st:null, contacts:[], timer:{run:false,start:0,total:0} };
+const STORE=id=>'case_ck_'+id;
+
+/* ---------- api ---------- */
+async function api(query, variables){
+  if(!monday) throw new Error('monday SDK not loaded');
+  let res; try{ res=await monday.api(query,{variables}); }catch(e){ throw new Error(apiErr(e)); }
+  if(res&&res.errors&&res.errors.length) throw new Error(apiErr(res));
+  if(res&&res.error_message) throw new Error(res.error_message);
+  return res.data; }
+function apiErr(e){ if(!e) return 'Unknown error'; if(e.errors) return e.errors.map(x=>x.message).join('; '); if(e.data&&e.data.errors) return e.data.errors.map(x=>x.message).join('; '); return e.error_message||e.message||String(e); }
+function banner(msg,info){ const b=$('#banner'); if(!msg){ b.classList.add('hidden'); return; } b.className=info?'info':''; b.textContent=msg; if(info) setTimeout(()=>b.classList.add('hidden'),4000); }
+function notice(msg,type){ try{ monday&&monday.execute('notice',{message:msg,type:type||'success',timeout:3000}); }catch(e){} }
+function friendly(e){ const m=e.message||String(e); return /permission|not allowed|unauthori|forbidden|403/i.test(m)?"You don't have permission to edit this on monday. Ask Britta to check your board access.":m; }
+async function writeCols(vals){ return api(`mutation($b:ID!,$i:ID!,$v:JSON!){ change_multiple_column_values(board_id:$b,item_id:$i,column_values:$v,create_labels_if_missing:false){ id } }`,{b:String(S.boardId),i:String(S.itemId),v:JSON.stringify(vals)}); }
+const storage={ get:async k=>{ try{ const r=await monday.storage.getItem(k); return r&&r.data&&r.data.value!=null?r.data.value:null; }catch(e){ return null; } },
+  set:async(k,v)=>{ try{ await monday.storage.setItem(k,v); }catch(e){ console.warn('storage',e); } } };
+function modal(title, body, buttons){ const bg=h('div',{class:'modal-bg'}); const close=()=>bg.remove();
+  const m=h('div',{class:'modal'},h('h3',null,title),h('div',{class:'mb'},body),h('div',{class:'mf'},buttons.map(b=>h('button',{class:'btn'+(b.primary?' primary':''),onclick:async()=>{ if(b.onclick&&await b.onclick()===false) return; close(); }},b.l))));
+  bg.append(m); bg.addEventListener('mousedown',e=>{ if(e.target===bg) close(); }); document.body.append(bg); return {close,el:m}; }
+const uname=id=>(S.usersById[String(id)]||{}).name||('User '+id);
+const openItem=id=>{ try{ monday.execute('openItemCard',{itemId:Number(id),kind:'columns'}); }catch(e){} };
+
+/* ---------- load ---------- */
+const ITEM_Q=`query($i:[ID!]){ items(ids:$i){ id name created_at creator_id group{ id title } column_values{ id type text value
+  ... on BoardRelationValue{ linked_item_ids } ... on MirrorValue{ display_value } ... on FormulaValue{ display_value } ... on TimeTrackingValue{ duration running started_at } } } }`;
+async function readItem(){ const d=await api(ITEM_Q,{i:[String(S.itemId)]}); const it=(d.items||[])[0]; if(!it) throw new Error('Item not found'); S.item=it; S.cv={}; it.column_values.forEach(c=>S.cv[c.id]=c); return it; }
+function txt(id){ const c=S.cv[id]; if(!c) return ''; return c.display_value!=null&&c.display_value!==''?c.display_value:(c.text||''); }
+function raw(id){ const c=S.cv[id]; if(!c||!c.value) return null; try{ return JSON.parse(c.value); }catch(e){ return null; } }
+function colVal(id){ const col=S.cols[id]; if(!col) return ''; const t=col.type;
+  if(t==='date'){ const r=raw(id); return r&&r.date?r.date:''; }
+  if(t==='numbers'){ const c=S.cv[id]; return c&&c.text!=null?c.text:''; }
+  if(t==='people'){ const r=raw(id); const p=(r&&r.personsAndTeams||[]).filter(x=>x.kind==='person'); return p.length?String(p[0].id):''; }
+  if(t==='long_text'){ const r=raw(id); return r&&r.text!=null?r.text:txt(id); }
+  return txt(id); }
+const K=k=>PC.colId(S.B,k);
+function vals(){ const v={}; Object.keys(S.B.fields).forEach(k=>v[k]=colVal(S.B.fields[k])); ['desc','res','due','priority','status'].forEach(k=>v[k]=colVal(S.B.cols[k])); return v; }
+function createdISO(){ return S.item&&S.item.created_at?PC.ymd(new Date(S.item.created_at)):PC.today(); }
+function ctx(){ const v=vals(); return { v, a:(S.st&&S.st.a)||{}, bd: S.B.key==='ach'&&v.check?PC.bizDaysPast(v.check,createdISO()):null }; }
+function ownerIds(){ const r=raw(S.B.cols.owner); return (r&&r.personsAndTeams||[]).map(p=>String(p.id)); }
+function clientId(){ const c=S.cv[S.B.cols.client]; return c&&c.linked_item_ids&&c.linked_item_ids[0]?String(c.linked_item_ids[0]):null; }
+let clientCache=null;
+async function client(){ const id=clientId(); if(!id) return null; if(clientCache&&clientCache.id===id) return clientCache; clientCache=await PC.loadClient(api,id); return clientCache; }
+async function roleCtx(){ const c=await client().catch(()=>null); return { amIds:c?c.amIds:[], ownerIds:ownerIds(), creatorId:S.item.creator_id, answers:S.st.a }; }
+
+async function init(){
+  if(!monday){ $('#loading').textContent='Open this inside monday.'; return; }
+  const ctxR=await monday.get('context'); const c=ctxR.data||{};
+  if(c.theme&&c.theme!=='light') document.body.classList.add('dark');
+  monday.listen('context',r=>{ const t=(r.data||{}).theme; document.body.classList.toggle('dark',!!t&&t!=='light'); });
+  S.itemId=c.itemId; S.boardId=c.boardId||(c.boardIds&&c.boardIds[0]);
+  const bk=PC.boardById(S.boardId); if(!bk){ $('#loading').textContent='This app runs on the case boards (Service Activity, ACH Reversals, Stop Payment, Expedited, Professional Services).'; return; }
+  S.B=bk; PC.injectCSS();
+  const [me,us,bc]=await Promise.all([api('query{ me{ id name is_admin } }'),api('query{ users(limit:1000,kind:non_guests){ id name enabled } }'),PC.loadBoardCols(api,[S.boardId])]);
+  S.me=me.me; S.isAdmin=!!S.me.is_admin||PC.ADMINS.includes(String(S.me.id));
+  S.users=(us.users||[]).filter(u=>u.enabled!==false).sort((a,b)=>a.name.localeCompare(b.name)); S.users.forEach(u=>S.usersById[String(u.id)]=u);
+  const b=bc[String(S.boardId)]; S.cols=b.cols; S.groups=b.groups;
+  await readItem(); await loadState();
+  $('#loading').classList.add('hidden'); $('#app').classList.remove('hidden');
+  syncTimerFromCV(); render();
+  PC.loadContacts(api,(S.cv[S.B.cols.contacts]||{}).linked_item_ids||[]).then(x=>{ S.contacts=x; if(S.tab==='ov') render(); }).catch(()=>{});
+  setInterval(tick,1000);
+  window.addEventListener('focus',()=>refresh(true));
+}
+/* the type of this case + its checklist (restore from backup if the column was wiped; first open of a "+ New item" case loads it) */
+async function loadState(){
+  const ctLabel=S.B.cols.caseType?txt(S.B.cols.caseType):null;
+  S.type=PC.typeForItem(S.B.key,ctLabel);
+  let st=PC.parseState(colVal(S.B.cols.checklist));
+  if(!st){ const bak=PC.parseState(await storage.get(STORE(S.itemId))); if(bak){ st=bak; S.restored=true; } }
+  if(st && S.type && st.t!==S.type.id){ S.typeMismatch=st.t; }
+  if(!st && S.type){ st=PC.newState(S.type.id); S.st=st; await firstOpen(); return; }
+  S.st=st;
+  if(S.restored && S.type){ try{ await saveState({}); banner('The Checklist column was empty, so the workflow was restored from the app backup.',true); }catch(e){} }
+  if(S.type) await autoCheckAll(false);
+}
+async function firstOpen(){ // case made with "+ New item" on the board
+  const extra={}; if(!ownerIds().length){ const rc=await roleCtx(); const ev=PC.evaluate(S.type,S.st,ctx()); const ppl=PC.rolePeople(ev.activeRole,rc); if(ppl.length) extra[S.B.cols.owner]={personsAndTeams:ppl}; }
+  if(!colVal(S.B.cols.due)){ const d=PC.dueFor(S.type,vals(),createdISO()); if(d) extra[S.B.cols.due]={date:d}; }
+  if(!txt(S.B.cols.status)) extra[S.B.cols.status]={label:'New'};
+  await autoCheckAll(true,extra);
+}
+async function refresh(quiet){ if(document.activeElement&&/TEXTAREA|INPUT/.test(document.activeElement.tagName)) return; try{ await readItem(); const st=PC.parseState(colVal(S.B.cols.checklist)); if(st) S.st=st; syncTimerFromCV(); render(); }catch(e){ if(!quiet) banner(e.message); } }
+
+/* ---------- permissions ---------- */
+async function canAct(secRole){ const rc=await roleCtx(); const ppl=PC.rolePeople(secRole,rc); const mine=ppl.some(p=>p.kind==='person'&&String(p.id)===String(S.me.id));
+  if(mine) return {ok:true}; if(PC.ROLES[secRole].team){ return {ok:true,team:true}; } // tax team: anyone may check (team membership isn't readable cheaply)
+  if(ownerIds().includes(String(S.me.id))) return {ok:true,owner:true}; // the Owner (hand-assigned) can work the active section
+  if(S.isAdmin) return {ok:true,override:true}; return {ok:false,who:ppl.map(p=>p.kind==='team'?'Tax team':uname(p.id)).join(', ')||PC.ROLES[secRole].label}; }
+
+/* ---------- save ---------- */
+// re-read the Checklist right before every save so two people never overwrite each other
+async function freshState(){ const d=await api(`query($i:[ID!],$c:[String!]){ items(ids:$i){ column_values(ids:$c){ id value text } } }`,{i:[String(S.itemId)],c:[S.B.cols.checklist,S.B.cols.owner,S.B.cols.status]});
+  const cv=((d.items||[])[0]||{}).column_values||[]; cv.forEach(c=>{ S.cv[c.id]=Object.assign(S.cv[c.id]||{},c); });
+  const st=PC.parseState(colVal(S.B.cols.checklist)); return st&&st.t===S.st.t?st:S.st; }
+async function saveState(extra){ const ev=PC.evaluate(S.type,S.st,ctx()); const out=Object.assign({},extra||{});
+  out[S.B.cols.checklist]={text:PC.serialize(S.st)}; out[S.B.cols.progress]=String(ev.progress);
+  await writeCols(out); await storage.set(STORE(S.itemId),PC.serialize(S.st));
+  if(S._moveClosed){ S._moveClosed=false; const g=(S.groups||[]).find(x=>/^closed$/i.test(x.title)); if(g&&S.item.group&&S.item.group.id!==g.id){ try{ await api(`mutation($i:ID!,$g:String!){ move_item_to_group(item_id:$i,group_id:$g){ id } }`,{i:String(S.itemId),g:g.id}); S.item.group=g; }catch(e){ console.warn('move',e); } } }
+  Object.keys(out).forEach(id=>{ const c=S.cv[id]=S.cv[id]||{id}; const v=out[id]; c.value=v==null?null:JSON.stringify(v);
+    c.text=v==null?'':v.label||v.text||v.date||(typeof v==='string'?v:c.text); if(v&&v.personsAndTeams) c.text=v.personsAndTeams.map(p=>p.kind==='team'?'Tax team':uname(p.id)).join(', '); });
+  return ev; }
+/* apply a change to the checklist (+ optional column writes), then hand off if the active section moved */
+function applyLocal(vals){ for(const id in vals){ const v=vals[id]; const c=S.cv[id]=S.cv[id]||{id}; c.value=v==null?null:JSON.stringify(v);
+  c.text=v==null?'':(v.label||(v.labels&&v.labels[0])||v.text||v.date||(typeof v==='string'?v:'')); if(v&&v.personsAndTeams) c.text=v.personsAndTeams.map(p=>p.kind==='team'?'Tax team':uname(p.id)).join(', '); } }
+async function change(mut, cols){
+  try{
+    const before=PC.evaluate(S.type,S.st,ctx());
+    S.st=await freshState(); mut(S.st); const extra=Object.assign({},cols||{}); applyLocal(extra);
+    const ev=PC.evaluate(S.type,S.st,ctx());
+    if(ev.active!==before.active) await handoff(ev,extra);
+    await saveState(extra);
+    await autoCheckAll(false);
+  }catch(e){ banner('Not saved: '+friendly(e)); }
+  render();
+}
+async function handoff(ev,extra){
+  if(ev.complete){ extra[S.B.cols.status]={label:'Done'}; if(S.timer.run) extra[S.B.cols.timer]={label:'Stopped'};
+    if(S.timer.run){ S.timer.run=false; } S._moveClosed=true; notice('Case closed ✅'); return; }
+  const role=ev.activeRole; const rc=await roleCtx(); const ppl=PC.rolePeople(role,rc);
+  if(ppl.length) extra[S.B.cols.owner]={personsAndTeams:ppl};
+  const stat=PC.statusForRole(role); if(txt(S.B.cols.status)!==stat) extra[S.B.cols.status]={label:stat};
+  const nx=PC.nextStep(ev); const ids=ppl.filter(p=>p.kind==='person'&&String(p.id)!==String(S.me.id)).map(p=>p.id);
+  if(ids.length) PC.notify(api,ids,S.itemId,`${S.item.name}: it's your turn (${PC.ROLES[role].label})${nx?` – “${nx.item.step.n}”`:''}`);
+  const names=ppl.map(p=>p.kind==='team'?'Tax team':uname(p.id)).join(', ');
+  notice(`Handed to ${names||PC.ROLES[role].label}`);
+  if(S.timer.run) setTimeout(()=>modal('⏱ Stop your timer?',`You handed this case to ${names||'the next person'}. Your timer is still running.`,[{l:'Keep running'},{l:'Stop timer',primary:true,onclick:()=>toggleTimer()}]),300);
+}
+
+/* ---------- step actions ---------- */
+const stamp=()=>[String(S.me.id),PC.now36()];
+async function checkStep(sec,step,on,opts){ opts=opts||{}; const k=PC.sKey(sec,step);
+  const perm=await canAct(sec.role); if(!perm.ok){ banner(`Only ${perm.who} can check this step.`); return; }
+  const doIt=async()=>{ const cols={};
+    if(on&&(step.approval||(opts.decision&&opts.decision.approval))){ const n=new Date(); cols[S.B.cols.apBy]={personsAndTeams:[{id:Number(S.me.id),kind:'person'}]}; cols[S.B.cols.apAt]={date:n.toISOString().slice(0,10),time:n.toISOString().slice(11,19)}; }
+    if(on&&opts.decision&&opts.decision.set){ for(const f in opts.decision.set){ const id=K(f); if(id&&S.cols[id]) cols[id]=PC.toValue(S.cols[id],opts.decision.set[f]); } }
+    await change(st=>{ if(on){ st.s[k]=stamp(); delete st.n[k]; if(perm.override) st.o[k]=String(S.me.id); else delete st.o[k]; delete st.f[k]; } else { delete st.s[k]; delete st.o[k]; delete st.f[k]; } },cols); };
+  if(on&&perm.override&&!opts.confirmed){ modal('Check for someone else?',`This step belongs to ${await canActWho(sec.role)}. You can check it as an admin; it’ll be marked as an override.`,[{l:'Cancel'},{l:'Check it',primary:true,onclick:()=>{ doIt(); }}]); return; }
+  await doIt(); }
+async function canActWho(role){ const rc=await roleCtx(); return PC.rolePeople(role,rc).map(p=>p.kind==='team'?'Tax team':uname(p.id)).join(', ')||PC.ROLES[role].label; }
+function signOff(sec,step,decision){ const txtSign=step.sign||'I confirm this step is complete.'; const cb=h('input',{type:'checkbox'});
+  const m=modal(decision?`${decision.l}: ${step.n}`:`Sign off: ${step.n}`,h('div',null,decision?`You're choosing “${decision.l}”.`:'',h('label',{class:'chk'},cb,txtSign),
+    step.approval||(decision&&decision.approval)?h('div',{class:'muted',style:'font-size:13.5px;margin-top:8px'},`Approved By = ${S.me.name}, Approved At = now.`):null),
+    [{l:'Cancel'},{l:decision?decision.l:'Sign off',primary:true,onclick:()=>{ if(!cb.checked){ cb.parentElement.style.color='var(--danger)'; return false; } checkStep(sec,step,true,{decision,confirmed:true}); }}]); }
+async function notNeeded(sec,step,on){ const k=PC.sKey(sec,step); const perm=await canAct(sec.role); if(!perm.ok){ banner(`Only ${perm.who} can change this step.`); return; }
+  await change(st=>{ if(on){ st.n[k]=stamp(); delete st.s[k]; } else delete st.n[k]; }); }
+async function answer(sec,step,q,val){ const perm=await canAct(sec.role); if(!perm.ok){ banner(`Only ${perm.who} can answer this.`); return; }
+  await change(st=>{ st.a[q.k]=val; }); }
+/* field saved from anywhere: write it, flag sign-offs it touches, auto-check data steps */
+async function saveField(key,colId,value){ const col=S.cols[colId]; if(!col) return;
+  try{ await writeCols({[colId]:PC.toValue(col,value)}); const c=S.cv[colId]=S.cv[colId]||{id:colId};
+    if(col.type==='date'){ c.value=value?JSON.stringify({date:value}):null; } else if(col.type==='people'){ c.value=value?JSON.stringify({personsAndTeams:[{id:Number(value),kind:'person'}]}):null; c.text=value?uname(value):''; } else if(col.type==='long_text'){ c.value=JSON.stringify({text:value}); c.text=value; } else { c.text=value; c.value=JSON.stringify(value); }
+  }catch(e){ banner('Not saved: '+friendly(e)); return; }
+  if(!S.type||!S.st) return;
+  const ev=PC.evaluate(S.type,S.st,ctx()); let flagged=false;
+  ev.sections.forEach(s=>s.steps.forEach(x=>{ if(x.done&&x.step.sign&&(x.step.fields||[]).includes(key)){ S.st.f[x.key]=stamp(); flagged=true; } }));
+  if(flagged){ try{ await saveState({}); }catch(e){} }
+  await autoCheckAll(false); render(); }
+/* data-only steps check themselves when their fields are filled (active section, by someone allowed) */
+let autoBusy=false;
+async function autoCheckAll(firstOpenFlag, extra){ if(!S.type||!S.st||autoBusy) return; autoBusy=true; extra=extra||{}; let changed=false;
+  try{
+    const before=PC.evaluate(S.type,S.st,ctx());
+    for(let guard=0;guard<12;guard++){ const c=ctx(); const ev=PC.evaluate(S.type,S.st,c); const nx=PC.nextStep(ev); if(!nx) break; const step=nx.item.step;
+      if(!step.auto||step.sign||step.decision) break; if(PC.stepMissing(step,c).length||PC.stepBlock(step,c,ev)) break;
+      const perm=await canAct(nx.section.sec.role); let who;
+      if(perm.ok&&!perm.override) who=String(S.me.id); else if(firstOpenFlag&&step.id==='log') who='auto'; else break;
+      S.st.s[nx.item.key]=[who,PC.now36()]; changed=true; }
+    const ev=PC.evaluate(S.type,S.st,ctx());
+    if(changed&&ev.active!==before.active) await handoff(ev,extra);
+    if(changed||firstOpenFlag||Object.keys(extra).length){ applyLocal(extra); await saveState(extra); }
+  }catch(e){ banner('Workflow not saved: '+friendly(e)); }
+  autoBusy=false; }
+
+/* ---------- timer ---------- */
+function syncTimerFromCV(){ const c=S.cv[S.B.cols.time]||{}; const st=/^\d+$/.test(String(c.started_at))?Number(c.started_at)*1000:Date.parse(c.started_at||'');
+  S.timer={run:!!c.running,start:st||0,total:Number(c.duration||0)}; }
+const fmtDur=s=>{ s=Math.max(0,Math.floor(s)); const hh=Math.floor(s/3600), mm=Math.floor(s%3600/60), ss=s%60; return `${hh}:${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`; };
+const curDur=()=>S.timer.total+(S.timer.run&&S.timer.start?(Date.now()-S.timer.start)/1000:0);
+function tick(){ const t=$('#tval'); if(t) t.textContent=fmtDur(curDur()); }
+async function toggleTimer(){ const want=S.timer.run?'Stopped':'Running'; const cur=txt(S.B.cols.timer).trim(); const b=$('#tbtn'); if(b){ b.disabled=true; b.textContent=want==='Running'?'Starting…':'Stopping…'; }
+  try{ if(cur===want) await writeCols({[S.B.cols.timer]:{label:want==='Running'?'Stopped':'Running'}});
+    await writeCols({[S.B.cols.timer]:{label:want}}); (S.cv[S.B.cols.timer]=S.cv[S.B.cols.timer]||{}).text=want;
+    if(want==='Running'){ S.timer.run=true; S.timer.start=Date.now(); } else { S.timer.total=curDur(); S.timer.run=false; }
+    [3000,7000].forEach(ms=>setTimeout(syncTimer,ms)); }
+  catch(e){ banner('Timer not changed: '+friendly(e)); }
+  renderHeader(); }
+async function syncTimer(){ try{ const d=await api(`query($i:[ID!],$c:[String!]){ items(ids:$i){ column_values(ids:$c){ id type text value ... on TimeTrackingValue{ duration running started_at } } } }`,{i:[String(S.itemId)],c:[S.B.cols.time,S.B.cols.timer]});
+  (((d.items||[])[0]||{}).column_values||[]).forEach(c=>S.cv[c.id]=c); syncTimerFromCV(); renderHeader(); }catch(e){} }
+
+/* ---------- render ---------- */
+function render(){ renderHeader(); const m=$('#main'); m.innerHTML='';
+  if(!S.type){ m.append(pickTypeCard()); return; }
+  if(S.typeMismatch){ m.append(mismatchCard()); }
+  if(S.tab==='ov') renderOverview(m); else renderWorkflow(m); }
+function fld(key,colId,opts){ const col=S.cols[colId]; if(!col) return h('span',{class:'muted'},'—');
+  const ro=['mirror','lookup','formula','creation_log','last_updated','board_relation','time_tracking','file'].includes(col.type);
+  if(ro) return h('div',{class:'ro'},txt(colId)||h('span',{class:'muted'},'—'));
+  return PC.fieldInput(col,colVal(colId),v=>saveField(key,colId,v),Object.assign({users:S.users},opts||{})); }
+function renderHeader(){ const H=$('#hdr'); H.innerHTML=''; const c=ctx(); const ev=S.type&&S.st?PC.evaluate(S.type,S.st,c):null;
+  const title=h('h1',{class:'h-title'},S.item.name);
+  H.append(h('div',{class:'h-top'},title,h('span',{class:'badge'},S.type?S.type.name:S.B.name),S.type&&S.B.cols.caseType?null:null,
+    h('button',{class:'iconbtn',title:'Refresh',onclick:()=>refresh()},'↻')));
+  const strip=h('div',{class:'h-strip'}); const f=(l,el,cls)=>h('div',{class:'h-f'+(cls?' '+cls:'')},h('label',null,l),el);
+  strip.append(f('Status',fld('status',S.B.cols.status)),f('Priority',fld('priority',S.B.cols.priority)),f('Owner',fld('owner',S.B.cols.owner)),f('Due Date',fld('due',S.B.cols.due)));
+  const tp=h('div',{class:'tpill'+(S.timer.run?' run':'')},h('span',null,'⏱'),h('span',{class:'t',id:'tval'},fmtDur(curDur())),h('button',{id:'tbtn',onclick:toggleTimer},S.timer.run?'■ Stop':'▶ Start'));
+  strip.append(f('Time Tracking',tp));
+  if(ev) strip.append(f('Workflow',h('div',null,h('span',{style:'font-weight:600'},ev.progress+'%'),h('span',{class:'muted',style:'font-size:13.5px'},` · ${ev.resolved} of ${ev.total} steps`),h('div',{class:'bar'},h('i',{style:`width:${ev.progress}%`}))),'prog'));
+  const ab=txt(S.B.cols.apBy); if(ab) strip.append(f('Approved By',h('div',{style:'font-size:14.5px;padding-top:6px'},ab+(colVal(S.B.cols.apAt)?' · '+PC.fmtDate(colVal(S.B.cols.apAt)):''))));
+  if(S.B.key==='ach'&&c.bd!=null) strip.append(f('Business days',h('span',{class:'flag'+(c.bd>5?' bad':c.bd>2?' warn':'')},`${c.bd} past check date`+(c.bd>5?' ❌ past bank limit':c.bd>2?' ⚠️ CSM approval':''))));
+  H.append(strip);
+  H.append(h('div',{class:'tabs'},h('button',{class:S.tab==='ov'?'on':'',onclick:()=>{ S.tab='ov'; render(); }},'📋 Case Overview'),h('button',{class:S.tab==='wf'?'on':'',onclick:()=>{ S.tab='wf'; render(); }},'✅ Workflow'))); }
+function pickTypeCard(){ const list=PC.typesForBoard(S.B.key); const card=h('div',{class:'card',style:'max-width:720px'},h('div',{class:'card-h'},'Pick the Case Type to load its workflow'));
+  card.append(h('div',{class:'pad'},h('div',{class:'muted',style:'margin-bottom:10px;font-size:14.5px'},'This case was added on the board without a Case Type. Tip: start cases from the New Case dashboard next time.'),
+    h('div',{class:'nc-tiles'},list.map(t=>h('button',{class:'nc-tile',onclick:async()=>{ try{ await writeCols({[S.B.cols.caseType]:{label:t.caseType}}); await readItem(); await loadState(); render(); }catch(e){ banner('Not saved: '+friendly(e)); } }},t.name))))); return card; }
+function mismatchCard(){ const old=PC.type(S.typeMismatch); const nt=S.type; return h('div',{class:'next'},`⚠️ Case Type changed from ${old?old.name:S.typeMismatch} to ${nt.name}.`,
+  h('button',{class:'btn small primary go',onclick:async()=>{ const keep=new Set(); nt.sections.forEach(s=>s.steps.forEach(x=>keep.add(PC.sKey(s,x))));
+    const st=PC.newState(nt.id); ['s','n','f','o'].forEach(k=>{ for(const key in S.st[k]) if(keep.has(key)) st[k][key]=S.st[k][key]; }); st.a=Object.assign({},S.st.a); S.st=st; S.typeMismatch=null;
+    try{ await saveState({}); await autoCheckAll(false); }catch(e){ banner(friendly(e)); } render(); }},`Switch to the ${nt.name} workflow (keeps matching steps)`)); }
+function nextBar(){ const ev=PC.evaluate(S.type,S.st,ctx()); if(ev.complete) return h('div',{class:'next done'},'✅ All workflow steps are done.');
+  const nx=PC.nextStep(ev); const R=PC.ROLES[ev.activeRole];
+  return h('div',{class:'next'},h('b',null,'▶ Next: '),nx?nx.item.step.n:'',h('span',{class:'role',style:`background:${R.color}`},R.label),S.tab==='ov'?h('button',{class:'btn small primary go',onclick:()=>{ S.tab='wf'; render(); }},'Open Workflow ›'):null); }
+function card(title,body,right){ return h('div',{class:'card'},h('div',{class:'card-h'},title,right?h('span',{class:'r'},right):null),h('div',{class:'pad'},body)); }
+function kv(rows){ return h('div',{class:'kv'},rows.map(([l,el])=>[h('div',{class:'k'},l),h('div',null,el)])); }
+function title(id,fb){ return (S.cols[id]||{}).title||fb; }
+function renderOverview(m){ m.append(nextBar()); const g=h('div',{class:'ov'}); const C=S.B.cols;
+  const cid=clientId();
+  const col1=h('div',null,
+    card('🏢 Company Information',kv([[title(C.client,'Company ID'),cid?h('a',{class:'link',onclick:()=>openItem(cid)},txt(C.client)||'Open'):h('span',{class:'muted'},'Not linked')],[title(C.legal,'Legal Name'),fld('legal',C.legal)],[title(C.platform,'Platform'),fld('platform',C.platform)],[title(C.am,'Account Manager'),fld('am',C.am)]])),
+    card('📌 Case Information',kv([['Status',fld('status',C.status)],['Priority',fld('priority',C.priority)],['Owner',fld('owner',C.owner)],['Due Date',fld('due',C.due)],
+      [title(C.created,'Date Created'),h('div',{class:'ro'},txt(C.created)||PC.fmtDate(createdISO()))],[title(C.closed,'Date Closed'),h('div',{class:'ro'},PC.fmtDate(colVal(C.closed))||h('span',{class:'muted'},'—'))],
+      [title(C.days,'Days Open'),fld('days',C.days)],[title(C.updated,'Last Updated'),fld('updated',C.updated)]])),
+    card('👥 Contacts',S.contacts.length?S.contacts.map(x=>h('div',{class:'contact'},h('b',null,x.name),x.title?h('span',{class:'muted'},' · '+x.title):null,h('div',{class:'muted',style:'font-size:14px'},[x.email,x.phone].filter(Boolean).join(' · ')))):h('span',{class:'muted'},'None linked. Add contacts on the board’s Contacts column.')));
+  const col2=h('div',null,notesCard('📝 Description / Notes','desc',C.desc),notesCard('✅ Resolution','res',C.res));
+  const col3=h('div',{class:'col3'},card(S.B.details.title,kv(S.B.details.keys.map(k=>[title(K(k),k),fld(k,K(k))]))),filesCard());
+  g.append(col1,col2,col3); m.append(g); renderFiles(); }
+/* textareas live outside the re-render path, debounce 800ms + save on blur, so the cursor never jumps */
+const NOTES={};
+function notesCard(t,key,colId){ let ta=NOTES[key]; if(!ta||ta._item!==S.itemId){ ta=NOTES[key]=h('textarea',{class:'notes',placeholder:'Type here… saves automatically'}); ta._item=S.itemId; ta.value=colVal(colId); let last=ta.value, tm;
+    const save=async()=>{ if(ta.value===last) return; last=ta.value; ind.textContent='Saving…'; await saveField(key,colId,ta.value); ind.textContent='Saved'; setTimeout(()=>ind.textContent='',1500); };
+    const ind=h('span',{class:'muted',style:'font-size:13px'}); ta._ind=ind; ta.addEventListener('input',()=>{ clearTimeout(tm); tm=setTimeout(save,800); }); ta.addEventListener('blur',save); }
+  else if(document.activeElement!==ta){ const v=colVal(colId); if(v!==ta.value) ta.value=v; }
+  return h('div',{class:'card'},h('div',{class:'card-h'},t,h('span',{class:'r'},ta._ind)),h('div',{class:'pad'},ta)); }
+function filesCard(){ return h('div',{class:'card',id:'filesCard'}); }
+async function renderFiles(){ const c=$('#filesCard'); if(!c) return; c.innerHTML=''; const col=S.B.cols.files;
+  c.append(h('div',{class:'card-h'},'📎 Files',h('span',{class:'r'},h('button',{class:'iconbtn',title:'Refresh',onclick:renderFiles},'↻'))));
+  const body=h('div',{class:'pad'},h('span',{class:'muted'},'Loading…')); c.append(body);
+  c.append(h('div',{class:'droparea',role:'button',tabindex:'0',onclick:uploadFile},'⬆ ',h('span',{class:'dt-desk'},'Drag & drop files here or ',h('u',null,'browse')),h('span',{class:'dt-touch'},'Tap to upload files')));
+  dropZone(c);
+  try{ const d=await api(`query($i:[ID!],$c:[String!]){ items(ids:$i){ assets(column_ids:$c){ id name file_extension created_at } } }`,{i:[String(S.itemId)],c:[col]});
+    const files=(((d.items||[])[0]||{}).assets||[]).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))); body.innerHTML='';
+    if(!files.length) body.append(h('span',{class:'muted'},'No files yet.'));
+    files.forEach(f=>body.append(h('div',{class:'file'},h('a',{class:'link',onclick:()=>{ try{ monday.execute('openFilesDialog',{boardId:Number(S.boardId),itemId:Number(S.itemId),columnId:col,assetId:Number(f.id)}); }catch(e){} }},'📄 '+f.name),h('span',{class:'muted',style:'font-size:13px;margin-left:auto'},f.created_at?PC.fmtDate(String(f.created_at).slice(0,10)):''))));
+  }catch(e){ body.innerHTML=''; body.append(h('span',{class:'muted'},'Could not load files: '+e.message)); } }
+function dropZone(card){ let depth=0; card.addEventListener('dragenter',e=>{ if(![...(e.dataTransfer||{}).types||[]].includes('Files')) return; e.preventDefault(); depth++; card.classList.add('dragover'); });
+  card.addEventListener('dragover',e=>{ e.preventDefault(); }); card.addEventListener('dragleave',()=>{ depth=Math.max(0,depth-1); if(!depth) card.classList.remove('dragover'); });
+  card.addEventListener('drop',async e=>{ e.preventDefault(); depth=0; card.classList.remove('dragover'); const files=[...(e.dataTransfer.files||[])]; let ok=0, fail=[];
+    for(const f of files){ try{ const r=await monday.api(`mutation($file: File!){ add_file_to_column(item_id: ${Number(S.itemId)}, column_id: "${S.B.cols.files}", file: $file){ id } }`,{variables:{file:f}}); if(r&&r.errors&&r.errors.length) throw new Error(apiErr(r)); ok++; }catch(err){ fail.push(f.name); } }
+    if(ok) notice(`${ok} file${ok>1?'s':''} uploaded`); if(fail.length) banner(`Couldn't upload ${fail.join(', ')}. Click the dashed box to browse instead.`); renderFiles(); }); }
+async function uploadFile(){ try{ await monday.execute('triggerFilesUpload',{boardId:Number(S.boardId),itemId:Number(S.itemId),columnId:S.B.cols.files}); }catch(e){ banner('Upload failed: '+friendly(e)); } setTimeout(renderFiles,1500); }
+
+function renderWorkflow(m){ const c=ctx(); const ev=PC.evaluate(S.type,S.st,c); const wrap=h('div',{class:'wf'}); const rcP=roleCtx();
+  wrap.append(nextBar());
+  ev.sections.forEach((s,si)=>{ const R=PC.ROLES[s.sec.role]; const active=si===ev.active; const skip=!s.applies;
+    const who=h('span',{class:'who'}); rcP.then(rc=>{ const p=PC.rolePeople(s.sec.role,rc); who.textContent=p.map(x=>x.kind==='team'?'Tax team':uname(x.id)).join(', '); });
+    const state=skip?'Skipped':s.done?'✓ Done':active?'▶ Now':'Up next';
+    const el=h('div',{class:'sec'+(active?' active':'')+(s.done&&!skip?' done':'')+(skip?' skip':'')},
+      h('div',{class:'sec-h'},h('span',{class:'n'},s.sec.n),h('span',{class:'role',style:`background:${R.color}`},R.label),who,s.sec.condText?h('span',{class:'cond'},s.sec.condText):null,h('span',{class:'sstate',style:active?'color:var(--primary)':s.done&&!skip?'color:var(--ok)':''},state)));
+    if(!skip) s.steps.forEach(x=>el.append(stepRow(s,x,ev,c,active)));
+    wrap.append(el); });
+  m.append(wrap); }
+function stepRow(s,x,ev,c,active){ const step=x.step; const sec=s.sec; const k=x.key;
+  const row=h('div',{class:'step'+(x.applies?'':' skip')}); const body=h('div',{class:'sbody'});
+  const miss=x.applies&&!x.resolved?PC.stepMissing(step,c,labelMap()):[]; const blk=x.applies&&!x.resolved?PC.stepBlock(step,c,ev):null;
+  const later=!active&&!x.resolved&&ev.active>=0&&s.index>ev.active;
+  let cbx; if(x.na) cbx=h('button',{class:'cb na',title:'Not needed (click to undo)',onclick:()=>notNeeded(sec,step,false)},'N/A');
+  else if(x.done) cbx=h('button',{class:'cb on',title:'Done (click to undo)',onclick:()=>undo(sec,step)},'✓');
+  else { const dis=!x.applies||!!blk||miss.length>0||later; cbx=h('button',{class:'cb',title:later?'Waiting on earlier sections':miss.length?'Fill in: '+miss.join(', '):blk||'Mark done',disabled:dis,
+      onclick:()=>{ if(step.decision) return; if(step.sign) signOff(sec,step); else checkStep(sec,step,true); }}); if(step.decision) cbx.disabled=true; }
+  row.append(cbx);
+  body.append(h('div',{class:'sn'},step.n,x.done&&S.st.f[k]?h('span',{class:'chg'},'⚠ field changed after sign-off'):null,step.sop?h('a',{class:'link sop',href:step.sop,target:'_blank'},'SOP ↗'):null,!x.applies&&step.condText?h('span',{class:'cond',style:'margin-left:8px'},step.condText):null));
+  const det=PC.val(step.det,c); if(det&&x.applies) body.append(h('div',{class:'sdet'},det));
+  if(x.done||x.na){ const [u,t]=x.done||x.na; const o=S.st.o[k]; body.append(h('div',{class:'smeta'},`${x.na?'Not needed':step.sign?'Signed off':'Done'} by ${u==='auto'?'auto':uname(u)}`+(t?' · '+PC.at(t).toLocaleString([], {month:'numeric',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}):''),o?h('span',{class:'ovr'},` (checked by ${uname(o)} as admin)`):null,x.done&&S.st.f[k]?h('span',{class:'ovr'},` · edited by ${uname(S.st.f[k][0])} ${PC.at(S.st.f[k][1]).toLocaleString([], {month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}`):null)); }
+  if(x.applies&&(step.fields||[]).length){ const g=h('div',{class:'sfields'}); step.fields.forEach(f=>{ const id=K(f); g.append(h('div',null,h('label',null,title(id,f),(step.req||[]).includes(f)?h('span',{class:'req'},' *'):null),fld(f,id))); }); body.append(g); }
+  if(x.applies) (step.ask||[]).forEach(q=>{ if(!PC.askVisible(q,c)) return; body.append(h('div',{class:'ask'},h('div',{class:'t'},q.t,h('span',{class:'req'},' *')),h('div',{class:'qb'},q.o.map(o=>h('button',{class:S.st.a[q.k]===o?'on':'',disabled:!!x.done,onclick:()=>answer(sec,step,q,o)},o))))); });
+  if(x.applies&&!x.resolved){ const act=h('div',{class:'sact'});
+    if(blk) act.append(h('span',{class:'miss'},'❌ '+blk)); else if(miss.length) act.append(h('span',{class:'miss'},'Fill in: '+miss.join(', ')));
+    else if(later) act.append(h('span',{class:'muted',style:'font-size:13.5px'},'Opens when the earlier sections are done.'));
+    if(step.decision&&!blk&&!miss.length&&!later) step.decision.forEach(d=>act.append(h('button',{class:'btn small'+(d.approval?' primary':''),onclick:()=>signOff(sec,step,d)},d.l)));
+    else if(step.sign&&!blk&&!miss.length&&!later) act.append(h('button',{class:'btn small primary',onclick:()=>signOff(sec,step)},'Sign off'));
+    if(step.optional&&!later) act.append(h('button',{class:'btn small',onclick:()=>notNeeded(sec,step,true)},'Not needed'));
+    if(act.childNodes.length) body.append(act); }
+  row.append(body); return row; }
+function labelMap(){ const m={desc:'Description'}; Object.keys(S.B.fields).forEach(k=>m[k]=title(S.B.fields[k],k)); m.due='Due Date'; return m; }
+function undo(sec,step){ const k=PC.sKey(sec,step); const signed=!!step.sign;
+  modal('Undo this step?',signed?'This removes the sign-off from the workflow. Approved By / At stay on the board as history.':`Uncheck “${step.n}”?`,[{l:'Cancel'},{l:'Undo',primary:true,onclick:()=>checkStep(sec,step,false)}]); }
+
+init().catch(e=>{ $('#loading').textContent='Could not load: '+e.message; console.error(e); });
+})();
+</script>
+</body>
+</html>

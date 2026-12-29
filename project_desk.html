@@ -139,6 +139,7 @@ table.rel a:hover,.link:hover{text-decoration:underline}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;display:flex;align-items:flex-start;justify-content:center;padding:30px 16px;overflow:auto}
 .modal{background:var(--card);border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);width:100%;max-width:560px;padding:18px 20px}
 .modal.big{max-width:920px}
+.modal.nc-modal{max-width:1180px;max-height:94vh;overflow:auto;background:var(--bg)}
 .modal h2{margin:0 0 12px;font-size:20px}
 .modal .row{margin-bottom:10px}
 .modal .row label{display:block;font-size:14.5px;color:var(--muted);margin-bottom:3px}
@@ -1935,6 +1936,20 @@ async function renderClientProjects(v){
       h('td',{style:'white-space:nowrap'},p.total?`${p.done}/${p.total} done`:'—'))))) ));
   v.append(card);
 }
+/* + New Case: the shared New Case form (case_workflows.js, same folder on Live) in a modal, client pre-filled */
+let caseLibLoading=null;
+function loadCaseLib(){ if(window.PAYPRO_CASES) return Promise.resolve(); if(caseLibLoading) return caseLibLoading;
+  caseLibLoading=new Promise((ok,bad)=>{ const sc=document.createElement('script'); sc.src='case_workflows.js'; sc.onload=ok; sc.onerror=()=>{ caseLibLoading=null; bad(new Error('case_workflows.js not found next to this page')); }; document.head.appendChild(sc); });
+  return caseLibLoading; }
+async function openNewCase(){
+  try{ await loadCaseLib(); }catch(e){ banner('New Case form not loaded: '+e.message); return; }
+  const box=h('div'); const md=modal([box],true); md.el.classList.add('nc-modal');
+  const cl=S.client; let created=false;
+  window.PAYPRO_CASES.mountNewCase(box,{ api, monday, me:S.me, users:S.users,
+    client:{ id:String(cl.id) },
+    onCreated:()=>{ created=true; S.casesFor=null; },
+    onCancel:()=>{ md.close(); if(created && S.clientTab==='cases') renderClient(); } });
+}
 async function renderCases(v){
   const c=S.client;
   if(S.casesFor!==c.id){ const ld=h('div',{class:'muted',style:'padding:20px'},'Loading cases…'); v.append(ld);
@@ -1951,8 +1966,7 @@ async function renderCases(v){
     stats,
     h('div',{style:'margin-left:auto;display:flex;gap:8px;align-items:center'},
       h('button',{class:'btn small',onclick:()=>{ S.casesFor=null; renderClient(); }},'↻ Refresh'),
-      h('button',{class:'btn small primary',title:'Coming soon',style:'cursor:default',onclick:e=>e.preventDefault()},'+ New Case'),
-      h('span',{class:'muted',style:'font-size:14px'},'(coming soon)')));
+      S.viewOnly?null:h('button',{class:'btn small primary',onclick:openNewCase},'+ New Case')));
   const seg=h('div',{class:'seg',style:'margin-left:0'}), bsel=h('select',{class:'bsel'}), body=h('div',{class:'tablewrap'});
   bsel.addEventListener('change',()=>{F.board=bsel.value;draw();});
   const ysel=h('select',{class:'bsel ysel'},h('option',{value:''},'All years'),years.map(y=>h('option',{value:y,selected:F.year===y},y)));

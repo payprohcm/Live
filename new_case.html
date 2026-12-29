@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>New Case</title>
+<style>
+:root{
+  --bg:#f6f7fb; --card:#fff; --text:#323338; --muted:#676879; --line:#e6e9ef; --line2:#d0d4e4;
+  --primary:#0073ea; --primary-h:#0060b9; --ok:#00c875; --danger:#e2445c; --warn:#fdab3d;
+  --chip:#e5f4ff; --hover:#f0f3ff; --shadow:0 1px 3px rgba(0,0,0,.08);
+}
+body.dark{
+  --bg:#181b34; --card:#30324e; --text:#d5d8df; --muted:#9699a6; --line:#4b4e69; --line2:#5c5f7a;
+  --chip:#1f3d5c; --hover:#3a3d5a; --shadow:0 1px 3px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Figtree,Roboto,"Segoe UI",Arial,sans-serif;font-size:16px;color:var(--text);background:var(--bg)}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit}
+.hidden{display:none!important}
+#banner{padding:8px 14px;background:#ffe5e9;color:#a3001b;border-bottom:1px solid #f5b5c0;font-size:15px}
+#banner.info{background:#e5f4ff;color:#00468c;border-color:#b6dcff}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:14px 16px 4px}
+header h1{font-size:21px;margin:0}
+header .sub{color:var(--muted);font-size:14.5px}
+main{padding:10px 16px 40px}
+.rc-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.rc-head h2{margin:0;font-size:17px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:16px;overflow:hidden;margin-left:auto}
+.seg button{border:0;background:var(--card);padding:4px 11px;font-size:13.5px}
+.seg button.on{background:var(--primary);color:#fff}
+.rc-list{max-height:470px;overflow:auto;margin:0 -16px;padding:0 16px}
+.rc{display:block;padding:8px 0;border-bottom:1px dashed var(--line);cursor:pointer;font-size:14.5px}
+.rc:hover .rn{color:var(--primary)}
+.rn{font-weight:500;line-height:1.3}
+.rm{font-size:13px;color:var(--muted);margin-top:2px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pill{font-size:12px;border-radius:8px;padding:1px 7px;color:#fff;background:#c4c4c4;white-space:nowrap}
+.od{color:#e2445c;font-weight:600}
+.rc-sub{font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:10px 0 2px}
+</style>
+</head>
+<body>
+<div id="banner" class="hidden"></div>
+<header><h1>➕ New Case</h1><span class="sub">Start every case here: it creates the case, starts its workflow, and hands it to the right person.</span></header>
+<main id="main"><div class="nc-empty" style="padding:30px;text-align:center">Loading…</div></main>
+<script src="https://cdn.jsdelivr.net/npm/monday-sdk-js@0.5.9/dist/main.js"></script>
+<script src="case_workflows.js"></script>
+<script>
+(function(){
+'use strict';
+const PC=window.PAYPRO_CASES, h=PC.h, $=s=>document.querySelector(s);
+const monday=window.mondaySdk?window.mondaySdk():null;
+const S={ me:null, users:[], byId:{}, cases:[], mode:'created', q:'', loaded:false };
+const STATUS_COLOR={ 'New':'#579bfc','In Progress':'#fdab3d','Waiting on Client':'#a25ddc','Waiting on Internal':'#ff7575','Done':'#00c875','Canceled':'#9699a6' };
+async function api(query,variables){ if(!monday) throw new Error('monday SDK not loaded'); let res; try{ res=await monday.api(query,{variables}); }catch(e){ throw new Error(err(e)); }
+  if(res&&res.errors&&res.errors.length) throw new Error(err(res)); if(res&&res.error_message) throw new Error(res.error_message); return res.data; }
+function err(e){ if(e.errors) return e.errors.map(x=>x.message).join('; '); if(e.data&&e.data.errors) return e.data.errors.map(x=>x.message).join('; '); return e.error_message||e.message||String(e); }
+function banner(m,info){ const b=$('#banner'); if(!m){ b.classList.add('hidden'); return; } b.className=info?'info':''; b.textContent=m; if(info) setTimeout(()=>b.classList.add('hidden'),4000); }
+const openItem=id=>{ try{ monday.execute('openItemCard',{itemId:Number(id),kind:'columns'}); }catch(e){} };
+
+/* ---------- recent cases: every case board, mine (created by me / Owner = me) ---------- */
+async function loadCases(){ const out=[]; const keys=Object.keys(PC.BOARDS);
+  await Promise.all(keys.map(async k=>{ const B=PC.BOARDS[k], C=B.cols; const ids=[C.status,C.owner,C.due,C.closed,C.code,C.caseType,C.checklist].filter(Boolean);
+    let cursor=null, first=true;
+    for(let i=0;i<6&&(first||cursor);i++){ first=false;
+      const f=`cursor items{ id name created_at creator_id group{ title } column_values(ids:${JSON.stringify(ids)}){ id text value } }`;
+      const d=cursor?await api(`query($c:String!){ next_items_page(limit:500,cursor:$c){ ${f} } }`,{c:cursor}):await api(`query($b:[ID!]){ boards(ids:$b){ items_page(limit:500){ ${f} } } }`,{b:[String(B.id)]});
+      const pg=cursor?d.next_items_page:d.boards[0].items_page; cursor=pg.cursor;
+      pg.items.forEach(it=>{ const cv={}; it.column_values.forEach(c=>cv[c.id]=c); const val=id=>{ try{ return JSON.parse((cv[id]||{}).value||'null'); }catch(e){ return null; } };
+        const owners=((val(C.owner)||{}).personsAndTeams||[]).map(p=>String(p.id));
+        out.push({ id:it.id, name:it.name, board:k, created:it.created_at, creator:String(it.creator_id||''), status:(cv[C.status]||{}).text||'', owners, ownerText:(cv[C.owner]||{}).text||'',
+          due:(val(C.due)||{}).date||'', closed:(val(C.closed)||{}).date||'', group:(it.group||{}).title||'', caseType:C.caseType?(cv[C.caseType]||{}).text||'':'', checklist:(cv[C.checklist]||{}).text||'' }); }); } }));
+  S.cases=out; S.loaded=true; }
+const isClosed=c=>/^(done|canceled|closed)$/i.test(c.status)||/^closed$/i.test(c.group);
+function recentCard(){ const card=h('div',{class:'nc-card'}); const list=h('div',{class:'rc-list'});
+  const seg=h('div',{class:'seg'},[['created','Created by me'],['assigned','Assigned to me']].map(([k,l])=>h('button',{class:S.mode===k?'on':'',onclick:()=>{ S.mode=k; seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.textContent===l)); draw(); }},l)));
+  const q=h('input',{class:'pc-in',placeholder:'Search my cases…',style:'margin:4px 0 6px'}); q.value=S.q; q.addEventListener('input',()=>{ S.q=q.value; draw(); });
+  card.append(h('div',{class:'rc-head'},h('h2',null,'🗂️ My cases'),seg),q,list);
+  function draw(){ list.innerHTML=''; if(!S.loaded){ list.append(h('div',{class:'nc-empty'},'Loading…')); return; }
+    const me=String(S.me.id), today=PC.today(), cutoff=PC.ymd(new Date(Date.now()-14*864e5)); const ql=S.q.trim().toLowerCase();
+    const mine=S.cases.filter(c=>S.mode==='created'?c.creator===me:c.owners.includes(me)).filter(c=>!ql||(c.name+' '+c.caseType+' '+PC.BOARDS[c.board].name).toLowerCase().includes(ql));
+    const open=mine.filter(c=>!isClosed(c)).sort((a,b)=>{ const ao=a.due&&a.due<today, bo=b.due&&b.due<today; if(ao!==bo) return ao?-1:1; return String(a.created).localeCompare(String(b.created)); });
+    const closed=mine.filter(c=>isClosed(c)&&(c.closed||String(c.created).slice(0,10))>=cutoff).sort((a,b)=>String(b.closed).localeCompare(String(a.closed)));
+    if(!open.length&&!closed.length){ list.append(h('div',{class:'nc-empty'},S.mode==='created'?'No cases created by you yet.':'Nothing assigned to you right now. 🎉')); return; }
+    const row=c=>{ const od=!isClosed(c)&&c.due&&c.due<today; let pct=null; const st=PC.parseState(c.checklist); const t=st&&PC.type(st.t);
+      return h('a',{class:'rc',onclick:()=>openItem(c.id)},h('div',{class:'rn'},c.name),h('div',{class:'rm'},h('span',{class:'pill',style:`background:${STATUS_COLOR[c.status]||'#c4c4c4'}`},c.status||'—'),
+        h('span',null,c.caseType||PC.BOARDS[c.board].short),c.due?h('span',{class:od?'od':''},(od?'Overdue · ':'Due ')+PC.fmtDate(c.due)):null,S.mode==='created'&&c.ownerText?h('span',null,'· '+c.ownerText):null)); };
+    if(open.length){ list.append(h('div',{class:'rc-sub'},`Open (${open.length})`)); open.forEach(c=>list.append(row(c))); }
+    if(closed.length){ list.append(h('div',{class:'rc-sub'},`Closed in the last 14 days (${closed.length})`)); closed.forEach(c=>list.append(row(c))); } }
+  draw(); card._draw=draw; return card; }
+
+/* ---------- sweep: cases added with "+ New item" on a board get their workflow, Owner and Due Date (at most every 30 min, for everyone) ---------- */
+async function sweep(){ try{
+  const last=await monday.storage.getItem('cases_sweep_v1'); const t=Number(last&&last.data&&last.data.value||0); if(Date.now()-t<30*60000) return;
+  await monday.storage.setItem('cases_sweep_v1',String(Date.now()));
+  const todo=S.cases.filter(c=>!isClosed(c)&&!PC.parseState(c.checklist)); if(!todo.length) return;
+  const byBoard={}; todo.forEach(c=>(byBoard[c.board]=byBoard[c.board]||[]).push(c));
+  for(const k in byBoard){ const B=Object.assign({key:k},PC.BOARDS[k]); const info=(await PC.loadBoardCols(api,[B.id]))[String(B.id)];
+    const d=await api(`query($i:[ID!]){ items(ids:$i){ id name created_at creator_id column_values{ id type text value ... on BoardRelationValue{ linked_item_ids } } } }`,{i:byBoard[k].slice(0,50).map(c=>String(c.id))});
+    for(const it of d.items||[]){ try{ await initCase(B,info,it); }catch(e){ console.warn('sweep',it.id,e); } } }
+}catch(e){ console.warn('sweep',e); } }
+async function initCase(B,info,it){ const cv={}; it.column_values.forEach(c=>cv[c.id]=c); const json=id=>{ try{ return JSON.parse((cv[id]||{}).value||'null'); }catch(e){ return null; } };
+  const type=PC.typeForItem(B.key,B.cols.caseType?(cv[B.cols.caseType]||{}).text:null); if(!type) return;   // Service Activity with no Case Type: the case app asks when it's opened
+  const colV=id=>{ const c=info.cols[id]; if(!c) return ''; if(c.type==='date') return (json(id)||{}).date||''; if(c.type==='long_text') return (json(id)||{}).text||(cv[id]||{}).text||''; return (cv[id]||{}).text||''; };
+  const v={}; Object.keys(B.fields).forEach(f=>v[f]=colV(B.fields[f])); ['desc','due'].forEach(f=>v[f]=colV(B.cols[f]));
+  const created=PC.ymd(new Date(it.created_at)); const c={v,a:{},bd:B.key==='ach'&&v.check?PC.bizDaysPast(v.check,created):null};
+  const st=PC.newState(type.id); const sec=type.sections[0], step=sec.steps[0];
+  if(step.auto&&!PC.stepMissing(step,c).length&&!PC.stepBlock(step,c,null)) st.s[PC.sKey(sec,step)]=['auto',PC.now36()];
+  const ev=PC.evaluate(type,st,c); const out={[B.cols.checklist]:{text:PC.serialize(st)},[B.cols.progress]:String(ev.progress)};
+  const owners=(json(B.cols.owner)||{}).personsAndTeams||[];
+  if(!owners.length){ const rel=(cv[B.cols.client]||{}).linked_item_ids||[]; const cl=rel[0]?await PC.loadClient(api,rel[0]):null;
+    const ppl=PC.rolePeople(ev.activeRole,{amIds:cl?cl.amIds:[],ownerIds:[],creatorId:it.creator_id,answers:{}}); if(ppl.length) out[B.cols.owner]={personsAndTeams:ppl}; }
+  if(!v.due){ const dd=PC.dueFor(type,v,created); if(dd) out[B.cols.due]={date:dd}; }
+  if(!(cv[B.cols.status]||{}).text) out[B.cols.status]={label:'New'};
+  await api(`mutation($b:ID!,$i:ID!,$v:JSON!){ change_multiple_column_values(board_id:$b,item_id:$i,column_values:$v,create_labels_if_missing:false){ id } }`,{b:String(B.id),i:String(it.id),v:JSON.stringify(out)});
+  try{ await monday.storage.setItem('case_ck_'+it.id,PC.serialize(st)); }catch(e){} }
+
+async function init(){
+  if(!monday){ $('#main').innerHTML='<div style="padding:30px">Open this inside monday.</div>'; return; }
+  const c=(await monday.get('context')).data||{}; if(c.theme&&c.theme!=='light') document.body.classList.add('dark');
+  monday.listen('context',r=>{ const t=(r.data||{}).theme; document.body.classList.toggle('dark',!!t&&t!=='light'); });
+  PC.injectCSS();
+  const [me,us]=await Promise.all([api('query{ me{ id name } }'),api('query{ users(limit:1000,kind:non_guests){ id name enabled } }')]);
+  S.me=me.me; S.users=(us.users||[]).filter(u=>u.enabled!==false).sort((a,b)=>a.name.localeCompare(b.name));
+  const main=$('#main'); main.innerHTML=''; const rc=recentCard();
+  PC.mountNewCase(main,{ api, monday, me:S.me, users:S.users, sideExtra:rc, onCreated:()=>{ setTimeout(()=>loadCases().then(()=>rc._draw()).catch(()=>{}),1500); } });
+  loadCases().then(()=>{ rc._draw(); sweep(); }).catch(e=>{ console.warn(e); rc._draw(); });
+}
+init().catch(e=>{ $('#main').innerHTML=''; $('#main').append(h('div',{style:'padding:30px'},'Could not load: '+e.message)); });
+})();
+</script>
+</body>
+</html>
