@@ -184,7 +184,7 @@ body{ background:var(--pd-bg); color:var(--pd-text); font-family:Figtree,Roboto,
 
     <div class="ed-section">
       <div class="ed-title">Tax / Reporting Details</div>
-      <p class="ed-hint">The year is added automatically: this year, or last year if that quarter or month hasn't happened yet. <span id="saveHint"></span></p>
+      <p class="ed-hint">The year is added automatically: this year, or last year if that quarter or month hasn't happened yet.</p>
       <div class="grid2">
         <div class="field"><label>Final Quarter You Are Responsible For Filing</label>
           <select id="fQuarter" data-col="color_mm8hp3mf"><option value=""></option><option>Quarter 1</option><option>Quarter 2</option><option>Quarter 3</option><option>Quarter 4</option></select>
@@ -517,7 +517,7 @@ function loadFiles() {
 }
 
 function clearForm(keepDate) {
-  ["legalName", "contactName", "firstPay", ...TAX_FIELDS].forEach(id => $(id).value = "");
+  ["legalName", "contactName", "firstPay", ...TAX_FIELDS].forEach(id => { $(id).value = ""; delete $(id).dataset.touched; });
   if (!keepDate) $("letterDate").value = todayISO();
   CONTACTS = []; buildContactPicks(); $("contactSub").textContent = "";
 }
@@ -537,17 +537,15 @@ function loadProject(projectId, preferSubId) {
     $("legalName").value = (cv.text_mm6eqhny && cv.text_mm6eqhny.text) || "";
     $("firstPay").value = (cv.date_mm6dq6nd && (cv.date_mm6dq6nd.date || "")) || "";
 
-    const subs = it.subitems || [];
-    // The termination letter subitem is found by name, so Task Keys can be renumbered
-    const term = subs.find(s => /termination letter/i.test(s.name));
-    if (term) {
-      M.termSubId = Number(term.id);
-      const v = {}; (term.column_values || []).forEach(c => v[c.id] = (c.text || "").trim());
-      TAX_FIELDS.forEach(id => { const col = $(id).dataset.col; setSelect($(id), v[col] || ""); });
-      $("saveHint").textContent = `Changes save to the "${term.name}" subitem.`;
-    } else {
-      $("saveHint").textContent = "This project has no “termination letter” task, so these details won't be saved to monday.";
-    }
+    // Tax answers: from the termination letter task when the project has one (found by name), otherwise from what the builder saved for this project
+    const term = (it.subitems || []).find(s => /termination letter/i.test(s.name)), v = {};
+    if (term) { M.termSubId = Number(term.id); (term.column_values || []).forEach(c => v[c.id] = (c.text || "").trim()); }
+    const cols = TAX_FIELDS.map(id => $(id).dataset.col);
+    if (cols.some(c => v[c])) TAX_FIELDS.forEach(id => setSelect($(id), v[$(id).dataset.col] || ""));
+    else { const pid = M.projectId; readAnswers(pid).then(saved => {
+      if (M.projectId !== pid) return;
+      TAX_FIELDS.forEach(id => { if (!$(id).value && !$(id).dataset.touched) setSelect($(id), saved[$(id).dataset.col] || ""); }); render();
+    }).catch(() => { if (M.projectId === pid) $("saveStatus").textContent = "Couldn't load the saved tax answers. Refresh to try again."; }); }
     if (!client) $("saveStatus").textContent = "⚠️ No client is linked in this project's Client column.";
     else $("saveStatus").textContent = "";
     render(); loadFiles();
@@ -575,16 +573,29 @@ function setSelect(sel, val) {
   sel.value = opt ? opt.value : "";
 }
 
-/* Save tax details back to the subitem's status columns */
-function saveToSubitem(sel) {
-  if (!M.sdk || !M.termSubId || M.loading) return;
-  const col = sel.dataset.col, label = sel.value;
-  const value = label ? { [col]: { label } } : { [col]: null };
+/* Tax answers are kept per project in the app's own storage, so no task is needed. A termination letter task, if there is one, is kept in step. */
+const answersKey = pid => "termletter_tax_" + pid;
+async function readAnswers(pid) {
+  const r = await M.sdk.storage.getItem(answersKey(pid));
+  if (!r || !r.data || r.errorMessage || r.data.error) throw new Error("monday did not return the saved answers");
+  try { return JSON.parse(r.data.value || "{}") || {}; } catch (e) { return {}; }
+}
+let saveQueue = Promise.resolve();
+function saveAnswer(sel) {
+  if (!M.sdk || !M.projectId) return;
+  sel.dataset.touched = "1";
+  const pid = M.projectId, sub = M.termSubId, col = sel.dataset.col, label = sel.value, all = {};
+  TAX_FIELDS.forEach(id => { if ($(id).value) all[$(id).dataset.col] = $(id).value; });
   $("saveStatus").textContent = "Saving…";
-  M.sdk.api(`mutation ($v: JSON!) { change_multiple_column_values(board_id: ${SUBITEMS_BOARD}, item_id: ${M.termSubId}, column_values: $v) { id } }`,
-    { variables: { v: JSON.stringify(value) } })
-    .then(r => { apiOk(r); $("saveStatus").textContent = "✓ Saved to subitem"; setTimeout(() => { if ($("saveStatus").textContent.startsWith("✓")) $("saveStatus").textContent = ""; }, 2500); })
-    .catch(err => { $("saveStatus").textContent = "Couldn't save to monday: " + (err.message || err); });
+  saveQueue = saveQueue.then(async () => {
+    const saved = Object.assign(await readAnswers(pid), all); if (!label) delete saved[col];
+    const r = await M.sdk.storage.setItem(answersKey(pid), JSON.stringify(saved));
+    if (r && r.data && r.data.success === false) throw new Error(r.data.error || "monday refused it");
+    if (sub) apiOk(await M.sdk.api(`mutation ($v: JSON!) { change_multiple_column_values(board_id: ${SUBITEMS_BOARD}, item_id: ${sub}, column_values: $v) { id } }`,
+      { variables: { v: JSON.stringify(label ? { [col]: { label } } : { [col]: null }) } }));
+    if (M.projectId !== pid) return;
+    $("saveStatus").textContent = "✓ Saved"; setTimeout(() => { if ($("saveStatus").textContent.startsWith("✓")) $("saveStatus").textContent = ""; }, 2500);
+  }).catch(err => { $("saveStatus").textContent = "Couldn't save to monday: " + (err.message || err); });
 }
 
 function loadProjects() {
@@ -649,7 +660,7 @@ function fillProjects() {
 
 /* ---------- Wire up ---------- */
 ["legalName", "contactName", "letterDate", "firstPay"].forEach(id => $(id).addEventListener("input", render));
-TAX_FIELDS.forEach(id => $(id).addEventListener("change", () => { render(); saveToSubitem($(id)); }));
+TAX_FIELDS.forEach(id => $(id).addEventListener("change", () => { render(); saveAnswer($(id)); }));
 $("printBtn").addEventListener("click", exportPdf);
 $("resetBtn").addEventListener("click", () => {
   if (!confirm("Clear the letter and start over?")) return;
