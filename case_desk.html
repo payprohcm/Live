@@ -224,7 +224,7 @@ async function loadState(){
 }
 async function firstOpen(){ // case made with "+ New item" on the board
   const extra={}; if(!ownerIds().length){ const rc=await roleCtx(); const ev=PC.evaluate(S.type,S.st,ctx()); const ppl=PC.rolePeople(ev.activeRole,rc); if(ppl.length) extra[S.B.cols.owner]={personsAndTeams:ppl}; }
-  if(!colVal(S.B.cols.due)){ const d=PC.dueFor(S.type,vals(),createdISO()); if(d) extra[S.B.cols.due]={date:d}; }
+  if(!colVal(S.B.cols.due)){ const d=PC.dueFor(S.type,vals(),createdISO(),S.st.a); if(d) extra[S.B.cols.due]={date:d}; }
   if(!txt(S.B.cols.status)) extra[S.B.cols.status]={label:'New'};
   await autoCheckAll(true,extra);
 }

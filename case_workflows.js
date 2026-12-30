@@ -139,15 +139,15 @@ PC.TYPES = [
     sections:[
       { id:'am1', role:'am', n:'Log the request', steps:[
         logStep({ fields:['etype','check','reason','caused','sdach','courier','print'], req:['etype','check','caused','sdach','courier'] })]},
-      { id:'mgr', role:'mgr', n:'Approval', cond:c=>!NO(c.v.sdach), condText:'Only if Same-Day ACH', steps:[
+      { id:'mgr', role:'mgr', n:'Approval', cond:c=>!NO(c.v.sdach), condText:'Only if Same Day ACH', steps:[
         { id:'appr', n:'Approve or decline', det:'Approved: rebuild the payroll calendar and add notes. Declined: the AM calls the client and closes the case.',
-          decision:[{l:'Approve',set:{approved:'Yes'},approval:true},{l:'Decline',set:{approved:'No'}}], sign:'I reviewed this Same-Day ACH request.' }]},
+          decision:[{l:'Approve',set:{approved:'Yes'},approval:true},{l:'Decline',set:{approved:'No'}}], sign:'I reviewed this Same Day ACH request.' }]},
       { id:'am2', role:'am', n:'Prepare & process', cond:c=>!NO(c.v.approved), condText:'Skipped if declined', steps:[
         { id:'courier', n:'Schedule the courier', fields:['corder','ccost'], req:['corder','ccost'], auto:true, cond:c=>YES(c.v.courier), condText:'Only if Courier = Yes' },
-        { id:'bill', n:'Bill the client', fields:['fee'], req:['fee'], cond:c=>c.v.caused!=='PayPro', condText:'Skipped if PayPro caused it', det:'Same-Day ACH $150, One-Day $100, courier = cost + 20%.' },
+        { id:'bill', n:'Bill the client', fields:['fee'], req:['fee'], cond:c=>c.v.caused!=='PayPro', condText:'Skipped if PayPro caused it', det:'Same Day ACH $150, One-Day $100, courier = cost + 20%.' },
         { id:'proc', n:'Process & approve the payroll', after:'bill' }]},
-      { id:'fin', role:'fin', n:'Same-day ACH', cond:c=>YES(c.v.sdach)&&!NO(c.v.approved), condText:'Only if Same-Day ACH', steps:[
-        { id:'sdach', n:'Send the same-day ACH' }]},
+      { id:'fin', role:'fin', n:'Same Day ACH', cond:c=>YES(c.v.sdach)&&!NO(c.v.approved), condText:'Only if Same Day ACH', steps:[
+        { id:'sdach', n:'Send the Same Day ACH' }]},
       { id:'am3', role:'am', n:'Close out', steps:[
         { id:'tell', n:'Notify the client', det:c=>NO(c.v.approved)?'Declined: call the client.':'Include the courier order # if delivered.' },
         closeStep ]}
@@ -194,13 +194,13 @@ PC.TYPES = [
         logStep({ det:'Charge or refund, and the invoice #.', fields:['amount'], req:['desc'] }),
         { id:'isolved', n:'Add one-time billing in iSolved' },{ id:'verify', n:'Verify the invoice' }, closeStep ]}
     ]},
-  { id:'corr', name:'Correction Payroll', board:'sa', caseType:'Correction Payroll', due:{field:'eff',else:1},
+  { id:'corr', name:'Correction / Same Day ACH Payroll', board:'sa', caseType:'Correction Payroll', due:{field:'eff',else:1,ask:{k:'sdach',v:'Yes',bd:0}},
     sections:[
       { id:'am1', role:'am', n:'Build', steps:[
-        logStep({ det:'Type, employees, direct deposit vs live check.', fields:['eff'], req:['desc','eff'] }),
+        logStep({ det:'Type, employees, direct deposit vs live check.', fields:['eff'], req:['desc','eff'], ask:[{k:'sdach',t:'Same Day ACH needed?',o:['Yes','No']}] }),
         { id:'build', n:'Build & submit in iSolved' },
         { id:'fee', n:'Bill the fee', fields:['amount'], optional:true, det:'Mark Not needed if no fee applies.' }]},
-      { id:'fin', role:'fin', n:'Send funds', steps:[{ id:'funds', n:'Process & send funds (same-day ACH)' }]},
+      { id:'fin', role:'fin', n:'Send funds', cond:c=>c.a.sdach==='Yes', condText:'Only if Same Day ACH needed', steps:[{ id:'funds', n:'Process & send funds (Same Day ACH)' }]},
       { id:'am2', role:'am', n:'Confirm', steps:[{ id:'confirm', n:'Confirm with the client' }, closeStep ]}
     ]},
   { id:'lnc', name:'Legal Name Change', board:'sa', caseType:'Legal Name Change', due:{bd:10},
@@ -307,10 +307,11 @@ PC.addBizDays = (iso,n) => { const d=new Date((iso||PC.today())+'T12:00:00'); le
 /* same math as the ACH board formula: WORKDAYS(created, check date) - 1 */
 PC.bizDaysPast = (checkIso, createdIso) => { if(!checkIso) return null; const a=new Date(checkIso+'T12:00:00'), b=new Date((createdIso||PC.today())+'T12:00:00');
   const lo=a<b?a:b, hi=a<b?b:a; let n=0; const d=new Date(lo); while(d<=hi){ const w=d.getDay(); if(w&&w<6) n++; d.setDate(d.getDate()+1); } return Math.max(0,n-1); };
-PC.dueFor = (type, v, createdIso) => { const r=type.due||{}; if(r.field && r.field!=='due' && v[r.field]) return v[r.field];
+PC.dueFor = (type, v, createdIso, a) => { const r=type.due||{}; if(r.ask && a && a[r.ask.k]===r.ask.v) return PC.addBizDays(createdIso||PC.today(), r.ask.bd); if(r.field && r.field!=='due' && v[r.field]) return v[r.field];
   if(r.field==='due') return v.due||''; const n = r.field ? r.else : r.bd; return n==null?'':PC.addBizDays(createdIso||PC.today(), n); };
 PC.dueText = type => { const r=type.due||{}, f={check:'Check Date',eff:'Effective Date',due:'the answer deadline'};
   if(r.field==='due') return 'Due Date = the answer deadline';
+  if(r.ask) return `Due Date = today if Same Day ACH, else ${f[r.field]}, else +${r.else} business day${r.else===1?'':'s'}`;
   if(r.field) return `Due Date = ${f[r.field]||r.field}${r.else!=null?`, else +${r.else} business day${r.else===1?'':'s'}`:''}`;
   return r.bd===0?'Due Date = today':`Due Date = +${r.bd} business day${r.bd===1?'':'s'}`; };
 
@@ -589,7 +590,7 @@ PC.mountNewCase = (root, o) => {
     (st.fields||[]).filter(k=>k!=='priority').forEach(k=>g.append(fieldBox(k,(st.req||[]).includes(k))));
     if(t.ownerPick){ g.append(h('div',{class:'nc-f'},h('label',null,'Owner',h('span',{class:'nc-req'},' *')),PC.fieldInput({type:'people'},S.owner,v=>{ S.owner=v; render(); },{users}))); }
     if(t.id==='ach' && S.v.check){ const d=c.bd; g.append(h('div',{class:'nc-f wide'},h('span',{class:'nc-flag'+(d>5?' bad':d>2?' warn':'')},`${d} business day${d===1?'':'s'} past check date`+(d>5?' ❌ Past the 5-day bank limit: the bank won’t allow this reversal':d>2?' ⚠️ Needs CS Manager approval (Daniel Bratta)':'')))); }
-    if(t.id==='ex' && S.v.sdach==='Yes') g.append(h('div',{class:'nc-f wide'},h('span',{class:'nc-flag warn'},'⚠️ Same-Day ACH goes to the Manager (Daniel Bratta) for approval first')));
+    if(t.id==='ex' && S.v.sdach==='Yes') g.append(h('div',{class:'nc-f wide'},h('span',{class:'nc-flag warn'},'⚠️ Same Day ACH goes to the Manager (Daniel Bratta) for approval first')));
     (st.ask||[]).forEach(q=>{ if(!PC.askVisible(q,c)) return; g.append(h('div',{class:'nc-f wide'},h('label',null,q.t,h('span',{class:'nc-req'},' *'),h('span',{class:'nc-lock'},'  (decides which steps apply)')),
       h('div',{class:'nc-q'},q.o.map(x=>h('button',{type:'button',class:S.a[q.k]===x?'on':'',onclick:()=>{ S.a[q.k]=x; render(); }},x))))); });
     card.append(g, h('hr',{class:'nc-sep'}));
@@ -597,7 +598,7 @@ PC.mountNewCase = (root, o) => {
     const nm=h('input',{class:'pc-in'}); nm.value=caseName(); nm.addEventListener('input',()=>{ S.name=nm.value; });
     g2.append(h('div',{class:'nc-f wide'},h('label',null,'Case name'),nm));
     g2.append(fieldBox('priority',false));
-    const dueAuto = t.due&&t.due.field!=='due'; if(!(st.fields||[]).includes('due')){ const auto=PC.dueFor(t,S.v,PC.today());
+    const dueAuto = t.due&&t.due.field!=='due'; if(!(st.fields||[]).includes('due')){ const auto=PC.dueFor(t,S.v,PC.today(),S.a);
       g2.append(h('div',{class:'nc-f'},h('label',null,'Due Date'),PC.fieldInput({type:'date'},S.v.due||auto,v=>{ S.v.due=v; S.v._dueEdited=true; render(); }),dueAuto&&!S.v._dueEdited?h('div',{class:'nc-lock',style:'margin-top:3px'},PC.dueText(t)):null)); }
     if(S.contacts.length){ g2.append(h('div',{class:'nc-f wide'},h('label',null,'Contacts (who asked)'),h('div',{class:'nc-contacts'},S.contacts.map(x=>{ const cb=h('input',{type:'checkbox'}); cb.checked=S.ct.includes(x.id); cb.onchange=()=>{ S.ct=cb.checked?[...S.ct,x.id]:S.ct.filter(y=>y!==x.id); }; return h('label',null,cb,x.name+(x.title?` (${x.title})`:'')); })))); }
     const dreq=(st.req||[]).includes('desc'); const ta=h('textarea',{class:'pc-in',rows:4,placeholder:'What did the client ask for? Anything the next person needs to know.'}); ta.value=S.desc;
@@ -635,7 +636,7 @@ PC.mountNewCase = (root, o) => {
       const vals={}; const put=(id,v)=>{ if(id && cols[id]){ const x=PC.toValue(cols[id],v); if(x!=null) vals[id]=x; } };
       put(b.cols.client,[cl.id]); put(b.cols.code,cl.code); if(b.cols.caseType) put(b.cols.caseType,t.caseType);
       Object.keys(S.v).forEach(k=>{ if(k==='due'||k==='priority'||k.startsWith('_')) return; put(PC.colId(b,k),S.v[k]); });
-      put(b.cols.priority,S.v.priority||'Medium'); put(b.cols.due,S.v.due||PC.dueFor(t,S.v,PC.today()));
+      put(b.cols.priority,S.v.priority||'Medium'); put(b.cols.due,S.v.due||PC.dueFor(t,S.v,PC.today(),S.a));
       if(S.ct.length) put(b.cols.contacts,S.ct); if(S.desc.trim()) put(b.cols.desc,S.desc.trim());
       const st=previewState(); const ctxR={ amIds:cl.amIds, ownerIds:t.ownerPick&&S.owner?[S.owner]:[], creatorId:me.id, answers:S.a };
       const ev=PC.evaluate(t,st,ctx()); const people=PC.rolePeople(ev.activeRole,ctxR);
