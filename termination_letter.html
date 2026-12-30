@@ -478,7 +478,7 @@ async function uploadToProject(blob, name) {
 const PROJECTS_BOARD = 18427798550, SUBITEMS_BOARD = 18427798554, CONTACTS_BOARD = 18424452841;
 const PROJECT_FILES_COL = "file_mma2fnf1", SUB_FILES_COL = "file_mm7977g6";
 const COL_CLIENT = "board_relation_mm6g1zp5";
-const M = { sdk: null, projectId: null, termSubId: null, loading: false, allItems: [] };
+const M = { sdk: null, projectId: null, loading: false, allItems: [] };
 
 function notice(message, type) {
   if (M.sdk) M.sdk.execute("notice", { message, type: type || "info", timeout: 6000 }); else alert(message);
@@ -522,8 +522,8 @@ function clearForm(keepDate) {
   CONTACTS = []; buildContactPicks(); $("contactSub").textContent = "";
 }
 
-function loadProject(projectId, preferSubId) {
-  M.projectId = Number(projectId); M.termSubId = null; M.loading = true;
+function loadProject(projectId) {
+  M.projectId = Number(projectId); M.loading = true;
   clearForm(true); $("saveStatus").textContent = "Loading project…"; render();
   const q = `query { items(ids: [${M.projectId}]) { id name
       client: column_values(ids: ["${COL_CLIENT}"]) { ... on BoardRelationValue { linked_items { id name
@@ -537,15 +537,13 @@ function loadProject(projectId, preferSubId) {
     $("legalName").value = (cv.text_mm6eqhny && cv.text_mm6eqhny.text) || "";
     $("firstPay").value = (cv.date_mm6dq6nd && (cv.date_mm6dq6nd.date || "")) || "";
 
-    // Tax answers: from the termination letter task when the project has one (found by name), otherwise from what the builder saved for this project
-    const term = (it.subitems || []).find(s => /termination letter/i.test(s.name)), v = {};
-    if (term) { M.termSubId = Number(term.id); (term.column_values || []).forEach(c => v[c.id] = (c.text || "").trim()); }
-    const cols = TAX_FIELDS.map(id => $(id).dataset.col);
-    if (cols.some(c => v[c])) TAX_FIELDS.forEach(id => setSelect($(id), v[$(id).dataset.col] || ""));
-    else { const pid = M.projectId; readAnswers(pid).then(saved => {
+    // Tax answers live on the project. Until a project has its own, start from what an older termination letter task holds (read only)
+    const term = (it.subitems || []).find(s => /termination letter/i.test(s.name)), old = {}, pid = M.projectId;
+    if (term) (term.column_values || []).forEach(c => old[c.id] = (c.text || "").trim());
+    readAnswers(pid).then(saved => {
       if (M.projectId !== pid) return;
-      TAX_FIELDS.forEach(id => { if (!$(id).value && !$(id).dataset.touched) setSelect($(id), saved[$(id).dataset.col] || ""); }); render();
-    }).catch(() => { if (M.projectId === pid) $("saveStatus").textContent = "Couldn't load the saved tax answers. Refresh to try again."; }); }
+      TAX_FIELDS.forEach(id => { if (!$(id).dataset.touched) setSelect($(id), (saved || old)[$(id).dataset.col] || ""); }); render();
+    }).catch(() => { if (M.projectId === pid) $("saveStatus").textContent = "Couldn't load the saved tax answers. Refresh to try again."; });
     if (!client) $("saveStatus").textContent = "⚠️ No client is linked in this project's Client column.";
     else $("saveStatus").textContent = "";
     render(); loadFiles();
@@ -573,26 +571,24 @@ function setSelect(sel, val) {
   sel.value = opt ? opt.value : "";
 }
 
-/* Tax answers are kept per project in the app's own storage, so no task is needed. A termination letter task, if there is one, is kept in step. */
+/* Tax answers are kept per project in the app's own storage, so no task is needed. */
 const answersKey = pid => "termletter_tax_" + pid;
 async function readAnswers(pid) {
   const r = await M.sdk.storage.getItem(answersKey(pid));
   if (!r || !r.data || r.errorMessage || r.data.error) throw new Error("monday did not return the saved answers");
-  try { return JSON.parse(r.data.value || "{}") || {}; } catch (e) { return {}; }
+  try { return JSON.parse(r.data.value || "null"); } catch (e) { return null; } // null = nothing saved for this project yet
 }
 let saveQueue = Promise.resolve();
 function saveAnswer(sel) {
   if (!M.sdk || !M.projectId) return;
   sel.dataset.touched = "1";
-  const pid = M.projectId, sub = M.termSubId, col = sel.dataset.col, label = sel.value, all = {};
+  const pid = M.projectId, col = sel.dataset.col, label = sel.value, all = {};
   TAX_FIELDS.forEach(id => { if ($(id).value) all[$(id).dataset.col] = $(id).value; });
   $("saveStatus").textContent = "Saving…";
   saveQueue = saveQueue.then(async () => {
-    const saved = Object.assign(await readAnswers(pid), all); if (!label) delete saved[col];
+    const saved = Object.assign(await readAnswers(pid) || {}, all); if (!label) delete saved[col];
     const r = await M.sdk.storage.setItem(answersKey(pid), JSON.stringify(saved));
     if (r && r.data && r.data.success === false) throw new Error(r.data.error || "monday refused it");
-    if (sub) apiOk(await M.sdk.api(`mutation ($v: JSON!) { change_multiple_column_values(board_id: ${SUBITEMS_BOARD}, item_id: ${sub}, column_values: $v) { id } }`,
-      { variables: { v: JSON.stringify(label ? { [col]: { label } } : { [col]: null }) } }));
     if (M.projectId !== pid) return;
     $("saveStatus").textContent = "✓ Saved"; setTimeout(() => { if ($("saveStatus").textContent.startsWith("✓")) $("saveStatus").textContent = ""; }, 2500);
   }).catch(err => { $("saveStatus").textContent = "Couldn't save to monday: " + (err.message || err); });
@@ -647,7 +643,7 @@ function fillProjects() {
         const it = (apiOk(r).items || [])[0]; if (!it) return;
         const proj = it.parent_item || it;
         $("lockedName").textContent = proj.name; $("lockedNote").style.display = "block";
-        loadProject(proj.id, it.parent_item ? it.id : null);
+        loadProject(proj.id);
       });
     } else if (!started) {
       started = true;
@@ -664,7 +660,7 @@ TAX_FIELDS.forEach(id => $(id).addEventListener("change", () => { render(); save
 $("printBtn").addEventListener("click", exportPdf);
 $("resetBtn").addEventListener("click", () => {
   if (!confirm("Clear the letter and start over?")) return;
-  if (M.projectId) loadProject(M.projectId, M.termSubId); else { clearForm(false); render(); }
+  if (M.projectId) loadProject(M.projectId); else { clearForm(false); render(); }
 });
 $("letterDate").value = todayISO();
 render();
