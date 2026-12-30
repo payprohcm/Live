@@ -119,6 +119,7 @@ input.inline{padding:2px 6px}
 .chip{background:var(--chip);border-radius:3px;padding:1px 7px;font-size:14.5px}
 .status{width:100%;border-radius:3px;color:#fff;padding:5px;font-size:15px}
 .check{color:var(--ok);font-size:18px;font-weight:700}
+.cbx{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border:2px solid #a9adb8;border-radius:5px;background:#fff;color:#fff;font-size:15px;font-weight:700;line-height:1}.cbx.on{background:var(--ok);border-color:var(--ok)}
 .person{display:inline-flex;align-items:center;gap:5px;background:var(--chip);border-radius:12px;padding:1px 8px 1px 2px;font-size:14.5px}
 .person img,.person .ini{width:20px;height:20px;border-radius:50%;background:#579bfc;color:#fff;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
 .pop{position:fixed;z-index:50;background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:6px;max-height:300px;overflow:auto;min-width:200px}
@@ -522,15 +523,14 @@ table.rel.cases td{border-bottom-color:var(--line2)}
 .ts-edit td:nth-child(2){min-width:220px}.ts-edit td:nth-child(3) select{min-width:125px}.ts-edit td:nth-child(4),.ts-edit td:nth-child(5){width:60px}
 
 .modal.ts-modal{max-width:1400px}
-.ts-edit .ts-start{width:190px;white-space:normal;text-align:left;font-size:13.5px}
+.ts-edit td input.req{width:84px;min-width:84px}.ts-edit td input.req.bad{border-color:#d83a52;background:#fff0f2}
 .ts-edit td.duecell{white-space:nowrap;width:auto!important}.ts-edit td.duecell input.n{width:56px}.ts-edit td.duecell select{width:auto;margin-left:4px}
-.ts-pick{max-width:360px}.ts-pick .opt{display:flex;gap:8px;align-items:center;cursor:pointer}.ts-pick .opt input{width:auto;margin:0}
-.ts-edit tr.fl-now td{background:rgba(0,200,117,.12)}.flow-btn{margin-left:8px}
+
 .ts-edit td.keycell{white-space:nowrap}.wf-badge{display:inline-block;width:18px;margin-left:3px;font-size:13px;cursor:help}
 .lt-set .lt-reset{padding:2px 8px!important;font-size:13px!important;white-space:nowrap}
 .lt-tbl th.cb,.lt-tbl td.cb{width:80px;text-align:center}.lt-tbl td.cb input{width:17px;height:17px;margin:2px 0 0;cursor:pointer}.lt-tbl tr.skip td.cb{text-decoration:none}.lt-tbl .onproj{font-size:12.5px;color:var(--na)}
 .lt-tbl tr.off td:not(.cb){color:var(--na)}.lt-tbl tr.off .cat{opacity:.45}
-.ts-edit td:nth-child(8) select{min-width:90px;max-width:120px}.ts-edit td:nth-child(6) select{min-width:130px!important;max-width:150px}.ts-edit td:nth-child(7) select{min-width:88px}.ts-edit td:nth-child(2){min-width:200px}.fl-tbl td{min-width:0!important;width:auto!important;padding:7px 10px}.fl-tbl td:nth-child(4){min-width:130px!important}
+.ts-edit td:nth-child(6) select{min-width:185px!important;max-width:200px}.ts-edit td:nth-child(7) select{min-width:165px;max-width:none}.ts-edit td:nth-child(2){min-width:200px}
 .lt-group{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:14px 2px 6px;padding-bottom:4px;border-bottom:1px solid var(--line)}
 .lt-sets h4+.lt-group{margin-top:2px}
 .file .file-del{visibility:hidden;margin-left:6px;font-size:14px;padding:0 4px;opacity:.7}
@@ -775,14 +775,14 @@ async function loadUsers(){
 /* ================= TEMPLATES (monday app storage) ================= */
 let tplVersion=null;
 async function loadTemplates(){
-  let value=null;
+  let value=null, failed=false;
   try{ const r = await monday.storage.getItem(CFG.STORAGE_KEY); value = r && r.data ? r.data.value : null; tplVersion = r&&r.data?r.data.version:null; }
-  catch(e){ console.warn('storage get failed',e); }
+  catch(e){ console.warn('storage get failed',e); failed=true; }
   const parsed = parseJSON(value,null);
   if(Array.isArray(parsed)){ S.templates = parsed.map(normTags); return; }
   // first run: seed from embedded starter templates
   S.templates = (parseJSON(($('#seed-templates')||{}).textContent,[]) || []).map(normTags);
-  if(S.templates.length){ try{ await saveTemplates(true); }catch(e){ console.warn('seed save failed',e); } }
+  if(S.templates.length&&!failed&&!value){ try{ await saveTemplates(true); }catch(e){ console.warn('seed save failed',e); } }
 }
 /* Tags: free-typed labels on templates (like a tag system). Older templates with no tags field default to Implementation. */
 function normTags(t){ if(!Array.isArray(t.tags)) t.tags = t.tags ? String(t.tags).split(',').map(x=>x.trim()).filter(Boolean) : ['Implementation']; return t; }
@@ -1415,7 +1415,7 @@ function fieldValue(f){
     const cv=f.cvMap[f.id]||{}; const text=type==='long_text'?longText(cv):(cv.text||''); box.innerHTML='';
     if(type==='status'){ if(text) box.append(h('div',{class:'status',style:`background:${(col.colors||{})[text]||'#c4c4c4'}`},text)); }
     else if(type==='dropdown'){ text.split(', ').filter(Boolean).forEach(t=>box.append(h('span',{class:'chip'+(f.id===ATTN.FLAG?(t==='Overdue'?' attn-red':' attn-amber'):'')},t))); }
-    else if(type==='checkbox'){ const v=cvParse(cv); if(v&&(v.checked===true||v.checked==='true')) box.append(h('span',{class:'check'},'✓')); }
+    else if(type==='checkbox'){ const v=cvParse(cv); if(f.id===TS.PRIORS) box.append(h('span',{class:'cbx'+(v&&(v.checked===true||v.checked==='true')?' on':''),role:'checkbox'},v&&(v.checked===true||v.checked==='true')?'✓':'')); else if(v&&(v.checked===true||v.checked==='true')) box.append(h('span',{class:'check'},'✓')); }
     else if(type==='people'){ const ids=personIds(cv); if(ids.length) ids.forEach(id=>box.append(personChip(id))); else if(text) box.append(text); }
     else if(type==='date'){ const v=cvParse(cv); box.append(fmtDate(v&&v.date||text)); if(!ro) box.append(h('span',{class:'cal-ico'},'📅')); }
     else if(type==='board_relation'){ const li=cv.linked_items||[]; if(li.length) li.forEach(x=>box.append(h('a',{class:'link chip',onclick:e=>{e.stopPropagation();openItem(x.id);}},x.name))); }
@@ -2058,7 +2058,7 @@ async function renderCases(v){
 const PROJECT_BOARD = 18427798550;
 const PROJ = {
   info:[['name','Name'],['project_owner','Owner'],['color_mm6gkz5v','Project Type'],['project_status','Status'],['date_mm6g9yy6','Start Date'],['date_mm6gsh4v','End Date'],
-        ['formula_mm6gsbt4','Days Open'],['date_mm6gx3gn','Go Live'],['date_mm6ggk1s','Next Payroll Date'],['date_mmaf4mya','Next Task Due',{attn:true}],['dropdown_mmafs2sw','Needs Attention',{attn:true}]],
+        ['formula_mm6gsbt4','Days Open'],['date_mm6gx3gn','Go Live'],['date_mm6ggk1s','Next Payroll Date'],['date_mmaf4mya','Next Task Due',{attn:true}],['dropdown_mmafs2sw','Needs Attention',{attn:true}],['boolean_mma5v0mt','Has Prior Wages']],
   timing:[['lookup_mma3axp5','Pay Frequency'],['date_mm6ggk1s','Next Payroll Date'],['date_mm7emm1z','Period Begin Date'],['date_mm7ejavs','Period End Date']],
   links:[['board_relation_mm6g1zp5','Client',{link:{board:18424452825,sub:'text_mm6eqhny',ph:'Search clients by code or legal name…'}}],['board_relation_mm6t9xtk','Link to Opportunity',{link:{board:18424452838,ph:'Search opportunities by name…'}}]],
   revenue:[['lookup_mm7fwpbh','New Annual Revenue',{thru:{rel:'board_relation_mm6g1zp5',board:18424452825,col:'numeric_mm6dwe7n',type:'numbers'}}],['numeric_mm7fg2ss','Implementation Fee'],['long_text_mm7fgtpf','Implementation Fee Notes',{left:true}]],
@@ -2122,7 +2122,7 @@ async function renderProject(){
     const n=S.taskFilter==='all'?P.subs.length:S.taskFilter==='done'?nDone:P.subs.length-nDone; none.textContent=n?'':!P.subs.length?'No tasks yet.':S.taskFilter==='done'?'Nothing done yet.':'All tasks are done 🎉'; none.style.display=n?'none':''; };
   [['open','Not done',P.subs.length-nDone],['done','Done',nDone],['all','All',P.subs.length]].forEach(([f,l,n])=>
     seg.append(h('button',{'data-f':f,onclick:()=>{ S.taskFilter=f; applyFilter(); }},l,h('span',{class:'cnt'},n))));
-  const tasks=h('div',{class:'card'},h('h3',null,h('span',null,'✅ Project Tasks'),seg,S.viewOnly?null:(()=>{ const b=h('button',{class:'btn small hidden flow-btn',title:'Which task starts next, when it’s due and who gets it',onclick:()=>openFlow()},''); flowButton(b); return b; })(),S.viewOnly?null:h('button',{class:'btn primary small lt-open',onclick:()=>{ S.projSub='load'; renderProject(); const sv=$('#projectView'); if(sv) sv.scrollTop=0; }},'+ Load Tasks')),
+  const tasks=h('div',{class:'card'},h('h3',null,h('span',null,'✅ Project Tasks'),seg,S.viewOnly?null:h('button',{class:'btn primary small lt-open',onclick:()=>{ S.projSub='load'; renderProject(); const sv=$('#projectView'); if(sv) sv.scrollTop=0; }},'+ Load Tasks')),
     h('div',{class:'tablewrap',style:'max-height:420px;overflow:auto'},h('table',{class:'rel ptasks'},
       h('thead',null,h('tr',null,h('th',null,'Task'),PROJ.taskCols.map(c=>h('th',null,c[1])))),
       h('tbody',null,P.subs.map(t=>h('tr',{class:String(t.id)===String(S.itemId)?'current':null,'data-done':isDone(t)?'1':'0'},
@@ -2329,7 +2329,7 @@ async function attnSweep(){
   }catch(e){ console.warn('attention sweep',e); }
 }
 /* on open: this project now, then every open project if it's been a while */
-async function attnOnOpen(){ if(CFG.MODE==='client') return; await flowRun(S.sub&&S.sub.parent_item&&S.sub.parent_item.id); await attnOne(S.sub&&S.sub.parent_item&&S.sub.parent_item.id); await attnSweep(); }
+async function attnOnOpen(){ if(CFG.MODE==='client') return; await flowRun(S.sub&&S.sub.parent_item&&S.sub.parent_item.id,{quiet:true}); await attnOne(S.sub&&S.sub.parent_item&&S.sub.parent_item.id); await attnSweep(); }
 
 /* ================= TASK SETS (load subitem lists onto a project; replaces the Task List To Load workflow) ================= */
 const TS = { PRIORS:'boolean_mma5v0mt', KEY:'taskdash_tasksets_v1', CAT:'color_mm98dw24', LOADED:'dropdown_mm7jphzk', TYPE:'color_mm6gkz5v', OWNER:'project_owner' };
@@ -2367,11 +2367,12 @@ function tsMerge1(){ // 2026-12-18: Implementation Fee + Prior Wages moved under
   if(!nc.description||/Core onboarding/.test(nc.description)) nc.description='Untick Collect implementation fee or the prior wage tasks (8–11) in the preview when they don’t apply.';
   S.tsets=S.tsets.filter(x=>x!==imp&&x!==pw); nc._merged1=true; return true;
 }
+async function tsRead(){ const r=await monday.storage.getItem(TS.KEY); if(!r||!r.data||r.errorMessage||r.data.error) throw new Error('monday did not return the saved task sets'); return r.data.value; } // throws, so a failed read is never taken for “no task sets yet”
 async function tsLoad(){
   if(!S.teams){ S.teams=FLOW.TEAMS; api('query{ teams{ id name } }').then(d=>{ if((d.teams||[]).length) S.teams=d.teams.map(t=>[String(t.id),t.name]).sort((a,b)=>a[1].localeCompare(b[1])); }).catch(()=>{}); }
   if(S.tsets) return S.tsets;
-  let v=null; try{ const r=await monday.storage.getItem(TS.KEY); v=r&&r.data?r.data.value:null; }catch(e){ console.warn('tasksets get',e); }
-  const p=parseJSON(v,null);
+  const v=await tsRead();
+  const p=parseJSON(v,null); if(v&&!Array.isArray(p)) throw new Error('the saved task sets could not be read');
   if(Array.isArray(p)){ S.tsets=p; if(tsMerge1()|tsGroup1()|tsFlag1()) await tsSave(true).catch(e=>console.warn(e)); if(tsFlow1()) await tsSave(true).catch(e=>console.warn(e)); p.forEach(s=>{ if(s.name==='Time Tracking'&&!s._renamedTM){ s.name='Time Management'; s._renamedTM=true; } }); p.forEach(s=>(s.tasks||[]).forEach(t=>{ if(t.owner==null){ t.owner=t.assignOwner?'project':''; delete t.assignOwner; } })); } else { S.tsets=tsSeed(); tsFlow1(); try{ await tsSave(true); }catch(e){ console.warn('tasksets seed',e); } }
   return S.tsets;
 }
@@ -2425,7 +2426,7 @@ async function renderLoadTasks(){
     const nNew=rows.filter(r=>!r.skip&&!r.off).length, nOff=rows.filter(r=>r.off).length;
     right.append(h('h4',null,rows.length?`Preview · ${nNew} to load`+(nOff?`, ${nOff} unticked`:'')+(rows.filter(r=>r.skip).length?`, ${rows.filter(r=>r.skip).length} already on project`:''):'Preview'));
     if(!rows.length) right.append(h('div',{class:'muted lt-empty'},'Pick one or more task sets to see the subitems they will create.'));
-    else right.append(h('div',{class:'lt-tbl'},h('table',null,h('thead',null,h('tr',null,h('th',null,'Key'),h('th',null,'Subitem'),h('th',null,'Category'),h('th',null,'Starts'),h('th',{class:'cb',title:'Untick to leave a task out of this load'},'Include'))),
+    else right.append(h('div',{class:'lt-tbl'},h('table',null,h('thead',null,h('tr',null,h('th',null,'Key'),h('th',null,'Subitem'),h('th',null,'Category'),h('th',null,'Requires'),h('th',{class:'cb',title:'Untick to leave a task out of this load'},'Include'))),
       h('tbody',null,rows.map(({t,skip,off})=>h('tr',{class:skip?'skip':off?'off':null,title:skip?'Already on this project':tsOnLoadText(t)},h('td',{class:'key'},t.taskKey||'—'),h('td',null,t.name),
         h('td',null,t.category?h('span',{class:'cat',style:'background:'+(catColors[t.category]||'#c4c4c4')},t.category):''),
         h('td',{class:'muted',style:'font-size:13px'},startText(t,allDefs())),
@@ -2452,8 +2453,8 @@ async function resetTaskSet(set){
       if(fails.length) banner(`Reset had ${fails.length} problem${fails.length>1?'s':''}: ${fails[0]}`); else notice(`“${set.name}” reset`+(n?` · ${n} subitem${n>1?'s':''} deleted`:''));
       attnSoon(P.id); S.tsPick=null; S.project=null; renderProject(); }},'Delete & reset'))]);
 }
-function tsOnLoadText(t){ const p=[startText(t,allDefs())]; if(t.start!=='manual') p.push('Due '+dueText(t)); const ow=tsOwnerName(t.owner); if(ow) p.push('Owner: '+ow+(t.assign==='load'?' (when loaded)':' (when it starts)')); return p.join(' · '); }
-function tsOwnerName(o){ if(!o) return ''; if(o==='project') return 'Project owner'; if(o==='prev') return 'Same as task before'; o=String(o); if(o.startsWith('team:')){ const t=(S.teams||FLOW.TEAMS).find(x=>x[0]===o.slice(5)); return t?t[1]+' (team)':'team '+o.slice(5); } const u=S.usersById&&S.usersById[o]; return u?u.name:'user '+o; }
+function tsOnLoadText(t){ const rq=reqNames(t,allDefs()), p=[rq?'Starts when Done: '+rq:'Starts when loaded']; p.push('Due '+dueText(t)); const ow=tsOwnerName(t.owner); if(ow) p.push('Owner: '+ow+(t.assign==='load'||!rq?' (at load)':' (after required task)')); return p.join(' · '); }
+function tsOwnerName(o){ if(!o) return ''; if(o==='project') return 'Project owner'; if(o==='prev') return 'Same as required task'; o=String(o); if(o.startsWith('team:')){ const t=(S.teams||FLOW.TEAMS).find(x=>x[0]===o.slice(5)); return t?t[1]+' (team)':'team '+o.slice(5); } const u=S.usersById&&S.usersById[o]; return u?u.name:'user '+o; }
 async function doLoadTasks(rows,chosen){
   const P=S.project; const btn=document.querySelector('.lt-foot .btn.primary'); btn.disabled=true;
   const ownerIds=((parseJSON((P.cvMap[TS.OWNER]||{}).value,{})||{}).personsAndTeams||[]).map(p=>({id:Number(p.id),kind:p.kind||'person'}));
@@ -2470,10 +2471,8 @@ async function doLoadTasks(rows,chosen){
   // prior wage tasks loaded -> tick Has Prior Wages
   if(ok&&rows.some(r=>r.t.flag==='priors')){ try{ await writeColumns(PROJECT_BOARD,P.id,{[TS.PRIORS]:{checked:'true'}}); }catch(e){ fails.push('Has Prior Wages: '+friendlyWriteError(e)); } }
   if(ok){ btn.textContent='Setting up hand-offs…';
-    try{ if(!S.templates||!S.templates.length) await loadTemplates();
-      const f=flowBuild(await flowGet(P.id),P.subs.map(t=>({id:t.id,name:t.name,key:String((t.cv[CFG.SUB.taskKey]||{}).text||'').trim()})),chosen.map(x=>x.id),made,false);
-      await flowPut(P.id,f); await flowIndex(P.id,true); await flowRun(P.id,{today:true,quiet:true}); }
-    catch(e){ fails.push('Hand-offs: '+friendlyWriteError(e)); } }
+    const r=await flowRun(P.id,{today:true,quiet:true,made,setIds:chosen.map(x=>x.id),strict:true}).catch(e=>e);
+    if(r instanceof Error) fails.push('Hand-offs: '+friendlyWriteError(r)); }
   if(ok) notice(`${ok} task${ok>1?'s':''} loaded`);
   attnSoon(P.id);
   if(fails.length) banner(`${fails.length} problem${fails.length>1?'s':''} while loading: ${fails[0]}`);
@@ -2499,7 +2498,7 @@ function openTaskSetManager(after){
     if(!list){ banner('That file is not a task set backup.'); return; }
     confirmModal('Import task sets?',`This replaces all ${S.tsets.length} current task sets with the ${list.length} in “${f.name}”.`,'Import',()=>{ S.tsets=list; tsFlow1(); tsPersist(draw); }); fileIn.value=''; }; r.readAsText(f); });
   md=modal([h('h2',null,'Manage task sets'),
-    h('div',{class:'muted',style:'margin-bottom:10px;font-size:15px'},'Each task set is a list of subitems that Load Tasks creates on a project. Changes only affect projects loaded afterward. “Starts” links to the task itself, so you can renumber Task Keys any time.'),
+    h('div',{class:'muted',style:'margin-bottom:10px;font-size:15px'},'Each task set is a list of subitems that Load Tasks creates on a project. Changes to Requires, Due and Owner also apply to open projects, for tasks that haven’t started yet. “Requires Task Key done” follows the task itself, so if you renumber a task, the boxes that point to it update too.'),
     body,
     h('div',{class:'foot'},
       h('button',{class:'btn',onclick:()=>{ const blob=new Blob([JSON.stringify({app:'ProjectDesk',exported:new Date().toISOString(),taskSets:S.tsets},null,2)],{type:'application/json'}); const a=h('a',{href:URL.createObjectURL(blob),download:`ProjectDesk-task-sets-${new Date().toISOString().slice(0,10)}.json`}); document.body.append(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000); }},'⬇ Export backup'),
@@ -2520,62 +2519,56 @@ function openTaskSetEditor(s,after){
   d.tasks.forEach(t=>{ if(t._orig==null) t._orig=String(t.taskKey||''); });
   const tbody=h('tbody'); const removed=[], dropped=[];
   const draftDefs=()=>{ const m=allDefs(); if(s) s.tasks.forEach(t=>delete m[t.id]); d.tasks.forEach(t=>m[t.id]=t); return m; };
-  // pick when a task starts: on load, after other tasks (by name), or not scheduled
-  const pickStart=(btn,t,done)=>{ const box=h('div',{class:'ts-pick'});
-    const draw=()=>{ box.innerHTML=''; const nameR='st'+uid();
-      [['load','When loaded'],['after','After other tasks are Done'],['manual','Not scheduled (set by hand)']].forEach(([v,l])=>{ const r=h('input',{type:'radio',name:nameR}); r.checked=t.start===v; r.onchange=()=>{ t.start=v; done(); draw(); }; box.append(h('label',{class:'opt'},r,l)); });
-      if(t.start!=='after') return;
-      const others=[[d.name||'This task set',d.tasks]].concat(S.tsets.filter(x=>x!==s).map(x=>[x.name,x.tasks]));
-      others.forEach(([g,l])=>{ l=l.filter(x=>x!==t&&(x.name||'').trim()); if(!l.length) return; box.append(h('div',{class:'lt-group'},g));
-        l.forEach(x=>{ const c=h('input',{type:'checkbox'}); c.checked=(t.after||[]).includes(x.id); c.onchange=()=>{ t.after=c.checked?(t.after||[]).concat(x.id):t.after.filter(a=>a!==x.id); done(); }; box.append(h('label',{class:'opt'},c,(x.taskKey?x.taskKey+' · ':'')+x.name)); }); }); };
-    draw(); openPop(btn,box); };
-  const drawRows=()=>{ tbody.innerHTML='';
+  const reqLists=()=>[d.tasks].concat(S.tsets.filter(x=>x!==s&&x.active!==false).map(x=>x.tasks),S.tsets.filter(x=>x!==s&&x.active===false).map(x=>x.tasks)); let reqPaint=[];
+  const drawRows=()=>{ tbody.innerHTML=''; reqPaint=[];
     d.tasks.forEach((t,i)=>{
       const key=h('input',{value:t.taskKey,class:'k'}); const badge=h('span',{class:'wf-badge'});
       const paint=()=>{ const w=wfFor(t.taskKey); badge.textContent=w.length?'🔗':''; badge.title=w.length?'Also used by: '+w.join(', '):''; }; paint();
-      key.oninput=()=>{ t.taskKey=key.value.trim(); paint(); };
+      key.oninput=()=>{ t.taskKey=key.value.trim(); paint(); reqPaint.forEach(f=>f()); };
       const nm=h('input',{value:t.name}); nm.oninput=()=>t.name=nm.value;
       const cat=sel(cats,t.category,'—'); cat.onchange=()=>t.category=cat.value;
-      const sb=h('button',{class:'btn small ts-start',type:'button',title:'When this task starts'}); const lab=()=>{ sb.textContent=startText(t,draftDefs()); };
-      sb.onclick=()=>pickStart(sb,t,()=>{ lab(); sync(); });
+      const rq=h('input',{class:'req',inputmode:'decimal',value:''}); const lab=()=>{ if(document.activeElement===rq) return; if(t._bad){ const r=reqRead(t._bad,t,reqLists()); if(r.bad.length) return; t.after=r.ids; t.start='after'; delete t._bad; rq.classList.remove('bad'); sync(); } const m=draftDefs(); rq.value=reqKeys(t,m); rq.title=reqNames(t,m)||'Blank = doesn’t wait for another task'; }; reqPaint.push(lab);
+      rq.oninput=()=>{ const r=reqRead(rq.value,t,reqLists()); t.after=r.ids; t.start=r.ids.length?'after':'load'; if(r.bad.length) t._bad=rq.value; else delete t._bad; rq.classList.toggle('bad',!!r.bad.length); rq.title=r.bad.length?'No task has Task Key '+r.bad.join(', '):reqNames(t,draftDefs())||'Blank = doesn’t wait for another task'; sync(); };
+      rq.onblur=()=>setTimeout(lab,0);
       const dd=h('input',{type:'number',min:0,value:t.due??3,class:'n'}); dd.oninput=()=>t.due=Number(dd.value)||0;
-      const bs=h('select',null,h('option',{value:'start'},'days after start'),h('option',{value:'before'},'days before payroll'),h('option',{value:'after'},'days after payroll')); bs.value=t.basis||'start'; bs.onchange=()=>t.basis=bs.value;
-      const ao=h('select',null,h('option',{value:''},'— none —'),h('option',{value:'project'},'Project owner'),h('option',{value:'prev'},'Same as task before'),h('optgroup',{label:'Teams'},...(S.teams||FLOW.TEAMS).map(x=>h('option',{value:'team:'+x[0]},x[1]+' (team)'))),h('optgroup',{label:'People'},...S.users.map(u=>h('option',{value:String(u.id)},u.name))));
+      const bs=h('select',null,h('option',{value:'start'},'days after start'),h('option',{value:'before'},'days before payroll'),h('option',{value:'after'},'days after payroll'),h('option',{value:'none'},'no dates')); bs.value=t.basis||'start'; bs.onchange=()=>{ t.basis=bs.value; sync(); };
+      const ao=h('select',null,h('option',{value:''},'— none —'),h('option',{value:'project'},'Project owner'),h('option',{value:'prev'},'Same as required task'),h('optgroup',{label:'Teams'},...(S.teams||FLOW.TEAMS).map(x=>h('option',{value:'team:'+x[0]},x[1]+' (team)'))),h('optgroup',{label:'People'},...S.users.map(u=>h('option',{value:String(u.id)},u.name))));
       if(t.owner&&![...ao.options].some(o=>o.value===String(t.owner))) ao.append(h('option',{value:String(t.owner)},tsOwnerName(t.owner)));
-      const as=h('select',{title:'When the owner is assigned'},h('option',{value:'load'},'At load'),h('option',{value:'start'},'At start')); as.onchange=()=>t.assign=as.value;
+      const as=h('select',{title:'When the owner is assigned'},h('option',{value:'load'},'At load'),h('option',{value:'start'},'After required task')); as.onchange=()=>t.assign=as.value;
       ao.value=String(t.owner||''); ao.onchange=()=>{ t.owner=ao.value; sync(); };
-      const tl=h('select',{title:'Something this task also does on the project'},h('option',{value:''},'—'),h('option',{value:'priors'},'Loaded: tick Has Prior Wages'),h('option',{value:'rollpay'},'Done: move pay dates forward')); tl.value=t.flag||''; tl.onchange=()=>t.flag=tl.value;
-      const sync=()=>{ dd.disabled=bs.disabled=t.start==='manual'; if(t.owner==='prev'||(t.start==='manual'&&t.owner)){ t.assign=t.start==='manual'?'load':'start'; } as.disabled=!t.owner||t.owner==='prev'||t.start==='manual'; as.value=t.assign||'start'; }; lab(); sync();
-      tbody.append(h('tr',null,h('td',{class:'keycell'},key,badge),h('td',null,nm),h('td',null,cat),h('td',null,sb),h('td',{class:'duecell'},dd,bs),h('td',null,ao),h('td',null,as),h('td',null,tl),
+      const sync=()=>{ const w=t.start==='after'; dd.disabled=t.basis==='none'; if(t.owner==='prev') t.assign='start'; as.disabled=!t.owner||t.owner==='prev'||!w; as.value=w?t.assign||'start':'load'; };
+      if(t._bad){ rq.value=t._bad; rq.classList.add('bad'); } else lab(); sync();
+      tbody.append(h('tr',null,h('td',{class:'keycell'},key,badge),h('td',null,nm),h('td',null,cat),h('td',null,rq),h('td',{class:'duecell'},dd,bs),h('td',null,ao),h('td',null,as),
         h('td',{style:'white-space:nowrap'},h('button',{class:'btn small',disabled:i===0,onclick:()=>{ d.tasks.splice(i-1,0,d.tasks.splice(i,1)[0]); drawRows(); }},'↑'),h('button',{class:'btn small',disabled:i===d.tasks.length-1,onclick:()=>{ d.tasks.splice(i+1,0,d.tasks.splice(i,1)[0]); drawRows(); }},'↓'),
           h('button',{class:'btn small danger',title:'Remove',onclick:()=>{ if(t._orig&&wfFor(t._orig).length) removed.push(t); dropped.push(t); d.tasks.splice(i,1); flowDrop([d.tasks],t); drawRows(); }},'✕'))));
     });
-    if(!d.tasks.length) tbody.append(h('tr',null,h('td',{colspan:9,class:'muted',style:'text-align:center;padding:14px'},'No tasks yet. Add the first one below.')));
+    if(!d.tasks.length) tbody.append(h('tr',null,h('td',{colspan:8,class:'muted',style:'text-align:center;padding:14px'},'No tasks yet. Add the first one below.')));
   };
   drawRows();
   const md=modal([h('h2',null,isNew?'New task set':'Edit task set'),
     h('div',{class:'ts-meta'},h('div',{class:'row'},h('label',null,'Task set name'),name),h('div',{class:'row'},h('label',null,'Description'),desc),h('div',{class:'row'},h('label',null,'Category (groups task sets in Load Tasks; type a new one or pick)'),grp,dl),h('div'),
       h('div',{class:'row'},h('label',null,'Suggest when Project Type is'),sug),
       h('label',{class:'row',style:'display:flex;gap:8px;align-items:center'},active,'Active (shows in Load Tasks)')),
-    h('div',{class:'ts-tasks'},h('table',{class:'ts-edit'},h('thead',null,h('tr',null,h('th',null,'Key'),h('th',null,'Subitem name'),h('th',null,'Category'),h('th',null,'Starts'),h('th',{title:'Business days (weekends skipped)'},'Due (business days)'),h('th',null,'Default owner'),h('th',null,'Assign owner'),h('th',null,'Extra action'),h('th'))),tbody)),
-    h('button',{class:'btn',style:'margin-top:8px',onclick:()=>{ { const last=d.tasks[d.tasks.length-1]; d.tasks.push(tsTask('', '',{start:last?'after':'load',after:last?[last.id]:[],due:3,basis:'start',assign:'start'})); } drawRows(); const ins=tbody.querySelectorAll('tr:last-child input'); if(ins[1]) ins[1].focus(); }},'+ Add task'),
+    h('div',{class:'ts-tasks'},h('table',{class:'ts-edit'},h('thead',null,h('tr',null,h('th',null,'Key'),h('th',null,'Subitem name'),h('th',null,'Category'),h('th',{title:'This task starts once these tasks are Done. More than one: 7, 9'},'Requires Task Key done'),h('th',{title:'Business days (weekends skipped)'},'Due (business days)'),h('th',null,'Default owner'),h('th',null,'Assign owner'),h('th'))),tbody)),
+    h('button',{class:'btn',style:'margin-top:8px',onclick:()=>{ { d.tasks.push(tsTask('', '',{start:'load',after:[],due:3,basis:'start',assign:'start'})); } drawRows(); const ins=tbody.querySelectorAll('tr:last-child input'); if(ins[1]) ins[1].focus(); }},'+ Add task'),
     h('div',{class:'foot'},h('button',{class:'btn',onclick:()=>md.close()},'Cancel'),h('button',{class:'btn primary',onclick:()=>{
       d.name=name.value.trim(); if(!d.name){ name.focus(); return; }
       d.description=desc.value.trim(); d.group=grp.value.trim(); d.active=active.checked; d.suggestType=sug.value;
       d.tasks=d.tasks.filter(t=>t.name.trim()).map(t=>Object.assign(t,{name:t.name.trim()}));
+      const bad=d.tasks.filter(t=>t._bad); if(bad.length){ confirmModal('Task Key not found',bad.map(t=>`• “${t.name}” requires ${t._bad}`).join('\n')+'\n\nNo task has that Task Key yet. Fix the red boxes, then save.','OK',()=>{}); return; }
       // warn when a key used elsewhere was changed or removed
       const hits=[...d.tasks.filter(t=>t._orig&&wfFor(t._orig).length&&keyNum(t._orig)!==keyNum(t.taskKey)).map(t=>`• Key ${t._orig} → ${t.taskKey||'(blank)'} “${t.name}”: ${wfFor(t._orig).join(', ')}`),
         ...removed.map(t=>`• Key ${t._orig} removed “${t.name}”: ${wfFor(t._orig).join(', ')}`)];
-      d.tasks.forEach(t=>{ if(t.start==='after'&&!(t.after||[]).length) t.start='load'; });
-      const loop=flowLoops(draftDefs()); if(loop){ confirmModal('These tasks wait on each other','None of them could ever start:\n\n'+loop.join('  →  ')+'\n\nChange “Starts” on one of them.','OK',()=>{}); return; }
-      const commit=()=>{ dropped.forEach(x=>flowDrop(S.tsets.filter(y=>y!==s).map(y=>y.tasks),x)); d.tasks.forEach(t=>delete t._orig); if(isNew) S.tsets.push(d); else S.tsets[S.tsets.indexOf(s)]=d; md.close(); tsPersist(after); };
+      const loop=flowLoops(draftDefs()); if(loop){ confirmModal('These tasks wait on each other','None of them could ever start:\n\n'+loop.join('  →  ')+'\n\nChange “Requires Task Key done” on one of them.','OK',()=>{}); return; }
+      const commit=()=>{ dropped.forEach(x=>flowDrop(S.tsets.filter(y=>y!==s).map(y=>y.tasks),x)); d.tasks.forEach(t=>{ delete t._orig; delete t._bad; t.flag=flowFlag(t); }); if(isNew) S.tsets.push(d); else S.tsets[S.tsets.indexOf(s)]=d; md.close(); tsPersist(after); };
       if(hits.length) confirmModal('🔗 These keys are used elsewhere',`Hand-offs keep working, but these also look for the old Task Key and need the new one:\n\n${hits.join('\n')}`,'Save anyway',commit); else commit(); }},'Save'))],true);
   md.el.classList.add('ts-modal');
   if(isNew) setTimeout(()=>name.focus(),0);
 }
 
 /* ================= HAND-OFFS (replaces the Task Done, Owner Helper and Pay Date Changed workflows) =================
-   Each project keeps its own copy of the chain, linked by subitem ID, so changing Task Keys or task sets later never breaks a project in progress.
+   Always on: the task sets decide. Each project's subitems are linked once to their task in a task set, by subitem ID, so changing names or Task Keys later never breaks a project in progress.
+   Tasks that haven't started follow the task set as it is now; tasks that already started keep their dates and owner. Projects that are Done, On Hold or closed are linked but not touched.
    A task starts (dates + owner) once every task it waits for is Done. Tasks that aren't on the project are skipped over to whatever they waited for.
    Runs right away when a task is marked Done in the app, and on open / every 30 min for changes made outside it. */
 const FLOW = { KEY:'taskdash_flow_', INDEX:'taskdash_flow_index', PAY:'date_mm6ggk1s', BEGIN:'date_mm7emm1z', END:'date_mm7ejavs', LIVE:'date_mm6gx3gn', FREQ:'lookup_mma3axp5',
@@ -2640,17 +2633,17 @@ function tsFlow1(){ // give every existing task its hand-off settings once; defa
   let ch=false;
   S.tsets.forEach(s=>{ const own={}; s.tasks.forEach(t=>{ const k=keyNum(t.taskKey); if(k!==9999&&own[k]==null) own[k]=t.id; });
     const ref=k=>own[k]!=null?own[k]:byKey[k];
-    s.tasks.forEach(t=>{ if(t.start!=null) return; ch=true;
+    s.tasks.forEach(t=>{ if(t.start!=null){ if(t.start==='manual'){ t.start='load'; t.after=[]; t.basis='none'; ch=true; } return; } ch=true;
       const r=DEF_RULES[keyNum(t.taskKey)];
       if(r&&!(t.startOnLoad&&!t.afterKey)){ t.after=r[0].map(ref).filter(Boolean); t.start=t.after.length?'after':'load'; t.due=r[1]; t.basis=r[2]||'start';
         if(t.owner&&!t.afterKey) t.assign='load';
         else { t.assign='start'; if(!t.owner){ const o=r[3]; if(o.startsWith('name:')){ const u=(S.users||[]).find(x=>x.name===o.slice(5)); t.owner=u?String(u.id):''; } else t.owner=o; } }
         if(keyNum(t.taskKey)===13&&!t.flag) t.flag='rollpay';
-      } else { const a=t.afterKey?ref(keyNum(t.afterKey)):null; t.after=a?[a]:[]; t.start=a?'after':t.startOnLoad?'load':'manual'; t.due=Number(t.dueDays)||0; t.basis='start'; t.assign=a||!t.owner?'start':'load'; if(r&&!t.owner&&/^(project|team:|\d)/.test(r[3])) t.owner=r[3]; }
+      } else { const a=t.afterKey?ref(keyNum(t.afterKey)):null; t.after=a?[a]:[]; t.start=a?'after':'load'; t.due=Number(t.dueDays)||0; t.basis=a||t.startOnLoad?'start':'none'; t.assign=a||!t.owner?'start':'load'; if(r&&!t.owner&&/^(project|team:|\d)/.test(r[3])) t.owner=r[3]; }
     }); });
   return ch;
 }
-const allDefs=()=>{ const m={}; (S.tsets||[]).forEach(s=>s.tasks.forEach(t=>{ m[t.id]=t; })); return m; };
+const allDefs=sets=>{ const m={}; (sets||S.tsets||[]).forEach(s=>s.tasks.forEach(t=>{ m[t.id]=t; })); return m; };
 function flowLoops(defs){ // names of tasks that wait on themselves, directly or through others
   const seen={}; let bad=null;
   const walk=(id,path)=>{ if(bad||seen[id]===2||!defs[id]) return; if(path.includes(id)){ bad=path.slice(path.indexOf(id)).concat(id).map(x=>defs[x].name); return; }
@@ -2659,58 +2652,78 @@ function flowLoops(defs){ // names of tasks that wait on themselves, directly or
 }
 /* deleting a task: whatever waited for it now waits for what it was waiting for */
 function flowDrop(lists,gone){ lists.forEach(tasks=>tasks.forEach(t=>{ if(!(t.after||[]).includes(gone.id)) return;
-  t.after=[...new Set(t.after.flatMap(a=>a===gone.id?(gone.start==='after'?gone.after||[]:[]):[a]))]; if(!t.after.length) t.start=gone.start==='manual'?'manual':'load'; })); }
-function dueText(t){ const n=Number(t.due)||0; return t.basis==='before'?`${n} bd before payroll`:t.basis==='after'?`${n} bd after payroll`:`+${n} bd`; }
-function startText(t,defs){ if(t.start==='manual') return 'Not scheduled'; if(t.start!=='after') return 'When loaded';
-  return 'After '+(t.after||[]).map(a=>(defs[a]||{}).name||'(removed task)').join(' + '); }
+  t.after=[...new Set(t.after.flatMap(a=>a===gone.id?(gone.start==='after'?gone.after||[]:[]):[a]))]; if(!t.after.length) t.start='load'; })); }
+/* two jobs that go with the task itself: the first payroll moves the pay dates when Done, prior wage tasks tick Has Prior Wages when loaded.
+   Checked by name on save, so a renamed or re-added task keeps the right one and a reused row doesn't carry the wrong one. */
+function flowFlag(t){ const n=String(t.name||'');
+  if(/^(process|run)\b.*\bfirst\b.*\bpayroll/i.test(n)||(t.flag==='rollpay'&&/first/i.test(n)&&/payroll/i.test(n))) return 'rollpay';
+  if(/prior (balance|wage|payroll)/i.test(n)||(t.flag==='priors'&&/prior|impound|terminat/i.test(n))) return 'priors';
+  return ''; }
+function dueText(t){ const n=Number(t.due)||0; return t.basis==='none'?'no dates':t.basis==='before'?`${n} bd before payroll`:t.basis==='after'?`${n} bd after payroll`:`+${n} bd`; }
+/* "Requires Task Key done": typed and shown as Task Keys, kept as links to the tasks themselves so renumbering can't break them */
+const reqKeys=(t,defs)=>(t.start==='after'?t.after||[]:[]).map(a=>defs[a]).filter(Boolean).map(x=>String(x.taskKey||'').trim()||`"${x.name}"`).join(', ');
+const reqNames=(t,defs)=>(t.start==='after'?t.after||[]:[]).map(a=>(defs[a]||{}).name).filter(Boolean).join(' + ');
+function reqRead(text,t,lists){ // lists = tasks to look in, own task set first. Returns {ids, bad}
+  const ids=[], bad=[]; for(const m of String(text||'').match(/"[^"]+"|[^,;&\s]+/g)||[]){ if(/^and$/i.test(m)) continue;
+    const nm=m[0]==='"'?m.slice(1,-1).trim().toLowerCase():null; let hit=null; for(const l of lists){ hit=l.find(x=>x!==t&&(nm?String(x.name||'').trim().toLowerCase()===nm:/^[\d.]+$/.test(m)&&keyEq(x.taskKey,m))); if(hit) break; }
+    if(!hit) bad.push(m); else if(!ids.includes(hit.id)) ids.push(hit.id); }
+  return {ids,bad}; }
+function startText(t,defs){ const k=reqKeys(t,defs); return k||'—'; }
 
 /* ---- a project's saved chain: {v,on,tasks:[{d,sub,name,after,start,due,basis,owner,assign,flag,tpl,dep,st,pay}],roll} ---- */
 async function flowGet(pid){ const r=await monday.storage.getItem(FLOW.KEY+pid); return parseJSON(r&&r.data?r.data.value:null,null); }
 async function flowPut(pid,f){ const r=await monday.storage.setItem(FLOW.KEY+pid,JSON.stringify(f)); if(r&&r.data&&r.data.success===false) throw new Error(r.data.error||'Could not save the hand-offs'); }
-async function flowIndex(pid,on){ const r=await monday.storage.getItem(FLOW.INDEX); const l=parseJSON(r&&r.data?r.data.value:null,[])||[]; pid=String(pid);
-  if(pid==='undefined'||l.includes(pid)===on) return l; const n=on?l.concat(pid):l.filter(x=>x!==pid); await monday.storage.setItem(FLOW.INDEX,JSON.stringify(n)); return n; }
-/* build or extend a chain. subs = the project's subitems [{id,name,key}]; made = {defId: subId} just created; all = also hand off tasks that were already there */
-function flowBuild(old,subs,setIds,made,all){
-  const defs=allDefs(), f=old&&old.tasks?clone(old):{v:1,tasks:[]}; f.on=true;
-  const have=new Map(f.tasks.map(e=>[e.d,e])), used=new Set(f.tasks.map(e=>e.sub).filter(Boolean).map(String).concat(Object.values(made).map(String)));
-  const want=[], add=id=>{ if(!defs[id]||want.includes(id)) return; want.push(id); (defs[id].start==='after'?defs[id].after||[]:[]).forEach(add); };
-  S.tsets.filter(s=>setIds.includes(s.id)).forEach(s=>s.tasks.forEach(t=>add(t.id)));
-  const low=s=>String(s||'').trim().toLowerCase(), hit={};
-  // match subitems that were already on the project: by name first, then by Task Key
-  want.forEach(id=>{ if(made[id]||(have.get(id)||{}).sub) return; const s=subs.find(x=>!used.has(String(x.id))&&low(x.name)===low(defs[id].name)); if(s){ hit[id]=s; used.add(String(s.id)); } });
-  want.forEach(id=>{ if(made[id]||hit[id]||(have.get(id)||{}).sub) return; const s=subs.find(x=>!used.has(String(x.id))&&keyEq(x.key,defs[id].taskKey)); if(s){ hit[id]=s; used.add(String(s.id)); } });
-  want.forEach(id=>{ const t=defs[id], prev=have.get(id); const sub=made[id]||(prev&&prev.sub)||(hit[id]&&hit[id].id)||null;
-    if(prev&&prev.sub&&!made[id]){ if(all) prev.dep=false; return; }
-    const tpl=(S.templates||[]).find(x=>sameKey(x.taskKey,t.taskKey)&&x.active!==false);
-    const e={d:id,sub:sub&&String(sub),name:t.name,after:t.start==='after'?(t.after||[]).slice():[],start:t.start,due:Number(t.due)||0,basis:t.basis||'start',owner:t.owner||'',assign:t.assign||'start',flag:t.flag||'',tpl:tpl?tpl.id:'',dep:!made[id]&&!all};
-    if(prev) f.tasks[f.tasks.indexOf(prev)]=e; else f.tasks.push(e); });
-  return f;
+/* the task sets as saved right now (another person may have edited them since this page was opened) */
+async function flowSets(){ await tsLoad(); const p=parseJSON(await tsRead(),null); return Array.isArray(p)&&p.every(s=>(s.tasks||[]).every(t=>t.id&&t.start!=null&&t.start!=='manual'))?p:S.tsets; }
+/* link a project's subitems to the task sets and bring tasks that haven't started up to date.
+   subs = [{id,name,key}]; made = {defId: subId} just created by Load Tasks from the sets in setIds. Returns null when nothing on the project comes from a task set. */
+function flowBuild(old,subs,sets,made,setIds){
+  made=made||{}; setIds=setIds||[]; const first=!(old&&old.tasks), defs=allDefs(sets), f=first?{v:2,tasks:[]}:clone(old); delete f.on; delete f.sets;
+  const low=s=>String(s||'').trim().toLowerCase(), have=new Map(f.tasks.map(e=>[e.d,e])), used=new Set(f.tasks.map(e=>e.sub).filter(Boolean).map(String).concat(Object.values(made).map(String)));
+  const names=new Set(subs.map(x=>low(x.name))), byKey=s=>first||setIds.includes(s.id); // later on, Task Keys may have been renumbered, so only names count
+  const score=s=>s.tasks.filter(t=>made[t.id]||(have.get(t.id)||{}).sub||(s.active!==false&&(names.has(low(t.name))||(byKey(s)&&subs.some(x=>keyEq(x.key,t.taskKey)))))).length;
+  // best fitting task set first: the one just loaded, then most tasks in common, then fewest left over
+  const hit=sets.map(s=>({s,n:score(s),c:setIds.includes(s.id)?1:0})).filter(x=>x.n).sort((a,b)=>b.c-a.c||b.n-a.n||a.s.tasks.length-b.s.tasks.length).map(x=>x.s);
+  const want=[], keyOk=new Set(), add=id=>{ if(!defs[id]||want.includes(id)) return; want.push(id); (defs[id].start==='after'?defs[id].after||[]:[]).forEach(add); };
+  hit.forEach(s=>s.tasks.forEach(t=>{ if(byKey(s)) keyOk.add(t.id); add(t.id); })); [...have.keys()].forEach(add);
+  const link={}, free=id=>!made[id]&&!link[id]&&!(have.get(id)||{}).sub, match=(ids,fn)=>ids.filter(free).forEach(id=>{ const s=subs.find(x=>!used.has(String(x.id))&&fn(x,defs[id])); if(s){ link[id]=String(s.id); used.add(String(s.id)); } });
+  match(want,(x,t)=>low(x.name)===low(t.name)); match(want.filter(id=>keyOk.has(id)),(x,t)=>keyEq(x.key,t.taskKey));
+  want.forEach(id=>{ const t=defs[id]; let e=have.get(id); if(!e){ e={d:id,sub:null}; f.tasks.push(e); }
+    delete e.dep; const sub=made[id]||link[id]; if(sub){ const tpl=(S.templates||[]).find(x=>sameKey(x.taskKey,t.taskKey)&&x.active!==false); Object.assign(e,{sub:String(sub),tpl:tpl?tpl.id:''}); ['st','fin','rolled','pay','wait','not','asg'].forEach(k=>delete e[k]); if(!made[id]) e.old=1; else if(t.assign==='load') e.asg=1; }
+    e.name=t.name; e.after=t.start==='after'?(t.after||[]).slice():[]; if(!e.fin) e.flag=t.flag||'';
+    if(!e.st) Object.assign(e,{start:t.start,due:Number(t.due)||0,basis:t.basis||'start',owner:t.owner||'',assign:t.assign||'start'}); });
+  return f.tasks.some(e=>e.sub)?f:null;
 }
 /* real tasks an entry waits for: anything not on the project is replaced by what that task waited for */
 function flowWaits(f,e,on){ const by=new Map(f.tasks.map(x=>[x.d,x])), out=[], seen=new Set();
-  const go=ids=>ids.forEach(id=>{ if(seen.has(id)) return; seen.add(id); const x=by.get(id); if(!x) return; if(x.sub&&on(x.sub)) out.push(x); else go(x.after||[]); });
+  const low=s=>String(s||'').trim().toLowerCase(), twin=x=>x.sub&&on(x.sub)?x:f.tasks.find(y=>y!==e&&y.sub&&on(y.sub)&&low(y.name)===low(x.name))||x; // the same task can sit in two task sets
+  const go=ids=>ids.forEach(id=>{ if(seen.has(id)) return; seen.add(id); let x=by.get(id); if(!x) return; x=twin(x); if(x===e||out.includes(x)) return; if(x.sub&&on(x.sub)) out.push(x); else go(x.after||[]); });
   go(e.after||[]); return out; }
 const flowOwner=(o,projOwner,prevOwner)=>o==='project'?projOwner:o==='prev'?prevOwner:String(o).startsWith('team:')?[{id:Number(o.slice(5)),kind:'team'}]:o?[{id:Number(o),kind:'person'}]:[];
 
 const flowQueue={}, rollTimers={};
 function flowRun(pid,o){ pid=String(pid||''); if(!pid||S.viewOnly||CFG.MODE==='client') return Promise.resolve(null);
-  const p=(flowQueue[pid]||Promise.resolve()).then(()=>flowRunNow(pid,o||{})).catch(e=>{ console.warn('hand-offs',e); if(!(o||{}).quiet) banner('Hand-off not finished: '+friendlyWriteError(e)+' It will try again the next time Project Desk is opened.'); return null; });
+  const p=(flowQueue[pid]||Promise.resolve()).then(()=>flowRunNow(pid,o||{})).catch(e=>{ console.warn('hand-offs',e); if((o||{}).strict) return e; if(!(o||{}).quiet) banner('Hand-off not finished: '+friendlyWriteError(e)+' It will try again the next time Project Desk is opened.'); return null; });
   flowQueue[pid]=p; return p; }
 async function flowRunNow(pid,o){
-  const f=o.flow||await flowGet(pid); if(!f||!f.on) return null;
-  const d=await api(`query($i:[ID!]){ items(ids:$i){ id name column_values(ids:["${TS.OWNER}","${FLOW.PAY}","${FLOW.BEGIN}","${FLOW.END}","${FLOW.LIVE}","${FLOW.FREQ}"]){ id text value ... on MirrorValue { display_value } }
-    subitems{ id name column_values(ids:["${CFG.SUB.status}","${CFG.SUB.start}","${CFG.SUB.end}","${CFG.SUB.owner}"]){ id text value } } } }`,{i:[pid]});
+  const saved=await flowGet(pid), sets=o.sets||await flowSets(); if(!S.templates||!S.templates.length) await loadTemplates();
+  const d=await api(`query($i:[ID!]){ items(ids:$i){ id name group{ id } column_values(ids:["${TS.OWNER}","${ATTN.STATUS}","${FLOW.PAY}","${FLOW.BEGIN}","${FLOW.END}","${FLOW.LIVE}","${FLOW.FREQ}"]){ id text value ... on MirrorValue { display_value } }
+    subitems{ id name column_values(ids:["${CFG.SUB.taskKey}","${CFG.SUB.status}","${CFG.SUB.start}","${CFG.SUB.end}","${CFG.SUB.owner}"]){ id text value } } } }`,{i:[pid]});
   const it=(d.items||[])[0]; if(!it) return null;
   const vals=x=>{ const m={}; for(const c of x.column_values||[]) m[c.id]=c; return m; }, txt=c=>String((c||{}).text||(c||{}).display_value||'').trim(), day=c=>txt(c).slice(0,10);
   const people=c=>((parseJSON((c||{}).value,{})||{}).personsAndTeams||[]).map(p=>({id:Number(p.id),kind:p.kind||'person'}));
-  const P=vals(it), subs=new Map((it.subitems||[]).map(s=>{ const c=vals(s); return [String(s.id),{name:s.name,done:isDoneText(txt(c[CFG.SUB.status])),start:day(c[CFG.SUB.start]),end:day(c[CFG.SUB.end]),owner:people(c[CFG.SUB.owner])}]; }));
+  const P=vals(it), subs=new Map((it.subitems||[]).map(s=>{ const c=vals(s); return [String(s.id),{id:String(s.id),name:s.name,key:txt(c[CFG.SUB.taskKey]),done:isDoneText(txt(c[CFG.SUB.status])),start:day(c[CFG.SUB.start]),end:day(c[CFG.SUB.end]),owner:people(c[CFG.SUB.owner])}]; }));
   if(o.doneId&&subs.get(String(o.doneId))) subs.get(String(o.doneId)).done=true;
-  const today=ymd(new Date()), projOwner=people(P[TS.OWNER]), before=JSON.stringify(f), said=[], wrote=[];
+  const f=flowBuild(saved,[...subs.values()],sets,o.made,o.setIds); if(!f) return null;
+  const idle=!o.doneId&&(['done','on hold'].includes(txt(P[ATTN.STATUS]).toLowerCase())||ATTN.CLOSED_GROUPS.includes((it.group||{}).id));
+  const today=ymd(new Date()), projOwner=people(P[TS.OWNER]), before=JSON.stringify(saved), said=[], wrote=[];
+  // tasks that were already on the project: done or already under way counts as started
+  f.tasks.forEach(e=>{ if(!e.old) return; const s=subs.get(e.sub); if(!s) return; if(!e.st){ if(s.done) e.st=1; else if(s.start&&s.owner.length){ e.st=1; if(/before|after/.test(e.basis)) e.pay=day(P[FLOW.PAY]); } }
+    if(idle) return; if(e.st||s.owner.length) delete e.old; if(s.done&&!day(P[FLOW.LIVE])) e.rolled=true; }); // no Go Live date to compare with: can't tell if the pay date was already moved
   const cur={pay:day(P[FLOW.PAY]),begin:day(P[FLOW.BEGIN]),end:day(P[FLOW.END])};
   // 1. first payroll is Done: work out the next pay date and period
-  for(const e of f.tasks){ const s=e.sub&&subs.get(e.sub); if(!s||!s.done||e.flag!=='rollpay'||e.rolled||e.dep) continue;
+  for(const e of f.tasks){ const s=e.sub&&subs.get(e.sub); if(idle||!s||!s.done||e.flag!=='rollpay'||e.rolled) continue;
     e.rolled=true; const live=day(P[FLOW.LIVE]);
-    if(e.skipRoll) continue;
     if(live&&cur.pay>live){ e.pay=''; said.push('Next Payroll Date is already past Go Live, so it was left alone'); continue; }
     const n=nextPayroll(txt(P[FLOW.FREQ]),cur);
     if(!n){ said.push('Next Payroll Date not moved: check Pay Frequency and Next Payroll Date'); continue; }
@@ -2723,18 +2736,21 @@ async function flowRunNow(pid,o){
       else { clearTimeout(rollTimers[pid]); rollTimers[pid]=setTimeout(()=>flowRun(pid,{quiet:true}),f.roll.at+FLOW.ROLL_WAIT-Date.now()+500); } } }
   // 2. start whatever is ready, and move payroll-based due dates when the pay date changes
   const errs=[];
-  for(const e of f.tasks){ const s=e.sub&&subs.get(e.sub); if(!s){ e.fin=true; continue; } if(e.dep) continue;
-    if(s.done){ e.st=1; e.fin=true; delete e.wait; continue; } delete e.fin;
-    const v={}; let started=false;
+  for(const e of f.tasks){ const s=e.sub&&subs.get(e.sub); if(!s) continue;
+    if(s.done){ e.st=1; e.fin=true; delete e.wait; continue; } delete e.fin; if(idle) continue;
+    const v={}; let started=false, early=false;
     if(!e.st){
-      if(e.start==='manual') continue;
-      const w=flowWaits(f,e,id=>subs.has(id)); if(w.some(x=>!subs.get(x.sub).done)) continue;
-      const ends=w.map(x=>x.sub===String(o.doneId)?today:subs.get(x.sub).end||today).sort(); let base=o.today||!ends.length?today:ends.pop(); if(base>today) base=today;
+      const w=flowWaits(f,e,id=>subs.has(id)); if(w.some(x=>!subs.get(x.sub).done)){
+        // not its turn yet, but the owner is wanted right away
+        if(e.assign!=='load'||!e.owner||e.owner==='prev'||e.asg||s.owner.length) continue;
+        const who=flowOwner(e.owner,projOwner,[]); if(!who.length) continue; v[CFG.SUB.owner]={personsAndTeams:who}; early=true;
+      } else {
+      const ends=w.map(x=>x.sub===String(o.doneId)?today:subs.get(x.sub).end||today).sort(); let base=o.today||e.old||!ends.length?today:ends.pop(); if(base>today) base=today;
       if(!s.owner.length&&e.owner){ const who=flowOwner(e.owner,projOwner,w.map(x=>subs.get(x.sub)).sort((a,b)=>a.end<b.end?1:-1).map(x=>x.owner).find(x=>x.length)||projOwner); if(who.length) v[CFG.SUB.owner]={personsAndTeams:who}; }
-      if(!s.start||(!s.owner.length&&w.length)){ const stale=e.basis==='before'&&w.some(x=>x.basis==='before'&&x.pay&&x.pay===pay); const dt=stale?null:flowDates(e,base,pay);
+      if(e.basis!=='none'&&(!s.start||(!s.owner.length&&w.length))){ const stale=e.basis==='before'&&w.some(x=>x.basis==='before'&&x.pay&&x.pay===pay); const dt=stale?null:flowDates(e,base,pay);
         if(dt){ v[CFG.SUB.start]={date:dt.start}; v[CFG.SUB.end]={date:dt.end}; } else { e.wait=1; if(stale) e.not=pay; } }
-      if(e.basis!=='start'&&!e.wait) e.pay=pay;
-      started=true;
+      if(/before|after/.test(e.basis)&&!e.wait) e.pay=pay;
+      started=true; delete e.old; }
     } else if(e.basis==='before'||e.wait){ // already started: follow the pay date
       if(!pay||(e.wait?pay===e.not:pay===e.pay)) continue;
       if(!e.wait&&!e.pay){ e.pay=pay; continue; }
@@ -2742,11 +2758,13 @@ async function flowRunNow(pid,o){
       e._pay=pay;
     } else continue;
     try{ if(Object.keys(v).length){ await writeColumns(CFG.SUB_BOARD,e.sub,v); wrote.push(e.sub); }
+      if(early) e.asg=1;
       if(started){ e.st=1; said.push(e.name+(v[CFG.SUB.owner]?' → '+flowWho(v[CFG.SUB.owner].personsAndTeams):'')+(v[CFG.SUB.end]?', due '+fmtDate(v[CFG.SUB.end].date):e.wait?', dates once Next Payroll Date is updated':'')); }
       if(e._pay){ e.pay=e._pay; delete e.wait; delete e.not; } delete e._pay;
     }catch(x){ delete e._pay; if(started){ delete e.wait; delete e.not; } errs.push(e.name+': '+friendlyWriteError(x)); }
   }
-  if(o.flow||JSON.stringify(f)!==before) await flowPut(pid,f);
+  if(!idle) f.tasks.forEach(e=>delete e.old);
+  if(JSON.stringify(f)!==before) await flowPut(pid,f);
   if(said.length&&!o.quiet) notice(said.length>3?`${said.slice(0,3).join(' · ')} · +${said.length-3} more`:said.join(' · '));
   if(wrote.length) flowRepaint(pid);
   if(errs.length) throw new Error(errs[0]+(errs.length>1?` (+${errs.length-1} more)`:'')+'.');
@@ -2761,39 +2779,14 @@ function flowRepaint(pid){ const P=S.project; if(P&&String(P.id)!==String(pid)) 
 function flowTouched(boardId,itemId,obj){ const b=String(boardId), pid=S.sub&&S.sub.parent_item&&S.sub.parent_item.id; if(!pid) return;
   if(b===String(CFG.SUB_BOARD)&&obj[CFG.SUB.status]){ if(isDoneText(obj[CFG.SUB.status].label)) flowRun(pid,{doneId:itemId}); }
   else if(b===String(CFG.PROJECTS_BOARD)&&String(itemId)===String(pid)&&FLOW.PAY in obj) flowRun(pid,{quiet:true}); }
-async function flowSweep(){ const l=await flowIndex(undefined); for(const pid of l){ const f=await flowGet(pid).catch(()=>null); if(!f||!f.on) continue;
-  if(!f.roll&&f.tasks.every(e=>!e.sub||e.dep||e.fin)) continue; await flowRun(pid,{quiet:true}); } }
+/* every project that isn't Done, with the task sets read once */
+async function flowSweep(){ if(S.viewOnly) return; const sets=await flowSets();
+  const d=await api(`query($b:[ID!]){ boards(ids:$b){ items_page(limit:200,query_params:{rules:[{column_id:"${ATTN.STATUS}",compare_value:[1],operator:not_any_of}]}){ items{ id subitems{ id } } } } }`,{b:[String(CFG.PROJECTS_BOARD)]});
+  for(const it of (((d.boards||[])[0]||{}).items_page||{items:[]}).items) if((it.subitems||[]).length) await flowRun(it.id,{quiet:true,sets}); }
 /* the template a task was loaded with, so renumbered Task Keys can't pull the wrong checklist into an older project */
 async function flowTemplate(){ try{ const pid=S.sub.parent_item&&S.sub.parent_item.id, f=pid&&await flowGet(pid); const e=f&&(f.tasks||[]).find(x=>x.sub===String(S.itemId)); return e&&e.tpl?S.templates.find(t=>t.id===e.tpl)||null:null; }catch(e){ return null; } }
 
-/* ---- Project Tasks button: turn hand-offs on for a project that was loaded before, or see what each task is waiting for ---- */
-function flowAdopt(f,P){ const byId=new Map(P.subs.map(t=>[String(t.id),t])), tx=(t,id)=>String((t.cv[id]||{}).text||'').trim();
-  f.tasks.forEach(e=>{ const t=e.sub&&byId.get(e.sub); if(!t||e.st) return; if(isDoneText(tx(t,CFG.SUB.status))){ e.st=1; if(e.flag==='rollpay') e.skipRoll=true; }
-    else if(tx(t,CFG.SUB.start)&&tx(t,CFG.SUB.owner)){ e.st=1; if(e.basis!=='start') e.pay=String((P.cvMap[FLOW.PAY]||{}).text||'').slice(0,10); } }); }
-async function openFlow(){
-  const P=S.project; const body=h('div',null,h('div',{class:'muted',style:'padding:16px'},'Loading…')); const md=modal([h('h2',null,'🔗 Hand-offs'),body],true); md.el.classList.add('ts-modal');
-  try{ await Promise.all([tsLoad(),S.templates&&S.templates.length?null:loadTemplates()]); }catch(e){ body.textContent='Could not load task sets: '+e.message; return; }
-  let f=await flowGet(P.id); const live=!!(f&&f.on);
-  const subs=P.subs.map(t=>({id:t.id,name:t.name,key:String((t.cv[CFG.SUB.taskKey]||{}).text||'').trim()})), byId=new Map(P.subs.map(t=>[String(t.id),t]));
-  const tx=(t,id)=>String((t.cv[id]||{}).text||'').trim();
-  if(!live){ const hit=S.tsets.filter(s=>s.active!==false&&s.tasks.some(t=>subs.some(x=>x.name.trim().toLowerCase()===t.name.trim().toLowerCase()||keyEq(x.key,t.taskKey)))); f=flowBuild(null,subs,hit.map(s=>s.id),{},true); }
-  const rows=f.tasks.filter(e=>e.sub&&byId.has(e.sub)).map(e=>{ const t=byId.get(e.sub), w=flowWaits(f,e,id=>byId.has(id)), open=w.filter(x=>!isDoneText(tx(byId.get(x.sub),CFG.SUB.status)));
-    const state=isDoneText(tx(t,CFG.SUB.status))?'✓ Done':e.dep?'Not managed':e.wait?'Waiting for a new pay date':(e.st||tx(t,CFG.SUB.start))?'Started':e.start==='manual'?'Not scheduled':open.length?'Waiting':live?'Ready':'Starts now';
-    return h('tr',{class:state==='Starts now'?'fl-now':null},h('td',null,t.name),h('td',null,w.length?w.map(x=>byId.get(x.sub).name).join(' + '):e.start==='manual'?'—':'When loaded'),h('td',{style:'white-space:nowrap'},e.start==='manual'?'—':dueText(e)),h('td',null,tsOwnerName(e.owner)||'—'),h('td',{style:'white-space:nowrap'},state)); });
-  const known=new Set(f.tasks.map(e=>e.sub)), extra=P.subs.filter(t=>!known.has(String(t.id)));
-  body.innerHTML='';
-  body.append(...[h('div',{class:'muted',style:'margin-bottom:10px;font-size:15px'},live?'Project Desk is handing off the tasks on this project.':'Check the list, then turn it on. Tasks marked “Starts now” get their dates today, and an owner if they don’t have one.'),
-    rows.length?h('div',{class:'ts-tasks'},h('table',{class:'ts-edit fl-tbl'},h('thead',null,h('tr',null,['Task','Waits for','Due','Owner','Now'].map(x=>h('th',null,x)))),h('tbody',null,rows))):h('div',{class:'muted lt-empty'},'None of this project’s tasks match a task set.'),
-    extra.length?h('div',{class:'muted',style:'margin-top:8px;font-size:14px'},'Not part of a task set, so never handed off: '+extra.map(t=>t.name).join(', ')):null,
-    h('div',{class:'foot'},live&&S.isAdmin?h('button',{class:'btn danger',onclick:async()=>{ try{ f.on=false; await flowPut(P.id,f); await flowIndex(P.id,false); md.close(); notice('Hand-offs are off for this project'); S.project=null; renderProject(); }catch(e){ banner('Not saved: '+friendlyWriteError(e)); } }},'Turn off for this project'):null,h('span',{style:'flex:1'}),
-      h('button',{class:'btn',onclick:()=>md.close()},live?'Close':'Cancel'),
-      (!live||f.tasks.some(e=>e.dep&&byId.has(e.sub)))&&rows.length&&S.isAdmin&&!S.viewOnly?h('button',{class:'btn primary',onclick:async ev=>{ ev.target.disabled=true;
-        f.tasks.forEach(e=>e.dep=false); flowAdopt(f,P);
-        try{ await flowPut(P.id,f); await flowIndex(P.id,true); md.close(); await flowRun(P.id,{today:true}); S.project=null; renderProject(); }catch(e){ ev.target.disabled=false; banner('Not turned on: '+friendlyWriteError(e)); } }},live?'Hand off the other tasks too':'Turn on hand-offs'):null)].filter(Boolean));
-}
-async function flowButton(btn){ try{ const f=await flowGet(S.project.id); btn.textContent=f&&f.on?'🔗 Hand-offs on':'🔗 Hand-offs off'; btn.classList.remove('hidden'); if(!(f&&f.on)&&!S.isAdmin) btn.classList.add('hidden'); }catch(e){ console.warn(e); } }
-
-window.__TD_FLOW__={S,nfRuns,nfPack,nextPayroll,flowDates,flowBuild,flowRun,flowSweep,tsFlow1,tsSeed,allDefs,flowLoops};
+window.__TD_FLOW__={S,nfRuns,nfPack,nextPayroll,flowDates,flowBuild,flowRun,flowSweep,tsFlow1,tsSeed,allDefs,flowLoops,flowFlag};
 /* ================= ADDITIONAL TASKS (one-off to-dos on the project, kept in app storage) ================= */
 const addlKey = pid => 'taskdash_addl_'+pid;
 async function renderAddlTasks(pid){
@@ -2928,7 +2921,7 @@ async function uploadFile(){
 async function renderUpdates(cardId,itemId){
   cardId=cardId||'updCard'; itemId=itemId||S.itemId;
   const c=$('#'+cardId); if(!c) return; c.innerHTML='';
-  c.append(cardHead('💬 Updates', h('a',{class:'link',style:'font-size:14.5px;font-weight:400',onclick:()=>{ try{ monday.execute('openItemCard',{itemId:Number(itemId),kind:'updates'}); }catch(e){} }},'Open in monday ›')));
+  c.append(cardHead('💬 Updates'));
   if(!S.viewOnly){
     const ta=h('textarea',{rows:2,placeholder:'Write an update…'});
     const post=h('button',{class:'btn small primary',onclick:async()=>{ const t=ta.value.trim(); if(!t) return; post.disabled=true;
