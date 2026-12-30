@@ -524,6 +524,7 @@ table.rel.cases td{border-bottom-color:var(--line2)}
 .lt-foot{display:flex;align-items:center;gap:12px}.lt-foot>.muted{flex:1;font-size:14px}
 .ts-edit td:nth-child(2){min-width:220px}.ts-edit td:nth-child(3) select{min-width:125px}.ts-edit td:nth-child(4),.ts-edit td:nth-child(5){width:60px}
 
+.tag-name{all:unset;cursor:pointer}.tag-name:hover{text-decoration:underline}.tag-name:focus-visible{outline:2px solid var(--blue,#0073ea);border-radius:3px}
 .modal.ts-modal{max-width:1500px}
 .ck-btn{white-space:nowrap}.ck-btn.none{color:var(--muted);border-style:dashed}
 .ts-edit td input.req{width:84px;min-width:84px}.ts-edit td input.req.bad{border-color:#d83a52;background:#fff0f2}
@@ -801,7 +802,7 @@ async function tagSet(tag,color,after){ closePop(); try{ const m=await tagRead()
 function tagPick(anchor,tag,after){ const now=(S.tagCols||{})[tagKey(tag)];
   const p=openPop(anchor,[h('div',{class:'tag-sw'},TAG_PICKS.map(([c,n])=>h('button',{class:'sw'+(now===c?' on':''),title:n,style:'background:'+c,onclick:()=>tagSet(tag,c,after)},now===c?'✓':''))),h('div',{class:'opt',onclick:()=>tagSet(tag,null,after)},'Automatic color')]); p.classList.add('tag-pop'); }
 function tagColor(tag){ const own=(S.tagCols||{})[tagKey(tag)]; if(/^#[0-9a-f]{6}$/i.test(own||'')) return own; let n=0; for(const c of String(tag).toLowerCase()) n=(n*31+c.charCodeAt(0))>>>0; return TAG_COLORS[n%TAG_COLORS.length]; }
-function tagChip(tag,onRemove){ return h('span',{class:'tag',style:`--tc:${tagColor(tag)}`},tag,onRemove?h('button',{class:'tag-x',title:'Remove tag',onclick:onRemove},'×'):null); }
+function tagChip(tag,onRemove,onColor){ return h('span',{class:'tag',style:`--tc:${tagColor(tag)}`},onColor?h('button',{class:'tag-name',title:'Change the color of this tag',onclick:e=>onColor(e.currentTarget.parentNode)},tag):tag,onRemove?h('button',{class:'tag-x',title:'Remove tag',onclick:onRemove},'×'):null); }
 async function saveTemplates(silent){
   if(S.tplBad) throw new Error('monday did not return the saved templates. Refresh and try again.');
   const r = await monday.storage.setItem(CFG.STORAGE_KEY, JSON.stringify(S.templates));
@@ -1372,12 +1373,12 @@ function openTemplateEditor(t, sections, key, name, after, row){ // row = opened
   const dlId='tagSug'+uid(), tagBox=h('div',{class:'tag-box'});
   const tagIn=h('input',{class:'tag-in',placeholder:'Add a tag…',list:dlId});
   const addTag=v=>{ v=String(v||'').replace(/,/g,' ').trim(); if(!v) return; const ex=allTags().find(x=>x.toLowerCase()===v.toLowerCase()); v=ex||v; if(!draft.tags.some(x=>x.toLowerCase()===v.toLowerCase())) draft.tags.push(v); tagIn.value=''; drawTags(); tagIn.focus(); };
-  const drawTags=()=>{ tagBox.innerHTML=''; draft.tags.forEach(tg=>tagBox.append(tagChip(tg,()=>{ draft.tags=draft.tags.filter(x=>x!==tg); drawTags(); }))); tagBox.append(tagIn,
+  const drawTags=()=>{ tagBox.innerHTML=''; draft.tags.forEach(tg=>tagBox.append(tagChip(tg,()=>{ draft.tags=draft.tags.filter(x=>x!==tg); drawTags(); },S.isAdmin?el=>tagPick(el,tg,()=>{ drawTags(); after&&after(); }):null))); tagBox.append(tagIn,
     h('datalist',{id:dlId},allTags().filter(x=>!draft.tags.includes(x)).map(x=>h('option',{value:x})))); };
   tagIn.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===','){ e.preventDefault(); addTag(tagIn.value); } else if(e.key==='Backspace'&&!tagIn.value&&draft.tags.length){ draft.tags.pop(); drawTags(); tagIn.focus(); } });
   tagIn.addEventListener('change',()=>{ if(allTags().includes(tagIn.value)) addTag(tagIn.value); });
   tagBox.addEventListener('click',e=>{ if(e.target===tagBox) tagIn.focus(); });
-  drawTags();
+  drawTags(); tagLoad(drawTags);
   const listHost=h('div',{class:'ed-list'});
   const ed=new ChecklistEditor(listHost,()=>draft.sections,'template',()=>{});
   const paste=h('textarea',{rows:10,placeholder:'# Company\nAdd company contacts\nAdd company addresses\n# Tax\nAdd federal tax info'});
@@ -2397,7 +2398,7 @@ async function tsSave(silent){
   if(!silent) notice('Task sets saved');
 }
 // Where Task Keys are still used outside task sets. Hand-offs don't use them.
-const TS_WF={ 'Fee paid notification (Projects automation)':[1], 'First payroll processed email (Projects automation)':[13] };
+const TS_WF={ 'Fee paid notification (Projects automation)':[1], 'First payroll processed email (Projects automation)':[1.15] };
 const wfFor=k=>{ const n=parseFloat(k); return isNaN(n)?[]:Object.keys(TS_WF).filter(w=>TS_WF[w].includes(n)); };
 const keyNum=k=>{ const n=parseFloat(k); return isNaN(n)?9999:n; };
 const keyEq=(a,b)=>String(a).trim()!==''&&String(b).trim()!==''&&keyNum(a)===keyNum(b);
@@ -2422,7 +2423,10 @@ async function renderLoadTasks(){
   const pick=S.tsPick&&S.tsPick._for===P.id?S.tsPick:(S.tsPick={_for:P.id,ids:new Set(sets.filter(s=>!isLoaded(s)&&s.suggestType&&s.suggestType===ptype).map(s=>s.id))});
   const catColors=(S.tsCols[TS.CAT]||{}).colors||{};
   const left=h('div',{class:'lt-sets'}), right=h('div',{class:'lt-prev'}), foot=h('div',{class:'foot lt-foot'});
-  const draw=()=>{
+  // redraw without moving the list or the page
+  const draw=()=>{ const pg=document.scrollingElement, y=pg.scrollTop, t=right.querySelector('.lt-tbl'), ty=t?t.scrollTop:0, i=[...card.querySelectorAll('input[type=checkbox]')].indexOf(document.activeElement);
+    paint(); const n=right.querySelector('.lt-tbl'); if(n) n.scrollTop=ty; const c=i>=0&&card.querySelectorAll('input[type=checkbox]')[i]; if(c) c.focus({preventScroll:true}); pg.scrollTop=y; };
+  const paint=()=>{
     left.innerHTML=''; right.innerHTML=''; foot.innerHTML='';
     left.append(h('h4',null,'Task sets'));
     if(!sets.length) left.append(h('div',{class:'muted'},'No task sets yet. ',S.isAdmin?'Use ⚙️ Manage task sets to add one.':'Ask an admin to add one.'));
