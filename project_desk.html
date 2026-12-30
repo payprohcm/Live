@@ -118,6 +118,8 @@ input.inline{padding:2px 6px}
 .val.left{justify-content:flex-start;text-align:left;white-space:pre-wrap}
 .chip{background:var(--chip);border-radius:3px;padding:1px 7px;font-size:14.5px}
 .status{width:100%;border-radius:3px;color:#fff;padding:5px;font-size:15px}
+.tag-btn{cursor:pointer;font-family:inherit}.tag-btn:hover{border-color:var(--tc)}.tag-btn .dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--tc)}.tag-filter .dot:hover{outline:2px solid var(--line2);outline-offset:1px}
+.tag-pop{width:236px}.tag-sw{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;padding:5px}.tag-sw .sw{width:22px;height:22px;border:0;border-radius:5px;color:#fff;font-size:13px;font-weight:700;cursor:pointer;padding:0;line-height:1}.tag-sw .sw:hover,.tag-sw .sw.on{outline:2px solid var(--text);outline-offset:1px}
 .check{color:var(--ok);font-size:18px;font-weight:700}
 .cbx{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border:2px solid #a9adb8;border-radius:5px;background:#fff;color:#fff;font-size:15px;font-weight:700;line-height:1}.cbx.on{background:var(--ok);border-color:var(--ok)}
 .person{display:inline-flex;align-items:center;gap:5px;background:var(--chip);border-radius:12px;padding:1px 8px 1px 2px;font-size:14.5px}
@@ -234,7 +236,7 @@ table.rel.compact th{font-size:14px}
 .tag-filter{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;color:var(--text);border-radius:14px;padding:3px 10px;font-size:14.5px;cursor:pointer}
 .tag-filter:hover{background:var(--hover)}
 .tag-filter.on{background:var(--chip);border-color:var(--primary);font-weight:600}
-.tag-filter .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.tag-filter .dot{width:12px;height:12px;border-radius:50%;display:inline-block;cursor:pointer}
 .tag-filter .cnt{color:var(--muted);font-size:13.5px;font-weight:400}
 .tpl-search{max-width:220px;padding:4px 8px!important;font-size:15px}
 .tpl-desc{font-size:14px;margin-top:2px}
@@ -788,7 +790,16 @@ async function loadTemplates(){
 function normTags(t){ if(!Array.isArray(t.tags)) t.tags = t.tags ? String(t.tags).split(',').map(x=>x.trim()).filter(Boolean) : ['Implementation']; return t; }
 const allTags = () => [...new Set(S.templates.flatMap(t=>t.tags||[]))].sort((a,b)=>a.localeCompare(b));
 const TAG_COLORS=['#579bfc','#00c875','#fdab3d','#a25ddc','#e2445c','#037f4c','#ff7575','#66ccff','#bb3354','#9aadbd'];
-function tagColor(tag){ let n=0; for(const c of String(tag).toLowerCase()) n=(n*31+c.charCodeAt(0))>>>0; return TAG_COLORS[n%TAG_COLORS.length]; }
+/* picked tag colors, shared by the template and task set managers: {tag in lower case: color}. No pick = a steady automatic color */
+const TAG_KEY='taskdash_tagcolors_v1', TAG_PICKS=[['#e2445c','Red'],['#ff7575','Coral'],['#ff642e','Orange'],['#fdab3d','Amber'],['#ffcb00','Yellow'],['#9cd326','Lime'],['#00c875','Green'],['#037f4c','Dark green'],['#4fb8ae','Teal'],['#66ccff','Sky'],['#0073ea','Blue'],['#1e2869','Navy'],['#a25ddc','Purple'],['#ff5ac4','Pink'],['#7f5347','Brown'],['#808080','Gray']];
+const tagKey=t=>String(t||'').trim().toLowerCase();
+async function tagRead(){ const r=await monday.storage.getItem(TAG_KEY); if(!r||!r.data||r.errorMessage||r.data.error) throw new Error('monday did not return the saved colors'); return parseJSON(r.data.value,null)||{}; }
+async function tagLoad(after){ try{ const m=await tagRead(), ch=JSON.stringify(m)!==JSON.stringify(S.tagCols||{}); S.tagCols=m; if(ch&&after) after(); }catch(e){ console.warn('tag colors',e); } }
+async function tagSet(tag,color,after){ closePop(); try{ const m=await tagRead(); if(color) m[tagKey(tag)]=color; else delete m[tagKey(tag)];
+    const r=await monday.storage.setItem(TAG_KEY,JSON.stringify(m)); if(r&&r.data&&r.data.success===false) throw new Error(r.data.error||'monday refused it'); S.tagCols=m; after&&after(); }catch(e){ banner('Color not saved: '+friendlyWriteError(e)); } }
+function tagPick(anchor,tag,after){ const now=(S.tagCols||{})[tagKey(tag)];
+  const p=openPop(anchor,[h('div',{class:'tag-sw'},TAG_PICKS.map(([c,n])=>h('button',{class:'sw'+(now===c?' on':''),title:n,style:'background:'+c,onclick:()=>tagSet(tag,c,after)},now===c?'✓':''))),h('div',{class:'opt',onclick:()=>tagSet(tag,null,after)},'Automatic color')]); p.classList.add('tag-pop'); }
+function tagColor(tag){ const own=(S.tagCols||{})[tagKey(tag)]; if(/^#[0-9a-f]{6}$/i.test(own||'')) return own; let n=0; for(const c of String(tag).toLowerCase()) n=(n*31+c.charCodeAt(0))>>>0; return TAG_COLORS[n%TAG_COLORS.length]; }
 function tagChip(tag,onRemove){ return h('span',{class:'tag',style:`--tc:${tagColor(tag)}`},tag,onRemove?h('button',{class:'tag-x',title:'Remove tag',onclick:onRemove},'×'):null); }
 async function saveTemplates(silent){
   const r = await monday.storage.setItem(CFG.STORAGE_KEY, JSON.stringify(S.templates));
@@ -1296,7 +1307,7 @@ function openTemplateManager(){
     body.innerHTML='';
     const tags=allTags(), untagged=S.templates.filter(t=>!(t.tags||[]).length).length;
     if(fTag!=='__all' && fTag!=='__none' && !tags.includes(fTag)) fTag='__all';
-    const pill=(val,label,count)=>h('button',{class:'tag-filter'+(fTag===val?' on':''),onclick:()=>{fTag=val;draw();}},val.startsWith('__')?null:h('span',{class:'dot',style:`background:${tagColor(val)}`}),label,h('span',{class:'cnt'},count));
+    const pill=(val,label,count)=>h('button',{class:'tag-filter'+(fTag===val?' on':''),onclick:()=>{fTag=val;draw();}},val.startsWith('__')?null:h('span',{class:'dot',title:S.isAdmin?'Change the color of this tag':null,style:`background:${tagColor(val)}`,onclick:e=>{ if(!S.isAdmin) return; e.stopPropagation(); tagPick(e.currentTarget,val,draw); }}),label,h('span',{class:'cnt'},count));
     const search=h('input',{class:'tpl-search',placeholder:'Search templates…',value:fText});
     search.addEventListener('input',()=>{ fText=search.value; const pos=search.selectionStart; draw(); const s2=body.querySelector('.tpl-search'); s2.focus(); s2.setSelectionRange(pos,pos); });
     body.append(h('div',{class:'tpl-filters'},
@@ -1338,7 +1349,7 @@ function openTemplateManager(){
       h('span',{style:'flex:1'}),
       h('button',{class:'btn primary',onclick:()=>openTemplateEditor(null,[],'','',draw)},'+ New template'),
       h('button',{class:'btn',onclick:()=>md.close()},'Close'))], true);
-  draw();
+  draw(); tagLoad(draw);
 }
 async function persist(after){
   try{ await saveTemplates(); after&&after(); }catch(e){ banner('Templates not saved: '+friendlyWriteError(e)); }
@@ -2487,7 +2498,7 @@ function openTaskSetManager(after){
       h('tbody',null,S.tsets.map((s,i)=>h('tr',null,
         h('td',{style:'white-space:nowrap'},h('button',{class:'btn small',disabled:i===0,title:'Move up',onclick:()=>{ S.tsets.splice(i-1,0,S.tsets.splice(i,1)[0]); tsPersist(draw); }},'↑'),h('button',{class:'btn small',disabled:i===S.tsets.length-1,title:'Move down',onclick:()=>{ S.tsets.splice(i+1,0,S.tsets.splice(i,1)[0]); tsPersist(draw); }},'↓')),
         h('td',null,h('a',{class:'link',onclick:()=>openTaskSetEditor(s,draw)},s.name),s.active===false?h('span',{class:'muted'},' (inactive)'):null,s.description?h('div',{class:'muted tpl-desc'},s.description):null),
-        h('td',null,s.group?h('span',{class:'tag',style:`--tc:${tagColor(s.group)}`},s.group):h('span',{class:'muted'},'—')),
+        h('td',null,s.group?h('button',{class:'tag tag-btn',title:'Change the color of this tag',style:`--tc:${tagColor(s.group)}`,onclick:e=>tagPick(e.currentTarget,s.group,draw)},h('span',{class:'dot'}),s.group):h('span',{class:'muted'},'—')),
         h('td',{class:'muted'},s.tasks.length?s.tasks.map(t=>t.taskKey).filter(Boolean).join(', ')||s.tasks.length:'none yet'),
         h('td',{style:'text-align:right;white-space:nowrap'},h('button',{class:'btn small',onclick:()=>openTaskSetEditor(s,draw)},'Edit'),' ',
           h('button',{class:'btn small',onclick:()=>{ const c=clone(s); c.id=uid(); c.name=s.name+' (copy)'; c.active=false; const nid={}; c.tasks.forEach(t=>{ const n=uid(); nid[t.id]=n; t.id=n; }); c.tasks.forEach(t=>t.after=(t.after||[]).map(a=>nid[a]||a)); S.tsets.push(c); tsPersist(draw); }},'Duplicate'),' ',
@@ -2505,7 +2516,7 @@ function openTaskSetManager(after){
       h('button',{class:'btn',onclick:()=>fileIn.click()},'⬆ Import backup'),fileIn,h('span',{style:'flex:1'}),
       h('button',{class:'btn primary',onclick:()=>openTaskSetEditor(null,draw)},'+ New task set'),
       h('button',{class:'btn',onclick:()=>{ md.close(); after&&after(); }},'Close'))],true);
-  draw();
+  draw(); tagLoad(draw);
 }
 async function tsPersist(after){ try{ await tsSave(); after&&after(); }catch(e){ banner('Task sets not saved: '+friendlyWriteError(e)); } }
 function openTaskSetEditor(s,after){
