@@ -375,6 +375,7 @@ table.rel.cases th,table.rel.cases td{padding:6px 8px}
 .nc-form .f label{display:block;font-size:14px;color:var(--muted);margin-bottom:3px}
 .nc-longs{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:10px}
 .nc-date{cursor:pointer}
+.cal-ico{font-size:13px;opacity:.75;margin-left:2px;line-height:1}
 .bsel{padding:4px 8px;border:1px solid var(--line2);border-radius:6px;font-size:15px;background:var(--card);color:var(--text);width:280px;flex:0 0 auto}
 .cases-filters .seg{flex-shrink:0}
 table.rel.cases tr.csec td{padding:14px 4px 6px;border-bottom:2px solid var(--line2);background:var(--card)}
@@ -1404,7 +1405,7 @@ function fieldValue(f){
     else if(type==='dropdown'){ text.split(', ').filter(Boolean).forEach(t=>box.append(h('span',{class:'chip'+(f.id===ATTN.FLAG?(t==='Overdue'?' attn-red':' attn-amber'):'')},t))); }
     else if(type==='checkbox'){ const v=cvParse(cv); if(v&&(v.checked===true||v.checked==='true')) box.append(h('span',{class:'check'},'✓')); }
     else if(type==='people'){ const ids=personIds(cv); if(ids.length) ids.forEach(id=>box.append(personChip(id))); else if(text) box.append(text); }
-    else if(type==='date'){ const v=cvParse(cv); box.append(fmtDate(v&&v.date||text)); }
+    else if(type==='date'){ const v=cvParse(cv); box.append(fmtDate(v&&v.date||text)); if(!ro) box.append(h('span',{class:'cal-ico'},'📅')); }
     else if(type==='board_relation'){ const li=cv.linked_items||[]; if(li.length) li.forEach(x=>box.append(h('a',{class:'link chip',onclick:e=>{e.stopPropagation();openItem(x.id);}},x.name))); }
     else if(type==='location'){ box.append(text); if(!S.viewOnly && f.itemId) box.append(h('a',{class:'link',style:'font-size:14px;margin-left:6px',onclick:e=>{e.stopPropagation();openItem(f.itemId);}},'edit in monday')); }
     else if(type==='email'){ const v=cvParse(cv); box.append((v&&v.email)||text); }

@@ -16,7 +16,7 @@ PC.PEOPLE = { dan:16106237, randy:37035167, dylan:64561466, britta:77662697, mar
 PC.TAX_TEAM = 1080744;
 PC.ADMINS = ['77662697','16106237'];                       // can check any step (logged) and undo sign-offs (plus monday admins)
 PC.ROLES = {
-  am:   { label:'Account Manager', color:'#579bfc' },      // client's AM from the Clients board
+  am:   { label:'Case Owner',      color:'#579bfc' },      // whoever owns the case (picked on the New Case form, defaults to the submitter)
   own:  { label:'Case Owner',      color:'#579bfc' },      // whoever is Owner (Professional Services)
   any:  { label:'Submitter',       color:'#579bfc' },      // whoever created the case
   csm:  { label:'CS Manager',      color:'#9d50dd', person:PC.PEOPLE.dan },
@@ -43,8 +43,8 @@ PC.BOARDS = {
       code:'text_mma1s2kn', caseType:'color_mma1evx', status:'color_mma1y9zj', priority:'color_mma1dkrk', owner:'multiple_person_mma1phk', created:'pulse_log_mma1zv2y',
       due:'date_mma12vkf', closed:'date_mma1qg5z', files:'file_mma167ka', updated:'pulse_updated_mma14jb1', desc:'long_text_mma16ttn', res:'long_text_mma19pa9',
       days:'formula_mma1q4zw', time:'duration_mma11k3g', apBy:'multiple_person_mmagf730', apAt:'date_mmagh8cn', checklist:'long_text_mmagt80g', progress:'numeric_mmagy4g6', timer:'color_mmag19jk' },
-    fields:{ caused:'dropdown_mma1ztfw', amount:'numeric_mma19se7', eff:'date_mma1c7xj' },
-    details:{ title:'📋 Other Information', keys:['caused','amount','eff'] } }),
+    fields:{ caused:'dropdown_mma1ztfw', amount:'numeric_mma19se7', eff:'date_mma1c7xj', sdachN:'boolean_mmahm3ck' },
+    details:{ title:'📋 Other Information', keys:['caused','amount','eff','sdachN'] } }),
   ach: common({ id:18443946006, name:'ACH Reversals', short:'ACH Reversal',
     cols:{ client:'board_relation_mma1qhk', legal:'lookup_mm9zzdwk', platform:'lookup_mm9z9ftb', am:'lookup_mma0qjdc', contacts:'board_relation_mma0x7r8',
       code:'text_mm9zfabe', status:'color_mm9zp27f', priority:'color_mm9zz0x0', owner:'multiple_person_mm9zcxky', created:'pulse_log_mm9z3q33', due:'date_mm9zeckh',
@@ -174,7 +174,7 @@ PC.TYPES = [
   { id:'bank', name:'Company Bank Change', board:'sa', caseType:'Company Bank Change', due:{field:'eff',else:2},
     sections:[
       { id:'am1', role:'am', n:'Log & update', steps:[
-        logStep({ det:'Signed form + voided check in Files; request came from an authorized contact.', fields:['eff'], req:['desc'] }),
+        logStep({ det:'Upload the signed form and the voided check (or bank letter). The request must come from an authorized contact. No account numbers in any text box.', fields:['eff'], req:['desc','files'] }),
         { id:'isolved', n:'Update iSolved' }]},
       { id:'csm', role:'csm', n:'Verify', steps:[
         { id:'verify', n:'Verify the new account', sign:'I verified the new bank account against the signed form and voided check.', approval:true }]},
@@ -194,13 +194,13 @@ PC.TYPES = [
         logStep({ det:'Charge or refund, and the invoice #.', fields:['amount'], req:['desc'] }),
         { id:'isolved', n:'Add one-time billing in iSolved' },{ id:'verify', n:'Verify the invoice' }, closeStep ]}
     ]},
-  { id:'corr', name:'Correction / Same Day ACH Payroll', board:'sa', caseType:'Correction Payroll', due:{field:'eff',else:1,ask:{k:'sdach',v:'Yes',bd:0}},
+  { id:'corr', name:'Correction / Same Day ACH Payroll', board:'sa', caseType:'Correction Payroll', due:{field:'eff',else:1,ifField:{k:'sdachN',v:'Yes',bd:0}},
     sections:[
       { id:'am1', role:'am', n:'Build', steps:[
-        logStep({ det:'Type, employees, direct deposit vs live check.', fields:['eff'], req:['desc','eff'], ask:[{k:'sdach',t:'Same Day ACH needed?',o:['Yes','No']}] }),
+        logStep({ det:'Type, employees, direct deposit vs live check.', fields:['eff','sdachN'], req:['desc','eff'] }),
         { id:'build', n:'Build & submit in iSolved' },
         { id:'fee', n:'Bill the fee', fields:['amount'], optional:true, det:'Mark Not needed if no fee applies.' }]},
-      { id:'fin', role:'fin', n:'Send funds', cond:c=>c.a.sdach==='Yes', condText:'Only if Same Day ACH needed', steps:[{ id:'funds', n:'Process & send funds (Same Day ACH)' }]},
+      { id:'fin', role:'fin', n:'Send funds', cond:c=>c.v.sdachN==='Yes', condText:'Only if Same Day ACH Needed is checked', steps:[{ id:'funds', n:'Process & send funds (Same Day ACH)' }]},
       { id:'am2', role:'am', n:'Confirm', steps:[{ id:'confirm', n:'Confirm with the client' }, closeStep ]}
     ]},
   { id:'lnc', name:'Legal Name Change', board:'sa', caseType:'Legal Name Change', due:{bd:10},
@@ -307,7 +307,7 @@ PC.addBizDays = (iso,n) => { const d=new Date((iso||PC.today())+'T12:00:00'); le
 /* same math as the ACH board formula: WORKDAYS(created, check date) - 1 */
 PC.bizDaysPast = (checkIso, createdIso) => { if(!checkIso) return null; const a=new Date(checkIso+'T12:00:00'), b=new Date((createdIso||PC.today())+'T12:00:00');
   const lo=a<b?a:b, hi=a<b?b:a; let n=0; const d=new Date(lo); while(d<=hi){ const w=d.getDay(); if(w&&w<6) n++; d.setDate(d.getDate()+1); } return Math.max(0,n-1); };
-PC.dueFor = (type, v, createdIso, a) => { const r=type.due||{}; if(r.ask && a && a[r.ask.k]===r.ask.v) return PC.addBizDays(createdIso||PC.today(), r.ask.bd); if(r.field && r.field!=='due' && v[r.field]) return v[r.field];
+PC.dueFor = (type, v, createdIso, a) => { const r=type.due||{}; if(r.ifField && v[r.ifField.k]===r.ifField.v) return PC.addBizDays(createdIso||PC.today(), r.ifField.bd); if(r.field && r.field!=='due' && v[r.field]) return v[r.field];
   if(r.field==='due') return v.due||''; const n = r.field ? r.else : r.bd; return n==null?'':PC.addBizDays(createdIso||PC.today(), n); };
 PC.dueText = type => { const r=type.due||{}, f={check:'Check Date',eff:'Effective Date',due:'the answer deadline'};
   if(r.field==='due') return 'Due Date = the answer deadline';
@@ -320,7 +320,7 @@ PC.now36 = () => Math.floor(Date.now()/60000).toString(36);
 PC.at = s => s ? new Date(parseInt(s,36)*60000) : null;
 PC.newState = typeId => ({ v:1, t:typeId, s:{}, n:{}, a:{}, f:{}, o:{} });
 PC.parseState = text => { try{ const j=JSON.parse(String(text||'').trim()); if(j&&j.v===1&&j.t){ ['s','n','a','f','o'].forEach(k=>j[k]=j[k]||{}); return j; } }catch(e){} return null; };
-PC.serialize = st => { const o={v:1,t:st.t,s:st.s}; ['n','a','f','o'].forEach(k=>{ if(st[k]&&Object.keys(st[k]).length) o[k]=st[k]; });
+PC.serialize = st => { const o={v:1,t:st.t,s:st.s}; if(st.w) o.w=String(st.w); ['n','a','f','o'].forEach(k=>{ if(st[k]&&Object.keys(st[k]).length) o[k]=st[k]; });
   let s=JSON.stringify(o); if(s.length>1990 && o.f){ delete o.f; s=JSON.stringify(o); } return s; };
 const sKey = (sec,step) => sec.id+'.'+step.id;
 PC.sKey = sKey;
@@ -361,8 +361,7 @@ PC.stepBlock = (step, c, ev) => { const b=step.block&&step.block(c); if(b) retur
 PC.rolePeople = (role, ctx) => { const R=PC.ROLES[role]||{};
   if(R.person) return [{id:R.person,kind:'person'}];
   if(R.team) return [{id:R.team,kind:'team'}];
-  if(role==='am') return (ctx.amIds||[]).map(id=>({id:Number(id),kind:'person'}));
-  if(role==='own') return (ctx.ownerIds&&ctx.ownerIds.length?ctx.ownerIds:[ctx.creatorId]).filter(Boolean).map(id=>({id:Number(id),kind:'person'}));
+  if(role==='am'||role==='own'){ const w=ctx.caseOwner||(ctx.ownerIds&&ctx.ownerIds[0])||ctx.creatorId; return w?[{id:Number(w),kind:'person'}]:[]; }
   if(role==='any') return ctx.creatorId?[{id:Number(ctx.creatorId),kind:'person'}]:[];
   if(role==='save'){ const a=(ctx.answers||{}).saver; return [{id:a==='Mark Cohen'?PC.PEOPLE.mark:PC.PEOPLE.dan,kind:'person'}]; }
   return []; };
@@ -380,6 +379,7 @@ PC.parseSettings = col => { let s={}; try{ s=JSON.parse(col.settings_str||'{}')|
 /* value for change_multiple_column_values; '' clears */
 PC.toValue = (col, v) => { const t=col.type, empty = v==null || String(v).trim()==='' || (Array.isArray(v)&&!v.length);
   if(empty) return null;
+  if(t==='checkbox') return v==='Yes'||v===true?{checked:'true'}:null;
   if(t==='status') return {label:String(v)};
   if(t==='dropdown') return {labels:[String(v)]};
   if(t==='date') return typeof v==='object'?v:{date:String(v)};
@@ -420,12 +420,13 @@ PC.calendar = (cur,onPick) => { const iso=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
   draw(); setTimeout(()=>typed.focus(),0); return el; };
 /* an input for one column. col = {type, labels, money}; onSave(value) returns a promise */
 PC.fieldInput = (col, value, onSave, opts) => { opts=opts||{}; const t=col.type; let el;
+  if(t==='checkbox'){ el=h('label',{class:'pc-check'},h('input',{type:'checkbox'}),h('span',null,'Yes')); const cb=el.firstChild; cb.checked=value==='Yes'; cb.onchange=()=>onSave(cb.checked?'Yes':''); if(opts.disabled) cb.disabled=true; return el; }
   if(t==='status'||t==='dropdown'||opts.options){ const list=opts.options||col.labels||[];
     el=h('select',{class:'pc-in'},h('option',{value:''},'—'),list.map(l=>h('option',{value:l,selected:String(l)===String(value||'')},l)));
     if(value && !list.includes(value)) el.append(h('option',{value,selected:true},value));
     el.onchange=()=>onSave(el.value); }
-  else if(t==='date'){ el=h('button',{type:'button',class:'pc-in pc-date'+(value?'':' empty')},value?PC.fmtDate(value):'MM/DD/YYYY');
-    el.onclick=()=>PC.openPop(el,PC.calendar(value||'',v=>{ closePop(); value=v; el.textContent=v?PC.fmtDate(v):'MM/DD/YYYY'; el.classList.toggle('empty',!v); onSave(v); })); }
+  else if(t==='date'){ const lab=h('span',null,value?PC.fmtDate(value):'MM/DD/YYYY'); el=h('button',{type:'button',class:'pc-in pc-date'+(value?'':' empty')},lab,h('span',{class:'pc-cal-ico'},'📅'));
+    el.onclick=()=>PC.openPop(el,PC.calendar(value||'',v=>{ closePop(); value=v; lab.textContent=v?PC.fmtDate(v):'MM/DD/YYYY'; el.classList.toggle('empty',!v); onSave(v); })); }
   else if(t==='people'){ const users=opts.users||[]; const cur=String(value||'');
     el=h('select',{class:'pc-in'},h('option',{value:''},'—'),users.map(u=>h('option',{value:String(u.id),selected:String(u.id)===cur},u.name))); el.onchange=()=>onSave(el.value); }
   else if(t==='long_text'){ el=h('textarea',{class:'pc-in',rows:3}); el.value=value||''; let last=el.value;
@@ -450,7 +451,8 @@ PC.CSS = `
 .pc-in{box-sizing:border-box;width:100%;font:inherit;color:var(--text,#323338);background:var(--card,#fff);border:1px solid var(--line2,#d0d4e4);border-radius:4px;padding:6px 9px;min-height:34px}
 .pc-in:focus{outline:2px solid var(--primary,#0073ea);outline-offset:-1px;border-color:transparent}
 .pc-in:disabled{opacity:.6}
-button.pc-date{text-align:left;cursor:pointer}button.pc-date.empty{color:var(--muted,#676879)}
+button.pc-date{text-align:left;cursor:pointer;display:flex;align-items:center;gap:8px}.pc-cal-ico{margin-left:auto;font-size:14px;opacity:.85}
+.pc-check{display:inline-flex;align-items:center;gap:8px;min-height:34px;cursor:pointer;font-size:15px}.pc-check input{width:18px;height:18px;margin:0}button.pc-date.empty{color:var(--muted,#676879)}
 textarea.pc-in{resize:vertical;line-height:1.45}
 `;
 PC.injectCSS = () => { if(document.getElementById('pc-css')) return; const s=document.createElement('style'); s.id='pc-css'; s.textContent=PC.CSS+NC_CSS; document.head.appendChild(s); };
@@ -530,12 +532,14 @@ const NC_CSS = `
 .nc-dup{background:#fff0d9;color:#6b4100;border-radius:6px;padding:8px 10px;font-size:14px;margin-top:10px}
 .nc-dup a{color:var(--primary,#0073ea);cursor:pointer}
 .nc-next{font-size:14px;margin-top:10px;padding:8px 10px;background:var(--chip,#e5f4ff);border-radius:6px}
-.nc-ok{text-align:center;padding:24px 10px}.nc-ok .big{font-size:42px}
+.nc-ok{text-align:center;padding:24px 10px}
+.nc-drop{border:1.5px dashed var(--line2,#d0d4e4);border-radius:6px;padding:12px;text-align:center;color:var(--muted,#676879);font-size:14px;cursor:pointer}.nc-drop:hover,.nc-drop.over{border-color:var(--primary,#0073ea);color:var(--primary,#0073ea);background:var(--hover,#f0f3ff)}
+.nc-file{display:flex;gap:8px;align-items:center;padding:4px 0;font-size:14.5px}.nc-x{margin-left:auto;cursor:pointer;color:var(--muted,#676879)}.nc-ok .big{font-size:42px}
 `;
 PC.mountNewCase = (root, o) => {
   PC.injectCSS();
   const api=o.api; const me=o.me||{}; const users=o.users||[];
-  const S={ client:o.client||null, locked:!!o.client, type:null, v:{}, a:{}, contacts:[], ct:[], desc:'', name:null, owner:String(me.id||''), q:'', tq:'', pick:true,
+  const S={ files:[], client:o.client||null, locked:!!o.client, type:null, v:{}, a:{}, contacts:[], ct:[], desc:'', name:null, owner:String(me.id||''), q:'', tq:'', pick:true,
     cols:null, dup:[], busy:false, done:null, hl:0 };
   let clients=null, boardInfo={};
   const T=()=>S.type; const B=()=>S.type?PC.BOARDS[S.type.board]:null;
@@ -548,9 +552,10 @@ PC.mountNewCase = (root, o) => {
   async function pickType(t){ S.type=t; S.pick=false; S.tq=''; S.v={}; S.a={}; S.name=null; S.dup=[]; render(); try{ await ensureBoard(); }catch(e){ S.err='Could not load the board: '+e.message; } render(); dupCheck(); }
   async function dupCheck(){ if(!S.client||!S.type) return; const t=S.type; const r=await PC.findOpenCases(api,t,S.client); if(S.type===t){ S.dup=r; render(); } }
   function missing(){ if(!S.client||!S.type) return ['client and case type']; const c=ctx(); const st=firstStep(); const m=[];
-    (st.req||[]).forEach(k=>{ if(k==='desc'){ if(!S.desc.trim()) m.push('Description'); } else if(k==='due'){ if(!S.v.due) m.push(labelOf('due')); } else if(!PC.fieldFilled(S.v,k)) m.push(labelOf(k)); });
+    (st.req||[]).forEach(k=>{ if(k==='files') return; if(k==='desc'){ if(!S.desc.trim()) m.push('Description'); } else if(k==='due'){ if(!S.v.due) m.push(labelOf('due')); } else if(!PC.fieldFilled(S.v,k)) m.push(labelOf(k)); });
     (st.ask||[]).forEach(q=>{ if(PC.askVisible(q,c)&&!S.a[q.k]) m.push(q.t.replace(/\?$/,'')); });
-    if(S.type.ownerPick && !S.owner) m.push('Owner'); return m; }
+    if((st.req||[]).includes('files') && !S.files.length) m.push('Files');
+    if(!S.owner) m.push('Owner'); return m; }
   function blockMsg(){ return S.type ? PC.stepBlock(firstStep(), ctx(), null) : null; }
   function caseName(){ if(S.name!=null) return S.name; const t=S.type, extra=(t.nameFrom||[]).map(k=>S.v[k]).filter(Boolean)[0]; return `${S.client.code} — ${t.name}${extra?' · '+extra:''}`; }
   function render(){ if(S.done) return renderDone(); root.innerHTML=''; const t=T();
@@ -559,7 +564,7 @@ PC.mountNewCase = (root, o) => {
     grid.append(left,side); top.append(grid); root.append(top); }
   function clientCard(){ const c=S.client; const card=h('div',{class:'nc-card'},h('h2',null,h('span',{class:'nc-num'+(c?' done':'')},'1'),'Client'));
     if(c && !c.code){ card.append(h('div',{class:'nc-empty'},'Loading client…')); return card; }
-    if(c){ card.append(h('div',{class:'nc-pick'},h('div',{class:'nm'},`${c.code} · ${c.legal||''}`, S.locked?h('span',{class:'nc-lock'},'🔒 from this Client Profile'):h('span',{class:'nc-link',onclick:()=>{ S.client=null; S.dup=[]; render(); setTimeout(()=>{ const i=root.querySelector('.nc-search input'); i&&i.focus(); },0); }},'Change')),
+    if(c){ card.append(h('div',{class:'nc-pick'},h('div',{class:'nm'},`${c.code} · ${c.legal||''}`, S.locked?null:h('span',{class:'nc-link',onclick:()=>{ S.client=null; S.dup=[]; render(); setTimeout(()=>{ const i=root.querySelector('.nc-search input'); i&&i.focus(); },0); }},'Change')),
       c.platform?h('small',null,'Platform: '+c.platform):null, h('small',null,'Account Manager: '+(c.amText||'—')), h('small',null,`${c.contactIds.length} contact${c.contactIds.length===1?'':'s'}`))); return card; }
     const inp=h('input',{class:'pc-in',placeholder:'Search by Company ID or name…',autocomplete:'off'}); inp.value=S.q;
     const res=h('div',{class:'nc-results',style:'display:none'}); const wrap=h('div',{class:'nc-search'},inp,res);
@@ -572,7 +577,7 @@ PC.mountNewCase = (root, o) => {
     if(!clients) PC.loadClients(api).then(x=>{ clients=x; if(S.q) list(); }).catch(e=>{ res.style.display=''; res.innerHTML=''; res.append(h('div',null,'Could not load clients: '+e.message)); });
     card.append(wrap); return card; }
   function typeCard(){ const t=T(); const card=h('div',{class:'nc-card'+(S.client&&S.client.code?'':' dim')},h('h2',null,h('span',{class:'nc-num'+(t?' done':'')},'2'),'Case type'));
-    if(t && !S.pick){ card.append(h('div',{class:'nc-pick'},h('div',{class:'nm'},t.name,h('span',{class:'nc-lock'},PC.BOARDS[t.board].name),h('span',{class:'nc-link',onclick:()=>{ S.pick=true; render(); }},'Change')))); return card; }
+    if(t && !S.pick){ card.append(h('div',{class:'nc-pick'},h('div',{class:'nm'},t.name,h('span',{class:'nc-link',onclick:()=>{ S.pick=true; render(); }},'Change')))); return card; }
     const f=h('input',{class:'pc-in',placeholder:'Filter case types…',style:'margin-bottom:6px'}); f.value=S.tq; const box=h('div');
     const draw=()=>{ box.innerHTML=''; const q=S.tq.toLowerCase(); const groups=[['Case boards',PC.TYPES.filter(x=>x.board!=='sa')],['Service Activity',PC.TYPES.filter(x=>x.board==='sa')]];
       groups.forEach(([g,list])=>{ const l=list.filter(x=>!q||x.name.toLowerCase().includes(q)); if(!l.length) return; box.append(h('div',{class:'nc-glabel'},g),h('div',{class:'nc-tiles'},l.map(x=>h('button',{type:'button',class:'nc-tile',onclick:()=>pickType(x)},x.name,h('small',null,PC.BOARDS[x.board].name))))); }); };
@@ -588,23 +593,31 @@ PC.mountNewCase = (root, o) => {
     if(!boardInfo[B().id]){ card.append(h('div',{class:'nc-empty'},S.err||'Loading fields…')); return card; }
     const st=firstStep(); const c=ctx(); const g=h('div',{class:'nc-fgrid'});
     (st.fields||[]).filter(k=>k!=='priority').forEach(k=>g.append(fieldBox(k,(st.req||[]).includes(k))));
-    if(t.ownerPick){ g.append(h('div',{class:'nc-f'},h('label',null,'Owner',h('span',{class:'nc-req'},' *')),PC.fieldInput({type:'people'},S.owner,v=>{ S.owner=v; render(); },{users}))); }
     if(t.id==='ach' && S.v.check){ const d=c.bd; g.append(h('div',{class:'nc-f wide'},h('span',{class:'nc-flag'+(d>5?' bad':d>2?' warn':'')},`${d} business day${d===1?'':'s'} past check date`+(d>5?' ❌ Past the 5-day bank limit: the bank won’t allow this reversal':d>2?' ⚠️ Needs CS Manager approval (Daniel Bratta)':'')))); }
     if(t.id==='ex' && S.v.sdach==='Yes') g.append(h('div',{class:'nc-f wide'},h('span',{class:'nc-flag warn'},'⚠️ Same Day ACH goes to the Manager (Daniel Bratta) for approval first')));
-    (st.ask||[]).forEach(q=>{ if(!PC.askVisible(q,c)) return; g.append(h('div',{class:'nc-f wide'},h('label',null,q.t,h('span',{class:'nc-req'},' *'),h('span',{class:'nc-lock'},'  (decides which steps apply)')),
+    (st.ask||[]).forEach(q=>{ if(!PC.askVisible(q,c)) return; g.append(h('div',{class:'nc-f wide'},h('label',null,q.t,h('span',{class:'nc-req'},' *')),
       h('div',{class:'nc-q'},q.o.map(x=>h('button',{type:'button',class:S.a[q.k]===x?'on':'',onclick:()=>{ S.a[q.k]=x; render(); }},x))))); });
     card.append(g, h('hr',{class:'nc-sep'}));
     const g2=h('div',{class:'nc-fgrid'});
     const nm=h('input',{class:'pc-in'}); nm.value=caseName(); nm.addEventListener('input',()=>{ S.name=nm.value; });
     g2.append(h('div',{class:'nc-f wide'},h('label',null,'Case name'),nm));
+    g2.append(h('div',{class:'nc-f'},h('label',null,'Owner',h('span',{class:'nc-req'},' *')),PC.fieldInput({type:'people'},S.owner,v=>{ S.owner=v; render(); },{users})));
     g2.append(fieldBox('priority',false));
     const dueAuto = t.due&&t.due.field!=='due'; if(!(st.fields||[]).includes('due')){ const auto=PC.dueFor(t,S.v,PC.today(),S.a);
-      g2.append(h('div',{class:'nc-f'},h('label',null,'Due Date'),PC.fieldInput({type:'date'},S.v.due||auto,v=>{ S.v.due=v; S.v._dueEdited=true; render(); }),dueAuto&&!S.v._dueEdited?h('div',{class:'nc-lock',style:'margin-top:3px'},PC.dueText(t)):null)); }
+      g2.append(h('div',{class:'nc-f'},h('label',null,'Due Date'),PC.fieldInput({type:'date'},S.v.due||auto,v=>{ S.v.due=v; S.v._dueEdited=true; render(); })));  }
     if(S.contacts.length){ g2.append(h('div',{class:'nc-f wide'},h('label',null,'Contacts (who asked)'),h('div',{class:'nc-contacts'},S.contacts.map(x=>{ const cb=h('input',{type:'checkbox'}); cb.checked=S.ct.includes(x.id); cb.onchange=()=>{ S.ct=cb.checked?[...S.ct,x.id]:S.ct.filter(y=>y!==x.id); }; return h('label',null,cb,x.name+(x.title?` (${x.title})`:'')); })))); }
     const dreq=(st.req||[]).includes('desc'); const ta=h('textarea',{class:'pc-in',rows:4,placeholder:'What did the client ask for? Anything the next person needs to know.'}); ta.value=S.desc;
     ta.addEventListener('input',()=>{ const was=!!S.desc.trim(); S.desc=ta.value; if(dreq && was!==!!S.desc.trim()) updateFoot(); });
     g2.append(h('div',{class:'nc-f wide'},h('label',null,'Description / Notes',dreq?h('span',{class:'nc-req'},' *'):null),ta));
-    g2.append(h('div',{class:'nc-f wide nc-lock'},'📎 Add files (signed form, voided check, order…) on the case right after it’s created.'));
+    const freq=(st.req||[]).includes('files'); const fbox=h('div'); const pick=h('input',{type:'file',multiple:true,style:'display:none'});
+    const addF=list=>{ S.files=S.files.concat([...list]); render(); };
+    pick.onchange=()=>addF(pick.files);
+    S.files.forEach((f,i)=>fbox.append(h('div',{class:'nc-file'},'📄 '+f.name,h('span',{class:'nc-x',title:'Remove',onclick:()=>{ S.files.splice(i,1); render(); }},'✕'))));
+    const dz=h('div',{class:'nc-drop',onclick:()=>pick.click()},'⬆ Drag & drop files here or ',h('u',null,'browse'));
+    dz.addEventListener('dragover',e=>{ e.preventDefault(); dz.classList.add('over'); }); dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+    dz.addEventListener('drop',e=>{ e.preventDefault(); dz.classList.remove('over'); addF(e.dataTransfer.files||[]); });
+    fbox.append(dz,pick);
+    g2.append(h('div',{class:'nc-f wide'},h('label',null,'Files',freq?h('span',{class:'nc-req'},' *'):null),fbox));
     card.append(g2);
     if(S.dup.length) card.append(h('div',{class:'nc-dup'},`⚠️ ${S.client.code} already has ${S.dup.length===1?'an open':S.dup.length+' open'} ${t.name} case${S.dup.length===1?'':'s'}: `,S.dup.map((d,i)=>[i?', ':'',h('a',{onclick:()=>openItem(d.id)},d.name)]),'. Make sure this isn’t a duplicate.'));
     const foot=h('div',{class:'nc-foot',style:'margin-top:14px'}); card.append(h('hr',{class:'nc-sep'}),foot); card._foot=foot; footEl=foot; updateFoot(); return card; }
@@ -613,10 +626,11 @@ PC.mountNewCase = (root, o) => {
     foot.append(h('span',{class:'nc-missing'},b?'❌ '+b:m.length?'Still needed: '+m.join(', '):''),
       o.onCancel?h('button',{type:'button',class:'nc-btn',onclick:o.onCancel},'Cancel'):h('button',{type:'button',class:'nc-btn',onclick:reset},'Clear'),
       h('button',{type:'button',class:'nc-btn primary',disabled:!!(m.length||b||S.busy),onclick:create},S.busy?'Creating…':'Create case')); }
+  function ownerName(){ return (users.find(u=>String(u.id)===String(S.owner))||{}).name||'Owner'; }
   function whoName(role){ const R=PC.ROLES[role]; if(R.person) return (users.find(u=>String(u.id)===String(R.person))||{}).name||R.label; if(R.team) return 'Tax team';
-    if(role==='am') return S.client?(S.client.amText||'Client’s AM'):'Client’s AM'; if(role==='own') return (users.find(u=>String(u.id)===String(S.owner))||{}).name||'Owner';
+    if(role==='am'||role==='own') return ownerName();
     if(role==='any') return me.name||'You'; if(role==='save') return S.a.saver||'Dan or Mark'; return R.label; }
-  function previewState(){ const st=PC.newState(S.type.id); st.a=Object.assign({},S.a); st.s[PC.sKey(S.type.sections[0],firstStep())]=[String(me.id||0),PC.now36()]; return st; }
+  function previewState(){ const st=PC.newState(S.type.id); st.a=Object.assign({},S.a); st.w=S.owner; st.s[PC.sKey(S.type.sections[0],firstStep())]=[String(me.id||0),PC.now36()]; return st; }
   let flowEl=null;
   function soft(){ if(flowEl&&flowEl.parentNode){ const n=flowCard(); flowEl.replaceWith(n); } updateFoot(); }
   function flowCard(){ const t=T(); const card=h('div',{class:'nc-card'},h('h2',null,'What happens next')); flowEl=card;
@@ -629,7 +643,7 @@ PC.mountNewCase = (root, o) => {
         s.steps.map((x,j)=>h('div',{class:x.applies?'':'nc-skip'},(i===0&&j===0?'✅ ':'')+x.step.n+(i===0&&j===0?' (this form)':''))) ))); });
     card.append(ul); const role=ev.activeRole;
     card.append(h('div',{class:'nc-next'},role?['On submit, Owner = ',h('b',null,whoName(role)),` (${PC.ROLES[role].label}) and they get a monday notification.`]:'')); return card; }
-  function reset(){ Object.assign(S,{ client:o.client||null, type:null, v:{}, a:{}, ct:[], desc:'', name:null, q:'', tq:'', pick:true, dup:[], done:null }); render(); }
+  function reset(){ Object.assign(S,{ files:[], owner:String(me.id||''), client:o.client||null, type:null, v:{}, a:{}, ct:[], desc:'', name:null, q:'', tq:'', pick:true, dup:[], done:null }); render(); }
   function openItem(id){ try{ o.monday&&o.monday.execute('openItemCard',{itemId:Number(id),kind:'columns'}); }catch(e){} }
   async function create(){ if(S.busy) return; const t=S.type, b=B(), cl=S.client; const cols=boardInfo[b.id].cols; S.busy=true; updateFoot();
     try{
@@ -638,20 +652,21 @@ PC.mountNewCase = (root, o) => {
       Object.keys(S.v).forEach(k=>{ if(k==='due'||k==='priority'||k.startsWith('_')) return; put(PC.colId(b,k),S.v[k]); });
       put(b.cols.priority,S.v.priority||'Medium'); put(b.cols.due,S.v.due||PC.dueFor(t,S.v,PC.today(),S.a));
       if(S.ct.length) put(b.cols.contacts,S.ct); if(S.desc.trim()) put(b.cols.desc,S.desc.trim());
-      const st=previewState(); const ctxR={ amIds:cl.amIds, ownerIds:t.ownerPick&&S.owner?[S.owner]:[], creatorId:me.id, answers:S.a };
+      const st=previewState(); const ctxR={ caseOwner:S.owner, creatorId:me.id, answers:S.a };
       const ev=PC.evaluate(t,st,ctx()); const people=PC.rolePeople(ev.activeRole,ctxR);
       if(people.length) vals[b.cols.owner]={personsAndTeams:people};
       vals[b.cols.status]={label:'New'}; vals[b.cols.progress]=String(ev.progress); vals[b.cols.checklist]={text:PC.serialize(st)};
       const grp=(boardInfo[b.id].groups||[]).find(g=>/^open$/i.test(g.title))||(boardInfo[b.id].groups||[])[0];
       const r=await api(`mutation($b:ID!,$g:String,$n:String!,$v:JSON){ create_item(board_id:$b,group_id:$g,item_name:$n,column_values:$v,create_labels_if_missing:false){ id } }`,{b:String(b.id),g:grp?grp.id:null,n:caseName().trim()||t.name,v:JSON.stringify(vals)});
-      const id=r.create_item.id; const step=PC.nextStep(ev);
+      const id=r.create_item.id; const step=PC.nextStep(ev); let upFail=[];
+      for(const f of S.files){ try{ const ur=await o.monday.api(`mutation($file: File!){ add_file_to_column(item_id: ${Number(id)}, column_id: "${b.cols.files}", file: $file){ id } }`,{variables:{file:f}}); if(ur&&ur.errors&&ur.errors.length) throw new Error(ur.errors[0].message); }catch(e){ upFail.push(f.name); } }
       const notifyIds=people.filter(p=>p.kind==='person'&&String(p.id)!==String(me.id)).map(p=>p.id);
       if(notifyIds.length) PC.notify(api,notifyIds,id,`New ${t.name} case for ${cl.code}${step?`: your step is “${step.item.step.n}”`:''}`);
-      S.done={id, name:caseName(), owner:whoName(ev.activeRole), board:b.name}; S.busy=false; o.onCreated&&o.onCreated(id,t.board); renderDone();
+      S.done={id, name:caseName(), owner:whoName(ev.activeRole), board:b.name, upFail}; S.busy=false; o.onCreated&&o.onCreated(id,t.board); renderDone();
     }catch(e){ S.busy=false; updateFoot(); const m=String(e.message||e); alertBox(/permission|not allowed|unauthori|forbidden/i.test(m)?'You don’t have permission to add items to this board. Ask Britta to check your board access.':'Case not created: '+m); } }
   function alertBox(msg){ const f=footEl; if(f) f.prepend(h('div',{class:'nc-flag bad',style:'flex-basis:100%'},msg)); }
   function renderDone(){ root.innerHTML=''; const d=S.done; root.append(h('div',{class:'nc'},h('div',{class:'nc-card nc-ok'},h('div',{class:'big'},'✅'),h('h2',{style:'justify-content:center'},'Case created'),
-    h('div',{class:'nc-empty',style:'margin-bottom:12px'},`${d.name} · ${d.board} · Owner: ${d.owner}`),
+    h('div',{class:'nc-empty',style:'margin-bottom:12px'},`${d.name} · ${d.board} · Owner: ${d.owner}`),d.upFail&&d.upFail.length?h('div',{class:'nc-flag bad',style:'margin-bottom:12px'},`Couldn’t upload ${d.upFail.join(', ')}. Open the case and add them in Files.`):null,
     h('div',{class:'nc-foot',style:'justify-content:center'},h('button',{type:'button',class:'nc-btn primary',onclick:()=>openItem(d.id)},'Open case'),h('button',{type:'button',class:'nc-btn',onclick:()=>{ S.done=null; reset(); }},'Start another'),o.onCancel?h('button',{type:'button',class:'nc-btn',onclick:o.onCancel},'Close'):null)))); }
   if(S.client && S.client.id && !S.client.code){ PC.loadClient(api,S.client.id).then(c=>{ if(c) pickClient(c); }); } else if(S.client) pickClient(S.client);
   render();

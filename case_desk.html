@@ -35,7 +35,7 @@ input,select,textarea{font:inherit;color:var(--text);background:var(--card);bord
 #loading{padding:40px;text-align:center;color:var(--muted)}
 
 /* header */
-#hdr{background:var(--card);border-bottom:1px solid var(--line);padding:12px 16px 0}
+#hdr{background:var(--card);border-bottom:1px solid var(--line);padding:12px 16px}
 .h-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .h-title{font-size:20px;font-weight:600;margin:0;flex:1 1 260px;min-width:0}
 .badge{font-size:13px;padding:2px 9px;border-radius:10px;background:var(--chip);color:var(--primary);font-weight:500;white-space:nowrap}
@@ -54,9 +54,6 @@ body.dark .tpill.run{background:#1e4d3a}
 .tpill.run button{background:var(--danger)}
 .flag{display:inline-block;font-size:13.5px;padding:3px 10px;border-radius:4px;background:#e6f7ef;color:#00854d;font-weight:500}
 .flag.warn{background:#fff0d9;color:#8a5300}.flag.bad{background:#ffe5e9;color:#a3001b}
-.tabs{display:flex;gap:4px;margin-top:10px}
-.tabs button{border:0;background:none;padding:9px 14px;border-bottom:3px solid transparent;font-weight:500;color:var(--muted)}
-.tabs button.on{color:var(--primary);border-color:var(--primary)}
 main{padding:14px 16px 40px}
 
 /* cards & grid */
@@ -64,63 +61,62 @@ main{padding:14px 16px 40px}
 .card-h{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);font-weight:600;font-size:15.5px}
 .card-h .r{margin-left:auto;font-weight:400}
 .pad{padding:12px 14px}
-.ov{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);align-items:start}
-@media(max-width:1279px){.ov{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ov .col3{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:14px}.ov .col3>.card{margin-bottom:0}}
-@media(max-width:760px){.ov{grid-template-columns:1fr}.ov .col3{display:block}.ov .col3>.card{margin-bottom:14px}}
-.kv{display:grid;grid-template-columns:minmax(110px,40%) 1fr;gap:8px 12px;align-items:center;font-size:15px}
+.one{display:grid;gap:14px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}
+@media(max-width:900px){.one{grid-template-columns:1fr}}
+.kv{display:grid;grid-template-columns:minmax(110px,38%) 1fr;gap:8px 12px;align-items:center;font-size:15px}
 .kv>.k{color:var(--muted);font-size:14px}
 .kv .pc-in{min-height:32px;padding:4px 8px}
 .ro{min-height:20px;word-break:break-word}
-.contact{padding:7px 0;border-bottom:1px dashed var(--line);font-size:14.5px}.contact:last-child{border:0}
-.contact b{font-weight:600}
-textarea.notes{min-height:170px;resize:vertical;line-height:1.5;width:100%}
+.fold{color:var(--primary);font-size:14px;font-weight:500}
+.fold-card .card-h{border-bottom:0;font-weight:500;color:var(--muted)}
+textarea.notes{min-height:150px;resize:vertical;line-height:1.5;width:100%}
+.box textarea.notes{min-height:110px}
 .next{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--chip);border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:15px}
 .next .go{margin-left:auto}
-.next.done{background:#e6f7ef;color:#00854d}
-body.dark .next.done{background:#1e4d3a;color:#b7f0d4}
 .file{display:flex;gap:8px;align-items:center;padding:5px 0;font-size:14.5px}
-.droparea{margin:0 14px 12px;border:1.5px dashed var(--line2);border-radius:6px;padding:12px;text-align:center;color:var(--muted);font-size:14px;cursor:pointer}
+.droparea{margin-top:8px;border:1.5px dashed var(--line2);border-radius:6px;padding:12px;text-align:center;color:var(--muted);font-size:14px;cursor:pointer}
 .droparea:hover,.dragover .droparea{border-color:var(--primary);color:var(--primary);background:var(--hover)}
-.dt-touch{display:none}@media(hover:none){.dt-desk{display:none}.dt-touch{display:inline}}
-
-/* workflow */
-.wf{max-width:1100px}
-.sec{background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);margin-bottom:12px;border-left:5px solid var(--line2)}
-.sec.active{border-left-color:var(--primary)}
-.sec.done{border-left-color:var(--ok)}
-.sec.skip{opacity:.55}
-.sec-h{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
-.sec-h .n{font-weight:600;font-size:16px}
+.dt-touch{display:none}@media(hover:none) and (pointer:coarse){.dt-desk{display:none}.dt-touch{display:inline}}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line2);border-radius:16px;padding:4px 11px;font-size:14px;cursor:pointer;background:var(--card)}
+.chip.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.cpick{position:relative}.cp-cur{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.cp-chg{margin-left:auto;font-size:13.5px}
+.cp-res{position:absolute;left:0;right:0;top:100%;z-index:30;background:var(--card);border:1px solid var(--line2);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.12);max-height:260px;overflow:auto}
+.cp-res div{padding:7px 10px;cursor:pointer;font-size:14.5px}.cp-res div:hover{background:var(--chip)}
+/* step box */
+.box{background:var(--card);border:2px solid var(--primary);border-radius:10px;box-shadow:0 2px 10px rgba(0,115,234,.15);margin-bottom:14px;overflow:hidden}
+.box-top{background:var(--chip);padding:10px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.box-top h2{margin:0;font-size:18px;flex-basis:100%}
+.box-lbl{font-size:12.5px;font-weight:700;color:var(--primary);letter-spacing:.05em;text-transform:uppercase}
+.box-ins{padding:10px 14px 0;color:var(--muted);font-size:14.5px;white-space:pre-line}
+.box-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 14px;padding:12px 14px}
+.box-grid .w{grid-column:1/-1}.box-grid label{display:block;font-size:13px;color:var(--muted);margin-bottom:3px}
+.box-foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--line);margin-top:10px}
+.box.admin{border-color:#fdab3d}.box.admin .box-top{background:#fff4e5}.box.admin .box-lbl{color:#b26b00}.box-ins.adm{color:#b26b00}
+body.dark .box.admin .box-top{background:#4a3a1e}
+.box.wait{border-color:var(--line2);box-shadow:none}.box.wait .box-top{background:var(--hover)}.box.wait .box-lbl{color:var(--muted)}
+.box.wait .box-ins:last-child{padding-bottom:12px}
+.box.done{border-color:var(--ok)}.box.done .box-top{background:#e6f7ef}.box.done .box-lbl{color:#00854d}.box.done .box-ins{padding-bottom:12px}
+body.dark .box.done .box-top{background:#1e4d3a}
 .role{font-size:12.5px;padding:2px 9px;border-radius:10px;color:#fff;white-space:nowrap}
-.who{font-size:14px;color:var(--muted)}
-.sstate{margin-left:auto;font-size:13.5px;font-weight:500}
-.cond{font-size:12.5px;background:#fff0d9;color:#8a5300;border-radius:8px;padding:1px 8px}
-.step{display:flex;gap:12px;padding:10px 14px;border-bottom:1px dashed var(--line)}
-.step:last-child{border-bottom:0}
-.step.skip{opacity:.45}
-.step.skip .sn{text-decoration:line-through}
-.cb{width:22px;height:22px;flex:none;border:2px solid var(--line2);border-radius:5px;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:14px;margin-top:1px;padding:0}
-.cb.on{background:var(--ok);border-color:var(--ok);color:#fff}
-.cb.na{background:var(--na);border-color:var(--na);color:#fff;font-size:10px}
-.cb:disabled{cursor:not-allowed;opacity:.6}
-.sbody{flex:1;min-width:0}
-.sn{font-weight:500}
-.sdet{font-size:14px;color:var(--muted);margin-top:2px;white-space:pre-line}
-.smeta{font-size:13px;color:var(--muted);margin-top:4px}
-.smeta .ovr{color:#8a5300}
-.sfields{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px 12px;margin-top:8px}
-.sfields label{display:block;font-size:13px;color:var(--muted);margin-bottom:3px}
-.sfields .pc-in{min-height:32px;padding:4px 8px}
+.who{font-size:13.5px;color:var(--muted)}
 .req{color:var(--danger)}
-.ask{margin-top:8px}.ask .t{font-size:14px;margin-bottom:4px}
+.miss{font-size:13.5px;color:var(--danger);margin-right:auto}
 .qb{display:flex;gap:6px;flex-wrap:wrap}.qb button{font-size:14px;border:1px solid var(--line2);background:var(--card);border-radius:16px;padding:4px 12px}
 .qb button.on{background:var(--primary);border-color:var(--primary);color:#fff}
-.qb button:disabled{opacity:.6;cursor:default}
-.sact{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
-.miss{font-size:13.5px;color:var(--danger)}
+.sop{font-size:13.5px;margin-left:8px;font-weight:400}
+/* checklist */
+.sec{border-bottom:1px solid var(--line)}.sec:last-child{border-bottom:0}
+.sh{display:flex;gap:8px;align-items:center;padding:9px 14px;cursor:pointer;flex-wrap:wrap}.sh:hover{background:var(--hover)}
+.sec.now .sh{background:var(--chip)}.sec.skip{opacity:.55}
+.dot{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:#fff;flex:none}
+.sn{font-weight:500}.sstate{margin-left:auto;font-size:13.5px;font-weight:500}
+.cond{font-size:12.5px;background:#fff0d9;color:#8a5300;border-radius:8px;padding:1px 8px}
+.steps{padding:2px 14px 10px 44px;font-size:14.5px}
+.st{padding:3px 0;color:var(--muted)}.st.d{color:var(--ok)}.st.c{color:var(--primary);font-weight:600}.st.skip{text-decoration:line-through;opacity:.6}
+.st .meta{color:var(--muted);font-size:13px}.st .undo{font-size:13px;margin-left:8px;opacity:0}.st:hover .undo{opacity:1}
+@media(hover:none){.st .undo{opacity:1}}
 .chg{font-size:13px;background:#fff0d9;color:#8a5300;border-radius:4px;padding:1px 7px;margin-left:6px}
-.sop{font-size:13.5px;margin-left:8px}
-
 /* modal */
 .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:90;padding:16px}
 .modal{background:var(--card);border-radius:8px;max-width:460px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)}
@@ -144,7 +140,7 @@ body.dark .next.done{background:#1e4d3a;color:#b7f0d4}
 'use strict';
 const PC=window.PAYPRO_CASES; const h=PC.h; const $=s=>document.querySelector(s);
 const monday = window.mondaySdk ? window.mondaySdk() : null;
-const S={ tab:'ov', me:null, isAdmin:false, users:[], usersById:{}, itemId:null, boardId:null, B:null, cols:{}, groups:[], item:null, cv:{},
+const S=window._S={ me:null, isAdmin:false, users:[], usersById:{}, itemId:null, boardId:null, B:null, cols:{}, groups:[], item:null, cv:{},
   type:null, st:null, contacts:[], timer:{run:false,start:0,total:0} };
 const STORE=id=>'case_ck_'+id;
 
@@ -179,16 +175,18 @@ function colVal(id){ const col=S.cols[id]; if(!col) return ''; const t=col.type;
   if(t==='numbers'){ const c=S.cv[id]; return c&&c.text!=null?c.text:''; }
   if(t==='people'){ const r=raw(id); const p=(r&&r.personsAndTeams||[]).filter(x=>x.kind==='person'); return p.length?String(p[0].id):''; }
   if(t==='long_text'){ const r=raw(id); return r&&r.text!=null?r.text:txt(id); }
+  if(t==='checkbox'){ const r=raw(id); return r&&String(r.checked)==='true'?'Yes':''; }
   return txt(id); }
 const K=k=>PC.colId(S.B,k);
-function vals(){ const v={}; Object.keys(S.B.fields).forEach(k=>v[k]=colVal(S.B.fields[k])); ['desc','res','due','priority','status'].forEach(k=>v[k]=colVal(S.B.cols[k])); return v; }
+function vals(){ const v={ client:clientId()||'', files:fileCount()?'yes':'' }; Object.keys(S.B.fields).forEach(k=>v[k]=colVal(S.B.fields[k])); ['desc','res','due','priority','status'].forEach(k=>v[k]=colVal(S.B.cols[k])); return v; }
 function createdISO(){ return S.item&&S.item.created_at?PC.ymd(new Date(S.item.created_at)):PC.today(); }
 function ctx(){ const v=vals(); return { v, a:(S.st&&S.st.a)||{}, bd: S.B.key==='ach'&&v.check?PC.bizDaysPast(v.check,createdISO()):null }; }
+function fileCount(){ const r=raw(S.B.cols.files); return r&&r.files?r.files.length:0; }
 function ownerIds(){ const r=raw(S.B.cols.owner); return (r&&r.personsAndTeams||[]).map(p=>String(p.id)); }
 function clientId(){ const c=S.cv[S.B.cols.client]; return c&&c.linked_item_ids&&c.linked_item_ids[0]?String(c.linked_item_ids[0]):null; }
 let clientCache=null;
 async function client(){ const id=clientId(); if(!id) return null; if(clientCache&&clientCache.id===id) return clientCache; clientCache=await PC.loadClient(api,id); return clientCache; }
-async function roleCtx(){ const c=await client().catch(()=>null); return { amIds:c?c.amIds:[], ownerIds:ownerIds(), creatorId:S.item.creator_id, answers:S.st.a }; }
+async function roleCtx(){ return { caseOwner:(S.st&&S.st.w)||ownerIds()[0]||String(S.item.creator_id||''), ownerIds:ownerIds(), creatorId:S.item.creator_id, answers:(S.st||{}).a||{} }; }
 
 async function init(){
   if(!monday){ $('#loading').textContent='Open this inside monday.'; return; }
@@ -206,7 +204,7 @@ async function init(){
   $('#loading').classList.add('hidden'); $('#app').classList.remove('hidden');
   syncTimerFromCV(); render();
   if(window._usersErr) banner('The app is missing the users:read permission, so the Owner list is empty. Add users:read in the Developer Center and reinstall the app.');
-  PC.loadContacts(api,(S.cv[S.B.cols.contacts]||{}).linked_item_ids||[]).then(x=>{ S.contacts=x; if(S.tab==='ov') render(); }).catch(()=>{});
+  PC.loadContacts(api,(S.cv[S.B.cols.contacts]||{}).linked_item_ids||[]).then(x=>{ S.contacts=x; render(); }).catch(()=>{});
   setInterval(tick,1000);
   window.addEventListener('focus',()=>refresh(true));
 }
@@ -223,6 +221,7 @@ async function loadState(){
   if(S.type) await autoCheckAll(false);
 }
 async function firstOpen(){ // case made with "+ New item" on the board
+  S.st.w=ownerIds()[0]||String(S.item.creator_id||'');
   const extra={}; if(!ownerIds().length){ const rc=await roleCtx(); const ev=PC.evaluate(S.type,S.st,ctx()); const ppl=PC.rolePeople(ev.activeRole,rc); if(ppl.length) extra[S.B.cols.owner]={personsAndTeams:ppl}; }
   if(!colVal(S.B.cols.due)){ const d=PC.dueFor(S.type,vals(),createdISO(),S.st.a); if(d) extra[S.B.cols.due]={date:d}; }
   if(!txt(S.B.cols.status)) extra[S.B.cols.status]={label:'New'};
@@ -230,6 +229,12 @@ async function firstOpen(){ // case made with "+ New item" on the board
 }
 async function refresh(quiet){ if(document.activeElement&&/TEXTAREA|INPUT/.test(document.activeElement.tagName)) return; try{ await readItem(); const st=PC.parseState(colVal(S.B.cols.checklist)); if(st) S.st=st; syncTimerFromCV(); render(); }catch(e){ if(!quiet) banner(e.message); } }
 
+/* the step as the Case Desk shows it: log steps need the client; every required key gets an input */
+function stepX(step){ const f=[...(step.fields||[])], r=[...(step.req||[])];
+  if(step.id==='log'){ if(!r.includes('client')) r.unshift('client'); ['contacts','client'].forEach(k=>{ if(!f.includes(k)) f.unshift(k); }); }
+  r.forEach(k=>{ if(!f.includes(k)) f.push(k); });
+  ['desc','files'].forEach(k=>{ const i=f.indexOf(k); if(i>=0){ f.splice(i,1); f.push(k); } });
+  return Object.assign({},step,{fields:f,req:r}); }
 /* ---------- permissions ---------- */
 async function canAct(secRole){ const rc=await roleCtx(); const ppl=PC.rolePeople(secRole,rc); const mine=ppl.some(p=>p.kind==='person'&&String(p.id)===String(S.me.id));
   if(mine) return {ok:true}; if(PC.ROLES[secRole].team){ return {ok:true,team:true}; } // tax team: anyone may check (team membership isn't readable cheaply)
@@ -288,29 +293,29 @@ async function checkStep(sec,step,on,opts){ opts=opts||{}; const k=PC.sKey(sec,s
 async function canActWho(role){ const rc=await roleCtx(); return PC.rolePeople(role,rc).map(p=>p.kind==='team'?'Tax team':uname(p.id)).join(', ')||PC.ROLES[role].label; }
 function signOff(sec,step,decision){ const txtSign=step.sign||'I confirm this step is complete.'; const cb=h('input',{type:'checkbox'});
   const m=modal(decision?`${decision.l}: ${step.n}`:`Sign off: ${step.n}`,h('div',null,decision?`You're choosing “${decision.l}”.`:'',h('label',{class:'chk'},cb,txtSign),
-    step.approval||(decision&&decision.approval)?h('div',{class:'muted',style:'font-size:13.5px;margin-top:8px'},`Approved By = ${S.me.name}, Approved At = now.`):null),
+),
     [{l:'Cancel'},{l:decision?decision.l:'Sign off',primary:true,onclick:()=>{ if(!cb.checked){ cb.parentElement.style.color='var(--danger)'; return false; } checkStep(sec,step,true,{decision,confirmed:true}); }}]); }
 async function notNeeded(sec,step,on){ const k=PC.sKey(sec,step); const perm=await canAct(sec.role); if(!perm.ok){ banner(`Only ${perm.who} can change this step.`); return; }
   await change(st=>{ if(on){ st.n[k]=stamp(); delete st.s[k]; } else delete st.n[k]; }); }
 async function answer(sec,step,q,val){ const perm=await canAct(sec.role); if(!perm.ok){ banner(`Only ${perm.who} can answer this.`); return; }
   await change(st=>{ st.a[q.k]=val; }); }
 /* field saved from anywhere: write it, flag sign-offs it touches, auto-check data steps */
-async function saveField(key,colId,value){ const col=S.cols[colId]; if(!col) return;
+async function saveField(key,colId,value,quiet){ const col=S.cols[colId]; if(!col) return;
   try{ await writeCols({[colId]:PC.toValue(col,value)}); const c=S.cv[colId]=S.cv[colId]||{id:colId};
-    if(col.type==='date'){ c.value=value?JSON.stringify({date:value}):null; } else if(col.type==='people'){ c.value=value?JSON.stringify({personsAndTeams:[{id:Number(value),kind:'person'}]}):null; c.text=value?uname(value):''; } else if(col.type==='long_text'){ c.value=JSON.stringify({text:value}); c.text=value; } else { c.text=value; c.value=JSON.stringify(value); }
+    if(col.type==='date'){ c.value=value?JSON.stringify({date:value}):null; } else if(col.type==='people'){ c.value=value?JSON.stringify({personsAndTeams:[{id:Number(value),kind:'person'}]}):null; c.text=value?uname(value):''; } else if(col.type==='long_text'){ c.value=JSON.stringify({text:value}); c.text=value; } else if(col.type==='checkbox'){ c.value=value==='Yes'?JSON.stringify({checked:'true'}):null; c.text=value==='Yes'?'v':''; } else { c.text=value; c.value=JSON.stringify(value); }
   }catch(e){ banner('Not saved: '+friendly(e)); return; }
   if(!S.type||!S.st) return;
   const ev=PC.evaluate(S.type,S.st,ctx()); let flagged=false;
   ev.sections.forEach(s=>s.steps.forEach(x=>{ if(x.done&&x.step.sign&&(x.step.fields||[]).includes(key)){ S.st.f[x.key]=stamp(); flagged=true; } }));
   if(flagged){ try{ await saveState({}); }catch(e){} }
-  await autoCheckAll(false); render(); }
+  await autoCheckAll(false); if(!quiet) render(); }
 /* data-only steps check themselves when their fields are filled (active section, by someone allowed) */
 let autoBusy=false;
 async function autoCheckAll(firstOpenFlag, extra){ if(!S.type||!S.st||autoBusy) return; autoBusy=true; extra=extra||{}; let changed=false;
   try{
     const before=PC.evaluate(S.type,S.st,ctx());
     for(let guard=0;guard<12;guard++){ const c=ctx(); const ev=PC.evaluate(S.type,S.st,c); const nx=PC.nextStep(ev); if(!nx) break; const step=nx.item.step;
-      if(!step.auto||step.sign||step.decision) break; if(PC.stepMissing(step,c).length||PC.stepBlock(step,c,ev)) break;
+      if(!step.auto||step.sign||step.decision) break; if(step.id==='log'&&!firstOpenFlag) break; if(PC.stepMissing(stepX(step),c).length||PC.stepBlock(step,c,ev)) break;
       const perm=await canAct(nx.section.sec.role); let who;
       if(perm.ok&&!perm.override) who=String(S.me.id); else if(firstOpenFlag&&step.id==='log') who='auto'; else break;
       S.st.s[nx.item.key]=[who,PC.now36()]; changed=true; }
@@ -336,110 +341,176 @@ async function toggleTimer(){ const want=S.timer.run?'Stopped':'Running'; const 
 async function syncTimer(){ try{ const d=await api(`query($i:[ID!],$c:[String!]){ items(ids:$i){ column_values(ids:$c){ id type text value ... on TimeTrackingValue{ duration running started_at } } } }`,{i:[String(S.itemId)],c:[S.B.cols.time,S.B.cols.timer]});
   (((d.items||[])[0]||{}).column_values||[]).forEach(c=>S.cv[c.id]=c); syncTimerFromCV(); renderHeader(); }catch(e){} }
 
-/* ---------- render ---------- */
-function render(){ renderHeader(); const m=$('#main'); m.innerHTML='';
-  if(!S.type){ m.append(pickTypeCard()); return; }
-  if(S.typeMismatch){ m.append(mismatchCard()); }
-  if(S.tab==='ov') renderOverview(m); else renderWorkflow(m); }
-function fld(key,colId,opts){ const col=S.cols[colId]; if(!col) return h('span',{class:'muted'},'—');
-  const ro=['mirror','lookup','formula','creation_log','last_updated','board_relation','time_tracking','file'].includes(col.type);
-  if(ro) return h('div',{class:'ro'},txt(colId)||h('span',{class:'muted'},'—'));
-  return PC.fieldInput(col,colVal(colId),v=>saveField(key,colId,v),Object.assign({users:S.users},opts||{})); }
+/* ---------- render: one screen. Left = "Your step" box + folded checklist. Right = the whole case record. ---------- */
+let renderSeq=0;
+async function render(){ const seq=++renderSeq; renderHeader(); const m=$('#main');
+  if(!S.type){ m.innerHTML=''; m.append(pickTypeCard()); return; }
+  const c=ctx(); const ev=PC.evaluate(S.type,S.st,c); const nx=PC.nextStep(ev);
+  let perm=null; if(nx) perm=await canAct(nx.section.sec.role); if(seq!==renderSeq) return;
+  const mine=!!(nx&&perm&&perm.ok); const sx=nx?stepX(nx.item.step):null;
+  S.boxKeys=new Set(mine&&sx?sx.fields:[]);
+  const ae=document.activeElement, fk=ae&&ae.dataset&&ae.dataset.k, fbox=!!(ae&&ae.closest&&ae.closest('.box')); const selS=ae&&ae.selectionStart;
+  m.innerHTML=''; if(S.typeMismatch) m.append(mismatchCard());
+  const grid=h('div',{class:'one'}), left=h('div',{class:'col-l'}), right=h('div',{class:'col-r'});
+  left.append(stepBox(ev,nx,perm,mine,sx,c), checklistCard(ev)); right.append(...recordCards());
+  grid.append(left,right); m.append(grid);
+  if(fk){ const el=(fbox?left:right).querySelector(`[data-k="${fk}"]`)||m.querySelector(`[data-k="${fk}"]`); if(el&&el.tagName!=='TEXTAREA'){ el.focus(); try{ if(selS!=null) el.selectionStart=el.selectionEnd=selS; }catch(e){} } } }
+function fieldFor(key,inBox){
+  if(key==='client') return clientPicker(); if(key==='contacts') return contactsPicker(); if(key==='files') return filesWidget();
+  if(key==='desc') return notesBox('desc',S.B.cols.desc); if(key==='res') return notesBox('res',S.B.cols.res);
+  const id=K(key); return fld(key,id); }
+function labelOf(k){ return {client:'Company ID',contacts:'Contacts',files:'Files',desc:'Description / Notes',res:'Resolution',due:'Due Date',priority:'Priority',status:'Status',owner:'Owner'}[k]||title(K(k),k); }
+function stepBox(ev,nx,perm,mine,sx,c){
+  if(!nx) return h('div',{class:'box done'},h('div',{class:'box-top'},h('span',{class:'box-lbl'},'✅ All done'),h('h2',null,'This case is complete')),h('div',{class:'box-ins'},'Every workflow step is done. Uncheck a step in the checklist below to reopen it.'));
+  const sec=nx.section.sec, step=nx.item.step, R=PC.ROLES[sec.role]; const det=PC.val(step.det,c);
+  const whoEl=h('span',{class:'who'}); canActWho(sec.role).then(t=>whoEl.textContent=t);
+  if(!mine){ const box=h('div',{class:'box wait'},h('div',{class:'box-top'},h('span',{class:'box-lbl'},'⏳ Waiting on '),whoEl,h('span',{class:'role',style:`background:${R.color}`},R.label),h('h2',null,step.n)),
+      det?h('div',{class:'box-ins'},det):null,h('div',{class:'box-ins muted'},'They got a monday notification. You can still edit the case on the right.'));
+    return box; }
+  const adm=!!perm.override;
+  const box=h('div',{class:'box'+(adm?' admin':'')},h('div',{class:'box-top'},h('span',{class:'box-lbl'},adm?'⏳ Waiting on':'▶ Your step now'),...(adm?[whoEl,h('span',{class:'role',style:`background:${R.color}`},R.label)]:[h('span',{class:'role',style:`background:${R.color}`},R.label),whoEl]),h('h2',null,step.n,step.sop?h('a',{class:'link sop',href:step.sop,target:'_blank'},'SOP ↗'):null)));
+  if(adm) box.append(h('div',{class:'box-ins adm'},'This is their step. As an admin you can do it for them (it’s logged).'));
+  if(det) box.append(h('div',{class:'box-ins'},det));
+  const g=h('div',{class:'box-grid'}); sx.fields.forEach(k=>{ const wide=['client','contacts','files','desc','res'].includes(k);
+    g.append(h('div',{class:wide?'w':''},h('label',null,labelOf(k),sx.req.includes(k)?h('span',{class:'req'},' *'):null),fieldFor(k,true))); });
+  (step.ask||[]).forEach(q=>{ if(!PC.askVisible(q,c)) return; g.append(h('div',{class:'w'},h('label',null,q.t,h('span',{class:'req'},' *')),h('div',{class:'qb'},q.o.map(o=>h('button',{class:S.st.a[q.k]===o?'on':'',onclick:()=>answer(sec,step,q,o)},o))))); });
+  if(g.childNodes.length) box.append(g);
+  const miss=PC.stepMissing(sx,c,labelMap()), blk=PC.stepBlock(step,c,ev); const foot=h('div',{class:'box-foot'});
+  foot.append(h('span',{class:'miss'},blk?'❌ '+blk:miss.length?'Still needed: '+miss.join(', '):''));
+  if(step.optional) foot.append(h('button',{class:'btn',onclick:()=>notNeeded(sec,step,true)},'Not needed'));
+  const dis=!!(blk||miss.length); const last=nx.section.steps.filter(x=>x.applies&&!x.resolved).length===1;
+  if(step.decision) step.decision.forEach(d=>foot.append(h('button',{class:'btn'+(d.approval?' primary':''),disabled:dis,onclick:()=>signOff(sec,step,d)},d.l)));
+  else if(step.sign) foot.append(h('button',{class:'btn primary',disabled:dis,onclick:()=>signOff(sec,step)},'Sign off ✓'));
+  else foot.append(h('button',{class:'btn primary',disabled:dis,onclick:()=>checkStep(sec,step,true)},step.id==='close'?'✓ Close the case':last?'✓ Mark done & hand off':'✓ Mark done'));
+  box.append(foot); return box; }
+function checklistCard(ev){ const card=h('div',{class:'card'},h('div',{class:'card-h'},'✅ Workflow',h('span',{class:'r muted',style:'font-size:13.5px'},'click a section to see its steps')));
+  S.openSec=S.openSec==null?-1:S.openSec;
+  ev.sections.forEach((s,si)=>{ const R=PC.ROLES[s.sec.role]; const now=si===ev.active, skip=!s.applies, done=s.done&&!skip;
+    const who=h('span',{class:'who'}); canActWho(s.sec.role).then(t=>who.textContent=t);
+    const el=h('div',{class:'sec'+(now?' now':'')+(skip?' skip':'')});
+    el.append(h('div',{class:'sh',onclick:()=>{ S.openSec=S.openSec===si?-1:si; render(); }},h('span',{class:'dot',style:`background:${done?'var(--ok)':skip?'var(--na)':R.color}`},done?'✓':String(si+1)),
+      h('span',{class:'sn'},s.sec.n),h('span',{class:'who'},R.label+' · '),who,skip?h('span',{class:'cond'},'Skipped'):null,
+      h('span',{class:'sstate',style:now?'color:var(--primary)':done?'color:var(--ok)':''},skip?'':done?'✓ Done':now?'▶ Now':'Up next')));
+    if((S.openSec===si||now)&&!skip){ const list=h('div',{class:'steps'}); s.steps.forEach(x=>{ if(!x.applies) return list.append(h('div',{class:'st skip'},'— '+x.step.n));
+        const isCur=now&&!x.resolved&&s.steps.filter(y=>y.applies&&!y.resolved)[0]===x;
+        if(x.resolved){ const [u,t]=x.done||x.na; const o=S.st.o[x.key];
+          list.append(h('div',{class:'st d'},(x.na?'N/A ':'✓ ')+x.step.n,h('span',{class:'meta'},` · ${u==='auto'?'auto':uname(u)}`+(t?' '+PC.at(t).toLocaleString([], {month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'}):'')+(o?` (checked by ${uname(o)})`:'')),
+            x.done&&S.st.f[x.key]?h('span',{class:'chg'},'⚠ field changed after sign-off'):null,h('a',{class:'link undo',onclick:()=>x.na?notNeeded(s.sec,x.step,false):undo(s.sec,x.step)},'undo'))); }
+        else list.append(h('div',{class:'st'+(isCur?' c':'')},(isCur?'▶ ':'○ ')+x.step.n)); });
+      el.append(list); }
+    card.append(el); });
+  return card; }
+/* ---------- the case record (right side). A field that's in your step box folds to one line here. ---------- */
+const FOLD=()=>h('span',{class:'fold'},'in your step ↑');
+function rowF(key,label){ return [label||labelOf(key), S.boxKeys.has(key)?FOLD():fieldFor(key,false)]; }
+function card(title,body,right){ return h('div',{class:'card'},h('div',{class:'card-h'},title,right?h('span',{class:'r'},right):null),h('div',{class:'pad'},body)); }
+function kv(rows){ return h('div',{class:'kv'},rows.map(([l,el])=>[h('div',{class:'k'},l),h('div',null,el)])); }
+function title(id,fb){ return (S.cols[id]||{}).title||fb; }
+function foldCard(icon,name){ return h('div',{class:'card fold-card'},h('div',{class:'card-h'},icon+' '+name+': ',h('span',{class:'fold'},'in your step ↑'))); }
+function recordCards(){ const C=S.B.cols, out=[];
+  out.push(card('🏢 Company Information',kv([rowF('client',title(C.client,'Company ID')),[title(C.legal,'Legal Name'),mirrorInput('legal')],[title(C.platform,'Platform'),mirrorInput('platform')],[title(C.am,'Account Manager'),mirrorInput('am')]])));
+  out.push(card('📌 Case Information',kv([rowF('status'),rowF('priority'),rowF('owner'),rowF('due'),
+    [title(C.created,'Date Created'),h('div',{class:'ro'},PC.fmtDate(createdISO()))],[title(C.closed,'Date Closed'),fld('closed',C.closed)],[title(C.days,'Days Open'),fld('days',C.days)],[title(C.updated,'Last Updated'),fld('updated',C.updated)]])));
+  out.push(S.boxKeys.has('contacts')?foldCard('👥','Contacts'):card('👥 Contacts',contactsPicker()));
+  out.push(S.boxKeys.has('desc')?foldCard('📝','Description / Notes'):h('div',{class:'card'},h('div',{class:'card-h'},'📝 Description / Notes',h('span',{class:'r'},indFor('desc'))),h('div',{class:'pad'},notesBox('desc',C.desc))));
+  out.push(card(S.B.details.title,kv(S.B.details.keys.map(k=>rowF(k)))));
+  out.push(S.boxKeys.has('files')?foldCard('📎','Files'):card('📎 Files',filesWidget()));
+  out.push(S.boxKeys.has('res')?foldCard('✅','Resolution'):h('div',{class:'card'},h('div',{class:'card-h'},'✅ Resolution',h('span',{class:'r'},indFor('res'))),h('div',{class:'pad'},notesBox('res',C.res))));
+  return out; }
+/* textareas live outside the re-render path, debounce 800ms + save on blur, so the cursor never jumps */
+const NOTES={};
+function indFor(key){ notesBox(key,S.B.cols[key]); return NOTES[key]._ind; }
+function notesBox(key,colId){ let ta=NOTES[key]; if(!ta||ta._item!==S.itemId){ ta=NOTES[key]=h('textarea',{class:'notes',placeholder:key==='desc'?'What did the client ask for? Anything the next person needs to know.':'What was done?'}); ta._item=S.itemId; ta.value=colVal(colId); let last=ta.value, tm;
+    const ind=h('span',{class:'muted',style:'font-size:13px'}); ta._ind=ind;
+    const save=async()=>{ if(ta.value===last) return; const was=!!last.trim(); last=ta.value; ind.textContent='Saving…'; ta._saving=true; try{ await saveField(key,colId,ta.value,true); } finally{ ta._saving=false; } ind.textContent='Saved'; setTimeout(()=>ind.textContent='',1500); if(was!==!!ta.value.trim()) refreshBoxFoot(); };
+    ta._pending=()=>ta.value!==last||ta._saving; ta._sync=v=>{ last=v; ta.value=v; };
+    ta.addEventListener('input',()=>{ clearTimeout(tm); tm=setTimeout(save,800); }); ta.addEventListener('blur',save); }
+  else if(document.activeElement!==ta&&!ta._pending()){ const v=colVal(colId); if(v!==ta.value) ta._sync(v); }
+  return ta; }
+function refreshBoxFoot(){ if(document.activeElement&&document.activeElement.tagName==='TEXTAREA'){ clearTimeout(refreshBoxFoot._t); refreshBoxFoot._t=setTimeout(refreshBoxFoot,1200); return; } render(); }
+/* Company ID: search the Clients board; picking links the client, fills Company ID (Text) and the mirrors */
+function clientPicker(){ const id=clientId(); const wrap=h('div',{class:'cpick'});
+  if(id&&!S.pickingClient){ wrap.append(h('div',{class:'cp-cur'},h('a',{class:'link',onclick:()=>openItem(id)},txt(S.B.cols.client)||'Open client'),txt(S.B.cols.legal)?h('span',{class:'muted'},' · '+txt(S.B.cols.legal)):null,h('a',{class:'link cp-chg',onclick:()=>{ S.pickingClient=true; render(); }},'Change'))); return wrap; }
+  const inp=h('input',{class:'pc-in',placeholder:'Search by Company ID or name…',autocomplete:'off'}); const res=h('div',{class:'cp-res hidden'}); wrap.append(inp,res);
+  const draw=list=>{ res.innerHTML=''; res.classList.toggle('hidden',!inp.value.trim()); if(!list) return res.append(h('div',null,'Loading clients…')); if(!list.length) return res.append(h('div',null,'No match'));
+    list.slice(0,25).forEach(c=>res.append(h('div',{onmousedown:e=>{ e.preventDefault(); pickClient(c); }},h('b',null,c.code),' ',c.legal||''))); };
+  inp.addEventListener('input',async()=>{ const q=inp.value.trim().toLowerCase(); if(!q) return draw([]); draw(null); const all=await PC.loadClients(api); if(inp.value.trim().toLowerCase()===q) draw(all.filter(c=>(c.code+' '+c.legal).toLowerCase().includes(q))); });
+  inp.addEventListener('blur',()=>setTimeout(()=>res.classList.add('hidden'),150));
+  if(S.pickingClient&&id) wrap.append(h('a',{class:'link',style:'font-size:13.5px',onclick:()=>{ S.pickingClient=false; render(); }},'Cancel'));
+  if(S.pickingClient) setTimeout(()=>inp.focus(),0);
+  return wrap; }
+async function pickClient(c){ const C=S.B.cols; S.pickingClient=false;
+  const vals={[C.client]:{item_ids:[Number(c.id)]}}; if(C.code&&S.cols[C.code]) vals[C.code]=c.code;
+  try{ await writeCols(vals); applyLocal(vals); const set=(id,t)=>{ if(id){ const x=S.cv[id]=S.cv[id]||{id}; x.text=t; x.display_value=t; } };
+    S.cv[C.client].linked_item_ids=[String(c.id)]; set(C.client,c.code); set(C.legal,c.legal); set(C.platform,c.platform); set(C.am,c.amText); clientCache=c; S.clientContacts=null;
+    notice('Client linked'); setTimeout(()=>readItem().then(()=>render()).catch(()=>{}),2500); }
+  catch(e){ banner('Client not linked: '+friendly(e)); }
+  render(); }
+/* Legal Name / Platform / Account Manager are mirrors: edits go to the client's Clients item */
+let clientCols=null;
+function mirrorInput(kind){ const C=S.B.cols, cid=clientId(); const cur=txt(C[kind]);
+  if(!cid) return h('span',{class:'muted'},'—');
+  const CC=PC.CLIENT_COLS; const colId={legal:CC.legal,platform:CC.platform,am:CC.am}[kind];
+  const save=async v=>{ try{ if(!clientCols) clientCols=(await PC.loadBoardCols(api,[PC.CLIENTS_BOARD]))[String(PC.CLIENTS_BOARD)].cols; const col=clientCols[colId]||{type:kind==='am'?'people':kind==='platform'?'status':'text'};
+      await api(`mutation($b:ID!,$i:ID!,$v:JSON!){ change_multiple_column_values(board_id:$b,item_id:$i,column_values:$v,create_labels_if_missing:false){ id } }`,{b:String(PC.CLIENTS_BOARD),i:String(cid),v:JSON.stringify({[colId]:PC.toValue(col,v)})});
+      const x=S.cv[C[kind]]=S.cv[C[kind]]||{id:C[kind]}; x.display_value=x.text=kind==='am'?uname(v):v; clientCache=null; notice('Saved to the client'); }
+    catch(e){ banner('Not saved to the client: '+friendly(e)); } };
+  if(kind==='am'){ const curId=((S.users.find(u=>u.name===cur)||{}).id)||''; return PC.fieldInput({type:'people'},String(curId),save,{users:S.users}); }
+  if(kind==='platform'){ const el=PC.fieldInput({type:'status',labels:(clientCols&&clientCols[CC.platform]&&clientCols[CC.platform].labels)||[cur].filter(Boolean)},cur,save);
+    if(!clientCols) PC.loadBoardCols(api,[PC.CLIENTS_BOARD]).then(r=>{ clientCols=r[String(PC.CLIENTS_BOARD)].cols; const L=(clientCols[CC.platform]||{}).labels||[]; if(el.tagName==='SELECT'&&L.length){ el.innerHTML=''; el.append(h('option',{value:''},'—'),...L.map(l=>h('option',{value:l,selected:l===cur},l))); } }).catch(()=>{});
+    return el; }
+  return PC.fieldInput({type:'text'},cur,save); }
+/* Contacts: tick the client's contacts to link them to the case */
+function contactsPicker(){ const wrap=h('div',{class:'chips'}); const cid=clientId();
+  if(!cid){ wrap.append(h('span',{class:'muted'},'Pick the client first.')); return wrap; }
+  const linked=((S.cv[S.B.cols.contacts]||{}).linked_item_ids||[]).map(String);
+  const draw=list=>{ wrap.innerHTML=''; const all=[...list]; S.contacts.forEach(x=>{ if(!all.find(y=>y.id===x.id)) all.push(x); });
+    if(!all.length) return wrap.append(h('span',{class:'muted'},'This client has no contacts on its profile.'));
+    all.forEach(x=>wrap.append(h('span',{class:'chip'+(linked.includes(x.id)?' on':''),title:[x.title,x.email,x.phone].filter(Boolean).join(' · '),onclick:()=>toggleContact(x.id,linked)},x.name+(x.title?' · '+x.title:'')))); };
+  if(S.clientContacts&&S.clientContacts.for===cid) draw(S.clientContacts.list);
+  else { wrap.append(h('span',{class:'muted'},'Loading contacts…')); client().then(c=>PC.loadContacts(api,c?c.contactIds:[])).then(list=>{ S.clientContacts={for:cid,list}; draw(list); }).catch(()=>draw([])); }
+  return wrap; }
+async function toggleContact(id,linked){ const next=linked.includes(id)?linked.filter(x=>x!==id):[...linked,id];
+  try{ await writeCols({[S.B.cols.contacts]:next.length?{item_ids:next.map(Number)}:null}); const c=S.cv[S.B.cols.contacts]=S.cv[S.B.cols.contacts]||{id:S.B.cols.contacts}; c.linked_item_ids=next; }
+  catch(e){ banner('Contacts not saved: '+friendly(e)); } render(); }
+/* Files: list + drag & drop / browse */
+function filesWidget(){ const col=S.B.cols.files; const wrap=h('div',{class:'filesw'}); const list=h('div',null,h('span',{class:'muted'},'Loading…'));
+  const dz=h('div',{class:'droparea',role:'button',tabindex:'0',onclick:uploadFile},'⬆ ',h('span',{class:'dt-desk'},'Drag & drop files here or ',h('u',null,'browse')),h('span',{class:'dt-touch'},'Tap to upload files'));
+  wrap.append(list,dz); dropZone(wrap);
+  api(`query($i:[ID!],$c:[String!]){ items(ids:$i){ assets(column_ids:$c){ id name file_extension created_at } } }`,{i:[String(S.itemId)],c:[col]}).then(d=>{
+    const files=(((d.items||[])[0]||{}).assets||[]).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))); list.innerHTML='';
+    if(!files.length) list.append(h('span',{class:'muted'},'No files yet.'));
+    files.forEach(f=>list.append(h('div',{class:'file'},h('a',{class:'link',onclick:()=>{ try{ monday.execute('openFilesDialog',{boardId:Number(S.boardId),itemId:Number(S.itemId),columnId:col,assetId:Number(f.id)}); }catch(e){} }},'📄 '+f.name),h('span',{class:'muted',style:'font-size:13px;margin-left:auto'},f.created_at?PC.fmtDate(String(f.created_at).slice(0,10)):''))));
+    const had=fileCount(); if(!!had!==!!files.length){ const c=S.cv[col]=S.cv[col]||{id:col}; c.value=JSON.stringify({files:files.map(f=>({assetId:f.id}))}); render(); }
+  }).catch(e=>{ list.innerHTML=''; list.append(h('span',{class:'muted'},'Could not load files: '+e.message)); });
+  return wrap; }
+function dropZone(el){ let depth=0; el.addEventListener('dragenter',e=>{ if(![...((e.dataTransfer||{}).types||[])].includes('Files')) return; e.preventDefault(); depth++; el.classList.add('dragover'); });
+  el.addEventListener('dragover',e=>{ e.preventDefault(); }); el.addEventListener('dragleave',()=>{ depth=Math.max(0,depth-1); if(!depth) el.classList.remove('dragover'); });
+  el.addEventListener('drop',async e=>{ e.preventDefault(); depth=0; el.classList.remove('dragover'); const files=[...(e.dataTransfer.files||[])]; let ok=0, fail=[];
+    for(const f of files){ try{ const r=await monday.api(`mutation($file: File!){ add_file_to_column(item_id: ${Number(S.itemId)}, column_id: "${S.B.cols.files}", file: $file){ id } }`,{variables:{file:f}}); if(r&&r.errors&&r.errors.length) throw new Error(apiErr(r)); ok++; }catch(err){ fail.push(f.name); } }
+    if(ok) notice(`${ok} file${ok>1?'s':''} uploaded`); if(fail.length) banner(`Couldn't upload ${fail.join(', ')}. Click the dashed box to browse instead.`); afterUpload(); }); }
+async function uploadFile(){ try{ await monday.execute('triggerFilesUpload',{boardId:Number(S.boardId),itemId:Number(S.itemId),columnId:S.B.cols.files}); }catch(e){ banner('Upload failed: '+friendly(e)); } setTimeout(afterUpload,1500); }
+async function afterUpload(){ try{ await readItem(); }catch(e){} render(); }
 function renderHeader(){ const H=$('#hdr'); H.innerHTML=''; const c=ctx(); const ev=S.type&&S.st?PC.evaluate(S.type,S.st,c):null;
-  const title=h('h1',{class:'h-title'},S.item.name);
-  H.append(h('div',{class:'h-top'},title,h('span',{class:'badge'},S.type?S.type.name:S.B.name),S.type&&S.B.cols.caseType?null:null,
-    h('button',{class:'iconbtn',title:'Refresh',onclick:()=>refresh()},'↻')));
+  H.append(h('div',{class:'h-top'},h('h1',{class:'h-title'},S.item.name),h('span',{class:'badge'},S.type?S.type.name:S.B.name),h('button',{class:'iconbtn',title:'Refresh',onclick:()=>refresh()},'↻')));
   const strip=h('div',{class:'h-strip'}); const f=(l,el,cls)=>h('div',{class:'h-f'+(cls?' '+cls:'')},h('label',null,l),el);
-  strip.append(f('Status',fld('status',S.B.cols.status)),f('Priority',fld('priority',S.B.cols.priority)),f('Owner',fld('owner',S.B.cols.owner)),f('Due Date',fld('due',S.B.cols.due)));
   const tp=h('div',{class:'tpill'+(S.timer.run?' run':'')},h('span',null,'⏱'),h('span',{class:'t',id:'tval'},fmtDur(curDur())),h('button',{id:'tbtn',onclick:toggleTimer},S.timer.run?'■ Stop':'▶ Start'));
   strip.append(f('Time Tracking',tp));
   if(ev) strip.append(f('Workflow',h('div',null,h('span',{style:'font-weight:600'},ev.progress+'%'),h('span',{class:'muted',style:'font-size:13.5px'},` · ${ev.resolved} of ${ev.total} steps`),h('div',{class:'bar'},h('i',{style:`width:${ev.progress}%`}))),'prog'));
   const ab=txt(S.B.cols.apBy); if(ab) strip.append(f('Approved By',h('div',{style:'font-size:14.5px;padding-top:6px'},ab+(colVal(S.B.cols.apAt)?' · '+PC.fmtDate(colVal(S.B.cols.apAt)):''))));
   if(S.B.key==='ach'&&c.bd!=null) strip.append(f('Business days',h('span',{class:'flag'+(c.bd>5?' bad':c.bd>2?' warn':'')},`${c.bd} past check date`+(c.bd>5?' ❌ past bank limit':c.bd>2?' ⚠️ CSM approval':''))));
-  H.append(strip);
-  H.append(h('div',{class:'tabs'},h('button',{class:S.tab==='ov'?'on':'',onclick:()=>{ S.tab='ov'; render(); }},'📋 Case Overview'),h('button',{class:S.tab==='wf'?'on':'',onclick:()=>{ S.tab='wf'; render(); }},'✅ Workflow'))); }
-function pickTypeCard(){ const list=PC.typesForBoard(S.B.key); const card=h('div',{class:'card',style:'max-width:720px'},h('div',{class:'card-h'},'Pick the Case Type to load its workflow'));
-  card.append(h('div',{class:'pad'},h('div',{class:'muted',style:'margin-bottom:10px;font-size:14.5px'},'This case was added on the board without a Case Type. Tip: start cases from the New Case dashboard next time.'),
-    h('div',{class:'nc-tiles'},list.map(t=>h('button',{class:'nc-tile',onclick:async()=>{ try{ await writeCols({[S.B.cols.caseType]:{label:t.caseType}}); await readItem(); await loadState(); render(); }catch(e){ banner('Not saved: '+friendly(e)); } }},t.name))))); return card; }
+  H.append(strip); }
+function pickTypeCard(){ const list=PC.typesForBoard(S.B.key); const card=h('div',{class:'card',style:'max-width:760px'},h('div',{class:'card-h'},'Pick the Case Type to load its workflow'));
+  card.append(h('div',{class:'pad'},h('div',{class:'nc-tiles'},list.map(t=>h('button',{class:'nc-tile',onclick:async()=>{ try{ await writeCols({[S.B.cols.caseType]:{label:t.caseType}}); await readItem(); await loadState(); render(); }catch(e){ banner('Not saved: '+friendly(e)); } }},t.name))))); return card; }
 function mismatchCard(){ const old=PC.type(S.typeMismatch); const nt=S.type; return h('div',{class:'next'},`⚠️ Case Type changed from ${old?old.name:S.typeMismatch} to ${nt.name}.`,
   h('button',{class:'btn small primary go',onclick:async()=>{ const keep=new Set(); nt.sections.forEach(s=>s.steps.forEach(x=>keep.add(PC.sKey(s,x))));
-    const st=PC.newState(nt.id); ['s','n','f','o'].forEach(k=>{ for(const key in S.st[k]) if(keep.has(key)) st[k][key]=S.st[k][key]; }); st.a=Object.assign({},S.st.a); S.st=st; S.typeMismatch=null;
+    const st=PC.newState(nt.id); ['s','n','f','o'].forEach(k=>{ for(const key in S.st[k]) if(keep.has(key)) st[k][key]=S.st[k][key]; }); st.a=Object.assign({},S.st.a); st.w=S.st.w; S.st=st; S.typeMismatch=null;
     try{ await saveState({}); await autoCheckAll(false); }catch(e){ banner(friendly(e)); } render(); }},`Switch to the ${nt.name} workflow (keeps matching steps)`)); }
-function nextBar(){ const ev=PC.evaluate(S.type,S.st,ctx()); if(ev.complete) return h('div',{class:'next done'},'✅ All workflow steps are done.');
-  const nx=PC.nextStep(ev); const R=PC.ROLES[ev.activeRole];
-  return h('div',{class:'next'},h('b',null,'▶ Next: '),nx?nx.item.step.n:'',h('span',{class:'role',style:`background:${R.color}`},R.label),S.tab==='ov'?h('button',{class:'btn small primary go',onclick:()=>{ S.tab='wf'; render(); }},'Open Workflow ›'):null); }
-function card(title,body,right){ return h('div',{class:'card'},h('div',{class:'card-h'},title,right?h('span',{class:'r'},right):null),h('div',{class:'pad'},body)); }
-function kv(rows){ return h('div',{class:'kv'},rows.map(([l,el])=>[h('div',{class:'k'},l),h('div',null,el)])); }
-function title(id,fb){ return (S.cols[id]||{}).title||fb; }
-function renderOverview(m){ m.append(nextBar()); const g=h('div',{class:'ov'}); const C=S.B.cols;
-  const cid=clientId();
-  const col1=h('div',null,
-    card('🏢 Company Information',kv([[title(C.client,'Company ID'),cid?h('a',{class:'link',onclick:()=>openItem(cid)},txt(C.client)||'Open'):h('span',{class:'muted'},'Not linked')],[title(C.legal,'Legal Name'),fld('legal',C.legal)],[title(C.platform,'Platform'),fld('platform',C.platform)],[title(C.am,'Account Manager'),fld('am',C.am)]])),
-    card('📌 Case Information',kv([['Status',fld('status',C.status)],['Priority',fld('priority',C.priority)],['Owner',fld('owner',C.owner)],['Due Date',fld('due',C.due)],
-      [title(C.created,'Date Created'),h('div',{class:'ro'},txt(C.created)||PC.fmtDate(createdISO()))],[title(C.closed,'Date Closed'),h('div',{class:'ro'},PC.fmtDate(colVal(C.closed))||h('span',{class:'muted'},'—'))],
-      [title(C.days,'Days Open'),fld('days',C.days)],[title(C.updated,'Last Updated'),fld('updated',C.updated)]])),
-    card('👥 Contacts',S.contacts.length?S.contacts.map(x=>h('div',{class:'contact'},h('b',null,x.name),x.title?h('span',{class:'muted'},' · '+x.title):null,h('div',{class:'muted',style:'font-size:14px'},[x.email,x.phone].filter(Boolean).join(' · ')))):h('span',{class:'muted'},'None linked. Add contacts on the board’s Contacts column.')));
-  const col2=h('div',null,notesCard('📝 Description / Notes','desc',C.desc),notesCard('✅ Resolution','res',C.res));
-  const col3=h('div',{class:'col3'},card(S.B.details.title,kv(S.B.details.keys.map(k=>[title(K(k),k),fld(k,K(k))]))),filesCard());
-  g.append(col1,col2,col3); m.append(g); renderFiles(); }
-/* textareas live outside the re-render path, debounce 800ms + save on blur, so the cursor never jumps */
-const NOTES={};
-function notesCard(t,key,colId){ let ta=NOTES[key]; if(!ta||ta._item!==S.itemId){ ta=NOTES[key]=h('textarea',{class:'notes',placeholder:'Type here… saves automatically'}); ta._item=S.itemId; ta.value=colVal(colId); let last=ta.value, tm;
-    const save=async()=>{ if(ta.value===last) return; last=ta.value; ind.textContent='Saving…'; await saveField(key,colId,ta.value); ind.textContent='Saved'; setTimeout(()=>ind.textContent='',1500); };
-    const ind=h('span',{class:'muted',style:'font-size:13px'}); ta._ind=ind; ta.addEventListener('input',()=>{ clearTimeout(tm); tm=setTimeout(save,800); }); ta.addEventListener('blur',save); }
-  else if(document.activeElement!==ta){ const v=colVal(colId); if(v!==ta.value) ta.value=v; }
-  return h('div',{class:'card'},h('div',{class:'card-h'},t,h('span',{class:'r'},ta._ind)),h('div',{class:'pad'},ta)); }
-function filesCard(){ return h('div',{class:'card',id:'filesCard'}); }
-async function renderFiles(){ const c=$('#filesCard'); if(!c) return; c.innerHTML=''; const col=S.B.cols.files;
-  c.append(h('div',{class:'card-h'},'📎 Files',h('span',{class:'r'},h('button',{class:'iconbtn',title:'Refresh',onclick:renderFiles},'↻'))));
-  const body=h('div',{class:'pad'},h('span',{class:'muted'},'Loading…')); c.append(body);
-  c.append(h('div',{class:'droparea',role:'button',tabindex:'0',onclick:uploadFile},'⬆ ',h('span',{class:'dt-desk'},'Drag & drop files here or ',h('u',null,'browse')),h('span',{class:'dt-touch'},'Tap to upload files')));
-  dropZone(c);
-  try{ const d=await api(`query($i:[ID!],$c:[String!]){ items(ids:$i){ assets(column_ids:$c){ id name file_extension created_at } } }`,{i:[String(S.itemId)],c:[col]});
-    const files=(((d.items||[])[0]||{}).assets||[]).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))); body.innerHTML='';
-    if(!files.length) body.append(h('span',{class:'muted'},'No files yet.'));
-    files.forEach(f=>body.append(h('div',{class:'file'},h('a',{class:'link',onclick:()=>{ try{ monday.execute('openFilesDialog',{boardId:Number(S.boardId),itemId:Number(S.itemId),columnId:col,assetId:Number(f.id)}); }catch(e){} }},'📄 '+f.name),h('span',{class:'muted',style:'font-size:13px;margin-left:auto'},f.created_at?PC.fmtDate(String(f.created_at).slice(0,10)):''))));
-  }catch(e){ body.innerHTML=''; body.append(h('span',{class:'muted'},'Could not load files: '+e.message)); } }
-function dropZone(card){ let depth=0; card.addEventListener('dragenter',e=>{ if(![...(e.dataTransfer||{}).types||[]].includes('Files')) return; e.preventDefault(); depth++; card.classList.add('dragover'); });
-  card.addEventListener('dragover',e=>{ e.preventDefault(); }); card.addEventListener('dragleave',()=>{ depth=Math.max(0,depth-1); if(!depth) card.classList.remove('dragover'); });
-  card.addEventListener('drop',async e=>{ e.preventDefault(); depth=0; card.classList.remove('dragover'); const files=[...(e.dataTransfer.files||[])]; let ok=0, fail=[];
-    for(const f of files){ try{ const r=await monday.api(`mutation($file: File!){ add_file_to_column(item_id: ${Number(S.itemId)}, column_id: "${S.B.cols.files}", file: $file){ id } }`,{variables:{file:f}}); if(r&&r.errors&&r.errors.length) throw new Error(apiErr(r)); ok++; }catch(err){ fail.push(f.name); } }
-    if(ok) notice(`${ok} file${ok>1?'s':''} uploaded`); if(fail.length) banner(`Couldn't upload ${fail.join(', ')}. Click the dashed box to browse instead.`); renderFiles(); }); }
-async function uploadFile(){ try{ await monday.execute('triggerFilesUpload',{boardId:Number(S.boardId),itemId:Number(S.itemId),columnId:S.B.cols.files}); }catch(e){ banner('Upload failed: '+friendly(e)); } setTimeout(renderFiles,1500); }
-
-function renderWorkflow(m){ const c=ctx(); const ev=PC.evaluate(S.type,S.st,c); const wrap=h('div',{class:'wf'}); const rcP=roleCtx();
-  wrap.append(nextBar());
-  ev.sections.forEach((s,si)=>{ const R=PC.ROLES[s.sec.role]; const active=si===ev.active; const skip=!s.applies;
-    const who=h('span',{class:'who'}); rcP.then(rc=>{ const p=PC.rolePeople(s.sec.role,rc); who.textContent=p.map(x=>x.kind==='team'?'Tax team':uname(x.id)).join(', '); });
-    const state=skip?'Skipped':s.done?'✓ Done':active?'▶ Now':'Up next';
-    const el=h('div',{class:'sec'+(active?' active':'')+(s.done&&!skip?' done':'')+(skip?' skip':'')},
-      h('div',{class:'sec-h'},h('span',{class:'n'},s.sec.n),h('span',{class:'role',style:`background:${R.color}`},R.label),who,s.sec.condText?h('span',{class:'cond'},s.sec.condText):null,h('span',{class:'sstate',style:active?'color:var(--primary)':s.done&&!skip?'color:var(--ok)':''},state)));
-    if(!skip) s.steps.forEach(x=>el.append(stepRow(s,x,ev,c,active)));
-    wrap.append(el); });
-  m.append(wrap); }
-function stepRow(s,x,ev,c,active){ const step=x.step; const sec=s.sec; const k=x.key;
-  const row=h('div',{class:'step'+(x.applies?'':' skip')}); const body=h('div',{class:'sbody'});
-  const miss=x.applies&&!x.resolved?PC.stepMissing(step,c,labelMap()):[]; const blk=x.applies&&!x.resolved?PC.stepBlock(step,c,ev):null;
-  const later=!active&&!x.resolved&&ev.active>=0&&s.index>ev.active;
-  let cbx; if(x.na) cbx=h('button',{class:'cb na',title:'Not needed (click to undo)',onclick:()=>notNeeded(sec,step,false)},'N/A');
-  else if(x.done) cbx=h('button',{class:'cb on',title:'Done (click to undo)',onclick:()=>undo(sec,step)},'✓');
-  else { const dis=!x.applies||!!blk||miss.length>0||later; cbx=h('button',{class:'cb',title:later?'Waiting on earlier sections':miss.length?'Fill in: '+miss.join(', '):blk||'Mark done',disabled:dis,
-      onclick:()=>{ if(step.decision) return; if(step.sign) signOff(sec,step); else checkStep(sec,step,true); }}); if(step.decision) cbx.disabled=true; }
-  row.append(cbx);
-  body.append(h('div',{class:'sn'},step.n,x.done&&S.st.f[k]?h('span',{class:'chg'},'⚠ field changed after sign-off'):null,step.sop?h('a',{class:'link sop',href:step.sop,target:'_blank'},'SOP ↗'):null,!x.applies&&step.condText?h('span',{class:'cond',style:'margin-left:8px'},step.condText):null));
-  const det=PC.val(step.det,c); if(det&&x.applies) body.append(h('div',{class:'sdet'},det));
-  if(x.done||x.na){ const [u,t]=x.done||x.na; const o=S.st.o[k]; body.append(h('div',{class:'smeta'},`${x.na?'Not needed':step.sign?'Signed off':'Done'} by ${u==='auto'?'auto':uname(u)}`+(t?' · '+PC.at(t).toLocaleString([], {month:'numeric',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}):''),o?h('span',{class:'ovr'},` (checked by ${uname(o)} as admin)`):null,x.done&&S.st.f[k]?h('span',{class:'ovr'},` · edited by ${uname(S.st.f[k][0])} ${PC.at(S.st.f[k][1]).toLocaleString([], {month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}`):null)); }
-  if(x.applies&&(step.fields||[]).length){ const g=h('div',{class:'sfields'}); step.fields.forEach(f=>{ const id=K(f); g.append(h('div',null,h('label',null,title(id,f),(step.req||[]).includes(f)?h('span',{class:'req'},' *'):null),fld(f,id))); }); body.append(g); }
-  if(x.applies) (step.ask||[]).forEach(q=>{ if(!PC.askVisible(q,c)) return; body.append(h('div',{class:'ask'},h('div',{class:'t'},q.t,h('span',{class:'req'},' *')),h('div',{class:'qb'},q.o.map(o=>h('button',{class:S.st.a[q.k]===o?'on':'',disabled:!!x.done,onclick:()=>answer(sec,step,q,o)},o))))); });
-  if(x.applies&&!x.resolved){ const act=h('div',{class:'sact'});
-    if(blk) act.append(h('span',{class:'miss'},'❌ '+blk)); else if(miss.length) act.append(h('span',{class:'miss'},'Fill in: '+miss.join(', ')));
-    else if(later) act.append(h('span',{class:'muted',style:'font-size:13.5px'},'Opens when the earlier sections are done.'));
-    if(step.decision&&!blk&&!miss.length&&!later) step.decision.forEach(d=>act.append(h('button',{class:'btn small'+(d.approval?' primary':''),onclick:()=>signOff(sec,step,d)},d.l)));
-    else if(step.sign&&!blk&&!miss.length&&!later) act.append(h('button',{class:'btn small primary',onclick:()=>signOff(sec,step)},'Sign off'));
-    if(step.optional&&!later) act.append(h('button',{class:'btn small',onclick:()=>notNeeded(sec,step,true)},'Not needed'));
-    if(act.childNodes.length) body.append(act); }
-  row.append(body); return row; }
-function labelMap(){ const m={desc:'Description'}; Object.keys(S.B.fields).forEach(k=>m[k]=title(S.B.fields[k],k)); m.due='Due Date'; return m; }
+function fld(key,colId,opts){ const col=S.cols[colId]; if(!col) return h('span',{class:'muted'},'—');
+  const ro=['mirror','lookup','formula','creation_log','last_updated','board_relation','time_tracking','file'].includes(col.type);
+  if(ro) return h('div',{class:'ro'},txt(colId)||h('span',{class:'muted'},'—'));
+  const el=PC.fieldInput(col,colVal(colId),v=>saveField(key,colId,v),Object.assign({users:S.users},opts||{})); el.dataset.k=key; return el; }
+function labelMap(){ const m={desc:'Description',client:'Company ID',files:'Files'}; Object.keys(S.B.fields).forEach(k=>m[k]=title(S.B.fields[k],k)); m.due='Due Date'; return m; }
 function undo(sec,step){ const k=PC.sKey(sec,step); const signed=!!step.sign;
   modal('Undo this step?',signed?'This removes the sign-off from the workflow. Approved By / At stay on the board as history.':`Uncheck “${step.n}”?`,[{l:'Cancel'},{l:'Undo',primary:true,onclick:()=>checkStep(sec,step,false)}]); }
 

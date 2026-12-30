@@ -106,12 +106,12 @@ async function initCase(B,info,it){ const cv={}; it.column_values.forEach(c=>cv[
   const colV=id=>{ const c=info.cols[id]; if(!c) return ''; if(c.type==='date') return (json(id)||{}).date||''; if(c.type==='long_text') return (json(id)||{}).text||(cv[id]||{}).text||''; return (cv[id]||{}).text||''; };
   const v={}; Object.keys(B.fields).forEach(f=>v[f]=colV(B.fields[f])); ['desc','due'].forEach(f=>v[f]=colV(B.cols[f]));
   const created=PC.ymd(new Date(it.created_at)); const c={v,a:{},bd:B.key==='ach'&&v.check?PC.bizDaysPast(v.check,created):null};
-  const st=PC.newState(type.id); const sec=type.sections[0], step=sec.steps[0];
+  const owners=(json(B.cols.owner)||{}).personsAndTeams||[];
+  const st=PC.newState(type.id); st.w=String((owners[0]||{}).id||it.creator_id||''); const sec=type.sections[0], step=sec.steps[0];
   if(step.auto&&!PC.stepMissing(step,c).length&&!PC.stepBlock(step,c,null)) st.s[PC.sKey(sec,step)]=['auto',PC.now36()];
   const ev=PC.evaluate(type,st,c); const out={[B.cols.checklist]:{text:PC.serialize(st)},[B.cols.progress]:String(ev.progress)};
-  const owners=(json(B.cols.owner)||{}).personsAndTeams||[];
   if(!owners.length){ const rel=(cv[B.cols.client]||{}).linked_item_ids||[]; const cl=rel[0]?await PC.loadClient(api,rel[0]):null;
-    const ppl=PC.rolePeople(ev.activeRole,{amIds:cl?cl.amIds:[],ownerIds:[],creatorId:it.creator_id,answers:{}}); if(ppl.length) out[B.cols.owner]={personsAndTeams:ppl}; }
+    const ppl=PC.rolePeople(ev.activeRole,{amIds:cl?cl.amIds:[],caseOwner:st.w,ownerIds:[],creatorId:it.creator_id,answers:{}}); if(ppl.length) out[B.cols.owner]={personsAndTeams:ppl}; }
   if(!v.due){ const dd=PC.dueFor(type,v,created); if(dd) out[B.cols.due]={date:dd}; }
   if(!(cv[B.cols.status]||{}).text) out[B.cols.status]={label:'New'};
   await api(`mutation($b:ID!,$i:ID!,$v:JSON!){ change_multiple_column_values(board_id:$b,item_id:$i,column_values:$v,create_labels_if_missing:false){ id } }`,{b:String(B.id),i:String(it.id),v:JSON.stringify(out)});
