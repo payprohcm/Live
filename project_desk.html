@@ -855,7 +855,7 @@ async function loadItem(){
   S.autoLoaded = null;
   const rawCl=((S.subCV[CFG.SUB.checklist]||{}).text||'').trim();
   if(!rawCl){
-    const key = taskKey(); const t = await flowTemplate() || (key!=='' ? findTemplate(key) : null);
+    const key = taskKey(); const t = await flowTemplate() || (key!=='' ? flowTpl({name:S.sub.name,taskKey:key}) : null);
     if(t){ S.checklist = templateToChecklist(t); S.autoLoaded = t.name; if(!S.viewOnly) await saveChecklistNow(); }
   }
   $('#loading').classList.add('hidden'); $('#app').classList.remove('hidden');
@@ -2393,7 +2393,7 @@ async function tsSave(silent){
   if(!silent) notice('Task sets saved');
 }
 // Where Task Keys are still used outside task sets. Hand-offs don't use them.
-const TS_WF={ 'Fee paid notification (Projects automation)':[1], 'First payroll processed email (Projects automation)':[13], 'Projects Dashboard':[1,3,4,6,6.1,6.2,6.3,7,8,12,13,15] };
+const TS_WF={ 'Fee paid notification (Projects automation)':[1], 'First payroll processed email (Projects automation)':[13] };
 const wfFor=k=>{ const n=parseFloat(k); return isNaN(n)?[]:Object.keys(TS_WF).filter(w=>TS_WF[w].includes(n)); };
 const keyNum=k=>{ const n=parseFloat(k); return isNaN(n)?9999:n; };
 const keyEq=(a,b)=>String(a).trim()!==''&&String(b).trim()!==''&&keyNum(a)===keyNum(b);
@@ -2567,12 +2567,18 @@ function openTaskSetEditor(s,after){
       d.description=desc.value.trim(); d.group=grp.value.trim(); d.active=active.checked; d.suggestType=sug.value;
       d.tasks=d.tasks.filter(t=>t.name.trim()).map(t=>Object.assign(t,{name:t.name.trim()}));
       const bad=d.tasks.filter(t=>t._bad); if(bad.length){ confirmModal('Task Key not found',bad.map(t=>`• “${t.name}” requires ${t._bad}`).join('\n')+'\n\nNo task has that Task Key yet. Fix the red boxes, then save.','OK',()=>{}); return; }
+      // Task Key is a number in monday, so 1.1 and 1.10 are the same key
+      const same=[], pairs=(a,b,where)=>a.forEach((t,i)=>b.forEach((x,j)=>{ if((where||j>i)&&keyEq(t.taskKey,x.taskKey)&&(!where||t.name.trim().toLowerCase()!==x.name.trim().toLowerCase())) same.push(`• ${t.taskKey} “${t.name}” and ${x.taskKey} “${x.name}”${where?' in '+where:''}`); }));
+      pairs(d.tasks,d.tasks); if(same.length){ confirmModal('Two tasks have the same Task Key',same.join('\n')+'\n\nmonday reads 1.10 as 1.1. Use two digits after the dot: 1.01, 1.02 … 1.10.','OK',()=>{}); return; }
+      if(d.active) S.tsets.forEach(x=>{ if(x!==s&&x.active!==false) pairs(d.tasks,x.tasks,x.name); }); const clash=same.length?`These keys belong to a different task in another task set, so the wrong checklist could load:\n\n${same.join('\n')}`:'';
       // warn when a key used elsewhere was changed or removed
       const hits=[...d.tasks.filter(t=>t._orig&&wfFor(t._orig).length&&keyNum(t._orig)!==keyNum(t.taskKey)).map(t=>`• Key ${t._orig} → ${t.taskKey||'(blank)'} “${t.name}”: ${wfFor(t._orig).join(', ')}`),
         ...removed.map(t=>`• Key ${t._orig} removed “${t.name}”: ${wfFor(t._orig).join(', ')}`)];
       const loop=flowLoops(draftDefs()); if(loop){ confirmModal('These tasks wait on each other','None of them could ever start:\n\n'+loop.join('  →  ')+'\n\nChange “Requires Task Key done” on one of them.','OK',()=>{}); return; }
-      const commit=()=>{ dropped.forEach(x=>flowDrop(S.tsets.filter(y=>y!==s).map(y=>y.tasks),x)); d.tasks.forEach(t=>{ delete t._orig; delete t._bad; t.flag=flowFlag(t); }); if(isNew) S.tsets.push(d); else S.tsets[S.tsets.indexOf(s)]=d; md.close(); tsPersist(after); };
-      if(hits.length) confirmModal('🔗 These keys are used elsewhere',`Hand-offs keep working, but these also look for the old Task Key and need the new one:\n\n${hits.join('\n')}`,'Save anyway',commit); else commit(); }},'Save'))],true);
+      const moved=d.tasks.filter(t=>t._orig&&keyNum(t._orig)!==keyNum(t.taskKey)).map(t=>({from:t._orig,to:String(t.taskKey||'').trim()}));
+      const commit=()=>{ dropped.forEach(x=>flowDrop(S.tsets.filter(y=>y!==s).map(y=>y.tasks),x)); d.tasks.forEach(t=>{ delete t._orig; delete t._bad; t.flag=flowFlag(t); }); if(isNew) S.tsets.push(d); else S.tsets[S.tsets.indexOf(s)]=d; md.close(); tsPersist(async()=>{ after&&after(); try{ const n=await tplRenumber(moved); if(n) notice(`${n} checklist template${n>1?'s':''} moved to the new Task Key${n>1?'s':''}`); }catch(e){ banner('Checklist templates not renumbered: '+friendlyWriteError(e)); } }); };
+      const warn=[clash,hits.length?`These also look for the old Task Key and need the new one:\n\n${hits.join('\n')}`:''].filter(Boolean).join('\n\n');
+      if(warn) confirmModal('🔗 Check these Task Keys',warn,'Save anyway',commit); else commit(); }},'Save'))],true);
   md.el.classList.add('ts-modal');
   if(isNew) setTimeout(()=>name.focus(),0);
 }
@@ -2686,6 +2692,14 @@ async function flowGet(pid){ const r=await monday.storage.getItem(FLOW.KEY+pid);
 async function flowPut(pid,f){ const r=await monday.storage.setItem(FLOW.KEY+pid,JSON.stringify(f)); if(r&&r.data&&r.data.success===false) throw new Error(r.data.error||'Could not save the hand-offs'); }
 /* the task sets as saved right now (another person may have edited them since this page was opened) */
 async function flowSets(){ await tsLoad(); const p=parseJSON(await tsRead(),null); return Array.isArray(p)&&p.every(s=>(s.tasks||[]).every(t=>t.id&&t.start!=null&&t.start!=='manual'))?p:S.tsets; }
+/* checklist template for a task: same name first (best with the same key), then same key, so a renumbered task still finds its checklist */
+function flowTpl(t){ const l=(S.templates||[]).filter(x=>x.active!==false), n=String(t.name||'').trim().toLowerCase(), k=l.filter(x=>sameKey(x.taskKey,t.taskKey)), nm=l.filter(x=>String(x.name||'').trim().toLowerCase()===n);
+  return nm.find(x=>k.includes(x))||nm[0]||k[0]||null; }
+/* a task was renumbered: move its checklist template to the new key once no task set uses the old key anymore */
+async function tplRenumber(moved){ // moved = [{from,to}]
+  const used=k=>S.tsets.some(x=>x.active!==false&&x.tasks.some(t=>keyEq(t.taskKey,k))), go=moved.filter(m=>m.to!==''&&!used(m.from)); if(!go.length) return 0;
+  await loadTemplates(); const todo=S.templates.map(t=>[t,go.find(m=>keyEq(m.from,t.taskKey))]).filter(x=>x[1]&&!S.templates.some(o=>o!==x[0]&&o.active!==false&&keyEq(o.taskKey,x[1].to)&&!go.some(m=>keyEq(m.from,o.taskKey))));
+  todo.forEach(([t,m])=>{ t.taskKey=m.to; }); if(todo.length) await saveTemplates(true); return todo.length; }
 /* link a project's subitems to the task sets and bring tasks that haven't started up to date.
    subs = [{id,name,key}]; made = {defId: subId} just created by Load Tasks from the sets in setIds. Returns null when nothing on the project comes from a task set. */
 function flowBuild(old,subs,sets,made,setIds){
@@ -2700,7 +2714,7 @@ function flowBuild(old,subs,sets,made,setIds){
   const link={}, free=id=>!made[id]&&!link[id]&&!(have.get(id)||{}).sub, match=(ids,fn)=>ids.filter(free).forEach(id=>{ const s=subs.find(x=>!used.has(String(x.id))&&fn(x,defs[id])); if(s){ link[id]=String(s.id); used.add(String(s.id)); } });
   match(want,(x,t)=>low(x.name)===low(t.name)); match(want.filter(id=>keyOk.has(id)),(x,t)=>keyEq(x.key,t.taskKey));
   want.forEach(id=>{ const t=defs[id]; let e=have.get(id); if(!e){ e={d:id,sub:null}; f.tasks.push(e); }
-    delete e.dep; const sub=made[id]||link[id]; if(sub){ const tpl=(S.templates||[]).find(x=>sameKey(x.taskKey,t.taskKey)&&x.active!==false); Object.assign(e,{sub:String(sub),tpl:tpl?tpl.id:''}); ['st','fin','rolled','pay','wait','not','asg'].forEach(k=>delete e[k]); if(!made[id]) e.old=1; else if(t.assign==='load') e.asg=1; }
+    delete e.dep; const sub=made[id]||link[id]; if(sub){ const tpl=flowTpl(t); Object.assign(e,{sub:String(sub),tpl:tpl?tpl.id:''}); ['st','fin','rolled','pay','wait','not','asg'].forEach(k=>delete e[k]); if(!made[id]) e.old=1; else if(t.assign==='load') e.asg=1; }
     e.name=t.name; e.after=t.start==='after'?(t.after||[]).slice():[]; if(!e.fin) e.flag=t.flag||'';
     if(!e.st) Object.assign(e,{start:t.start,due:Number(t.due)||0,basis:t.basis||'start',owner:t.owner||'',assign:t.assign||'start'}); });
   return f.tasks.some(e=>e.sub)?f:null;
@@ -2797,7 +2811,7 @@ async function flowSweep(){ if(S.viewOnly) return; const sets=await flowSets();
 /* the template a task was loaded with, so renumbered Task Keys can't pull the wrong checklist into an older project */
 async function flowTemplate(){ try{ const pid=S.sub.parent_item&&S.sub.parent_item.id, f=pid&&await flowGet(pid); const e=f&&(f.tasks||[]).find(x=>x.sub===String(S.itemId)); return e&&e.tpl?S.templates.find(t=>t.id===e.tpl)||null:null; }catch(e){ return null; } }
 
-window.__TD_FLOW__={S,nfRuns,nfPack,nextPayroll,flowDates,flowBuild,flowRun,flowSweep,tsFlow1,tsSeed,allDefs,flowLoops,flowFlag};
+window.__TD_FLOW__={S,nfRuns,nfPack,nextPayroll,flowDates,flowBuild,flowRun,flowSweep,tsFlow1,tsSeed,allDefs,flowLoops,flowFlag,flowTpl};
 /* ================= ADDITIONAL TASKS (one-off to-dos on the project, kept in app storage) ================= */
 const addlKey = pid => 'taskdash_addl_'+pid;
 async function renderAddlTasks(pid){

@@ -478,7 +478,6 @@ async function uploadToProject(blob, name) {
 const PROJECTS_BOARD = 18427798550, SUBITEMS_BOARD = 18427798554, CONTACTS_BOARD = 18424452841;
 const PROJECT_FILES_COL = "file_mma2fnf1", SUB_FILES_COL = "file_mm7977g6";
 const COL_CLIENT = "board_relation_mm6g1zp5";
-const TASK_KEY_COL = "numeric_mm7gffec", TERM_TASK_KEY = 11;
 const M = { sdk: null, projectId: null, termSubId: null, loading: false, allItems: [] };
 
 function notice(message, type) {
@@ -529,7 +528,7 @@ function loadProject(projectId, preferSubId) {
   const q = `query { items(ids: [${M.projectId}]) { id name
       client: column_values(ids: ["${COL_CLIENT}"]) { ... on BoardRelationValue { linked_items { id name
         column_values(ids: ["text_mm6eqhny", "date_mm6dq6nd", "account_contact"]) { id text ... on DateValue { date } ... on BoardRelationValue { linked_item_ids } } } } }
-      subitems { id name column_values(ids: ["${TASK_KEY_COL}","color_mm8hp3mf","color_mm8h2x1w","color_mm8hpyf","color_mm8h6yvv","color_mm8hxqc4"]) { id text } } } }`;
+      subitems { id name column_values(ids: ["color_mm8hp3mf","color_mm8h2x1w","color_mm8hpyf","color_mm8h6yvv","color_mm8hxqc4"]) { id text } } } }`;
   M.sdk.api(q).then(r => {
     const it = (apiOk(r).items || [])[0];
     if (!it) throw new Error("Project not found.");
@@ -539,16 +538,15 @@ function loadProject(projectId, preferSubId) {
     $("firstPay").value = (cv.date_mm6dq6nd && (cv.date_mm6dq6nd.date || "")) || "";
 
     const subs = it.subitems || [];
-    // The termination letter subitem is identified by Task Key 11 (not by name)
-    const keyOf = s => { const c = (s.column_values || []).find(x => x.id === TASK_KEY_COL); return c ? parseFloat(c.text) : NaN; };
-    const term = subs.find(s => keyOf(s) === TERM_TASK_KEY);
+    // The termination letter subitem is found by name, so Task Keys can be renumbered
+    const term = subs.find(s => /termination letter/i.test(s.name));
     if (term) {
       M.termSubId = Number(term.id);
       const v = {}; (term.column_values || []).forEach(c => v[c.id] = (c.text || "").trim());
       TAX_FIELDS.forEach(id => { const col = $(id).dataset.col; setSelect($(id), v[col] || ""); });
       $("saveHint").textContent = `Changes save to the "${term.name}" subitem.`;
     } else {
-      $("saveHint").textContent = "This project has no termination letter subitem (Task Key 11), so these details won't be saved to monday.";
+      $("saveHint").textContent = "This project has no “termination letter” task, so these details won't be saved to monday.";
     }
     if (!client) $("saveStatus").textContent = "⚠️ No client is linked in this project's Client column.";
     else $("saveStatus").textContent = "";

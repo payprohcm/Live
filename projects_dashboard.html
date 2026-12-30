@@ -118,13 +118,14 @@ const CFG={
   BOARD:'18427798550',
   CLOSED:['group_mm6g7w8s','group_mma37b5a'], TERMINATED:'group_mma37b5a',
   P:{owner:'project_owner',type:'color_mm6gkz5v',status:'project_status',phase:'color_mm7gqh4t',start:'date_mm6g9yy6',end:'date_mm6gsh4v',live:'date_mm6gx3gn',pay:'date_mm6ggk1s',fee:'numeric_mm7fg2ss',portal:'numeric_mma8s7er'},
-  T:{key:'numeric_mm7gffec',status:'color_mm7hj5r5',owner:'person',start:'date0',end:'date_mm6g7tdb',cat:'color_mm98dw24',time:'duration_mm6jekv1'},
+  T:{status:'color_mm7hj5r5',owner:'person',start:'date0',end:'date_mm6g7tdb',cat:'color_mm98dw24',time:'duration_mm6jekv1'},
   PHASES:[['Kickoff','Kickoff'],['Discovery/Doc Gathering','Discovery / Docs'],['Setup/Configuration','Setup / Config'],['Auditing/Testing','Auditing / Testing'],['Go Live','Go Live'],['Monitoring','Monitoring'],['Closure','Closure']],
+  /* the numbers below are this page's own ids for tasks (see TASK_IDS), not the Task Keys on the board */
   FEE_KEY:'1', DOCS_KEY:'3', FIRST_PAYROLL_KEY:'13',
   WORKLOAD_KEYS:['4','7','8'],                     // workload "Setup": payroll setup, employees, prior wages
   READY:{'4':'Setup open','7':'Setup open','6':'Bank open','12':'Review open'}, // must be done before go live
   RISK_DAYS:7, SOON_DAYS:14, DUE_DAYS:7, STALL_DAYS:3, MIN_TIMED_SECONDS:60,
-  /* setup time by service: by Task Key first; tasks with other keys count by category when the name reads like setup work */
+  /* setup time by service: by task name first; other tasks count by category when the name reads like setup work */
   SERVICES:[['Company, tax + payroll',['4']],['Employees + 1099s',['7']],['Prior wages',['8']],['Workers comp',['6.1']],['Accruals',['6.2']],['Retirement',['6.3']],
     ['Time management',[],'Time & Attendance'],['General ledger',[],'General Ledger'],['Benefits',[],'Benefits']],
   SETUP_NAME:/^(set ?up|build|map|enter|complete pre-?setup)\b/i, NOT_SETUP:/training|client users/i,
@@ -181,6 +182,10 @@ async function fetchAll(){
 }
 const localDay=iso=>iso?ymd(new Date(iso)):'';
 const vals=x=>{ const m={}; for(const v of x.column_values||[]) m[v.id]=v; return m; };
+/* tasks are recognized by NAME, never by Task Key, so keys can be renumbered. The ids are only used inside this page. */
+const TASK_IDS=[['1',/collect implementation fee/i],['3',/^verify document collection/i],['6.1',/set up company workers.? comp/i],['6.2',/set up company time off accruals/i],['6.3',/set up company retirement/i],['4',/^set up company\b.*\bpayroll/i],
+  ['6',/enroll client bank|bank for ach/i],['7',/^set up employees/i],['8',/^enter prior (balance|wage)/i],['12',/^review final setup/i],['13',/^process first\b.*\bpayroll/i],['15',/controller audit/i]];
+const taskId=name=>(TASK_IDS.find(([,re])=>re.test(name.trim()))||[''])[0];
 function shape(it){
   const v=vals(it), g=k=>((v[CFG.P[k]]||{}).text||'').trim();
   const p={id:it.id,name:title(it.name),url:it.url,group:(it.group||{}).id,noted:localDay(((it.updates||[])[0]||{}).created_at)};
@@ -188,7 +193,7 @@ function shape(it){
   for(const k of ['start','end','live','pay']) p[k]=g(k).slice(0,10);
   p.fee=Number(g('fee').replace(/[^0-9.\-]/g,''))||0; p.short=shortName(p.name);
   p.tasks=(it.subitems||[]).map(s=>{ const c=vals(s), t=k=>((c[CFG.T[k]]||{}).text||'').trim(); const st=low(t('status'));
-    return {id:s.id,name:s.name.trim(),url:s.url,p,key:t('key'),status:t('status'),done:st==='done',hold:st==='on hold',cat:t('cat'),
+    return {id:s.id,name:s.name.trim(),url:s.url,p,key:taskId(s.name),status:t('status'),done:st==='done',hold:st==='on hold',cat:t('cat'),
       owners:t('owner')?t('owner').split(/\s*,\s*/):[],start:t('start').slice(0,10),end:t('end').slice(0,10),secs:Number((c[CFG.T.time]||{}).duration)||0,
       touched:[localDay(s.updated_at),localDay(((s.updates||[])[0]||{}).created_at)].sort().pop()}; });
   const closed=CFG.CLOSED.includes(p.group), st=low(p.status);
